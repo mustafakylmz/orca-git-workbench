@@ -1,19 +1,19 @@
 {
   "manifestVersion": 2,
-  "id": "github-pull-requests",
-  "name": "Pull Requests for GitHub",
-  "version": "0.2.0",
-  "description": "Approve or request changes from Orca, send all unresolved review threads to an agent at once without resolving them, and read the description in place. Plus checks, files and merge.",
+  "id": "git-workbench",
+  "name": "Git Workbench",
+  "version": "1.0.0",
+  "description": "Your workspace's Git in one panel: live changes with diffs, stage, discard, commit, push and pull; pull requests with what blocks the merge, checks, review and Fix with agent; issues. Bot chats show their project.",
   "author": {
-    "name": "ablause",
-    "url": "https://github.com/ablause"
+    "name": "mustafakylmz",
+    "url": "https://github.com/mustafakylmz"
   },
-  "repository": "https://github.com/ablause/orca-github-pull-requests",
+  "repository": "https://github.com/mustafakylmz/orca-git-workbench",
   "license": "MIT",
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "Merge blockers struck through down to Ready to merge, beside the panel showing a pull request ready to merge with its Merge button"
+    "alt": "Git Workbench: changes, pull requests, review, Fix with agent and issues in one Orca panel"
   },
   "screenshots": [
     {
@@ -32,8 +32,8 @@
     "panels": [
       {
         "id": "pull-request",
-        "title": "GitHub",
-        "icon": "cloud",
+        "title": "Git",
+        "icon": "branch",
         "entry": "src/web/main.ts",
         "ui": "html"
       }

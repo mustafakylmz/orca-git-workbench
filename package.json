@@ -1,5 +1,5 @@
 {
-  "name": "orca-github-pull-requests",
+  "name": "orca-git-workbench",
   "scripts": {
     "typecheck": "node node_modules/typescript/bin/tsc -p .",
     "test": "orca plugin test .",
