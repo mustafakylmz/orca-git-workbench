@@ -2,6 +2,7 @@
 // focused workspace's folder. Orca transpiles this file when it loads: no build step.
 import type { OrcaWorkerApi } from 'orca/worker'
 import type { Probe, ProbeTarget, WorkingTreeAnswer, WorkspaceRef } from './protocol.ts'
+import { setLang, t } from './i18n.ts'
 import { runAction } from './server/actions.ts'
 import { diffOf, runChangeAction, workingTree } from './server/changes.ts'
 import { fixPrompt } from './server/fix.ts'
@@ -120,6 +121,10 @@ export default function activate(orca: OrcaWorkerApi): void {
     void questions.moved(event.terminalId, state, event.receivedAt).catch(logged('status'))
   })
 
+  orca.panels.handle('locale.set', ({ locale }) => {
+    setLang(locale)
+    return null
+  })
   orca.panels.handle('pr.probe', ({ target, force, maxAgeMs }) =>
     inForeground(() => probeTarget(target, force, maxAgeMs))
   )
@@ -131,7 +136,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       if (bot.length > 0) {
         return {
           status: 'none' as const,
-          reason: bot.length === 1 ? "This bot's project" : `The first of this bot's ${bot.length} projects`,
+          reason: bot.length === 1 ? t('worker.botProject') : t('worker.botFirstProject', bot.length),
           branch: null,
           repo: bot[0]!,
           nextCheckMs: 60_000,
@@ -140,7 +145,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       }
       return {
         status: 'none' as const,
-        reason: target.workspace.branch ? 'Could not find this workspace folder.' : 'This workspace has no Git branch.',
+        reason: target.workspace.branch ? t('worker.noFolder') : t('worker.noBranch'),
         branch: target.workspace.branch,
         repo: null,
         nextCheckMs: 15_000,
@@ -184,7 +189,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('pr.image', ({ url }) => fetchImage(url))
   orca.panels.handle('file.open', async ({ workspace, path, line }) => {
     const dir = await resolveWorkspaceDir(workspace)
-    if (!dir) throw new Error('Could not find this workspace folder.')
+    if (!dir) throw new Error(t('worker.noFolder'))
     return openFile(dir, path, line)
   })
   orca.panels.handle('mentions.scan', async ({ workspace }) => {
@@ -211,9 +216,8 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('agent.open', ({ terminalId }) => workspaces.showTerminal(terminalId))
   orca.panels.handle('workspace.remove', async ({ workspace }) => {
     const dir = await resolveWorkspaceDir(workspace)
-    if (!dir) throw new Error('Could not find this workspace folder.')
-    if (await workspaces.isMainCheckout(dir))
-      throw new Error("This is the repository's main checkout: it is never removed.")
+    if (!dir) throw new Error(t('worker.noFolder'))
+    if (await workspaces.isMainCheckout(dir)) throw new Error(t('worker.mainCheckout'))
     await removeWorktree(dir)
     return null
   })
@@ -238,15 +242,13 @@ export default function activate(orca: OrcaWorkerApi): void {
   }
   async function inChangesDir(workspace: WorkspaceRef): Promise<{ dir: string; botProject: string | null }> {
     const found = await changesDir(workspace)
-    if (!found) throw new Error('Could not find this workspace folder.')
+    if (!found) throw new Error(t('worker.noFolder'))
     return found
   }
   orca.panels.handle('changes.get', async ({ workspace }): Promise<WorkingTreeAnswer> => {
     const found = await changesDir(workspace)
     if (!found) {
-      const reason = workspace.branch
-        ? 'Could not find this workspace folder.'
-        : 'This workspace has no Git repository.'
+      const reason = workspace.branch ? t('worker.noFolder') : t('worker.noRepository')
       return { status: 'none', reason }
     }
     try {

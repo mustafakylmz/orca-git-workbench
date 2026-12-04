@@ -19,6 +19,7 @@ import type {
   WorkingTreeAnswer,
   WorkspaceRef
 } from '../protocol'
+import { currentLang, setLang, t } from '../i18n'
 import { errorText, type Tone } from '../ui/format'
 import { useEffect, useReducer } from '../vendor/preact.mjs'
 
@@ -152,6 +153,25 @@ export function useAppState(): State {
 }
 
 const request = orca.plugin.request
+
+const frameLocale = () => (typeof orca.locale === 'string' ? orca.locale : '')
+
+/** Follows Orca's UI language: the frame's `orca.locale` is read again on each call. Answers whether it changed. */
+export function syncLang(): boolean {
+  const changed = setLang(frameLocale())
+  if (typeof document !== 'undefined') document.documentElement.lang = currentLang()
+  return changed
+}
+
+/**
+ * The worker writes notices and errors shown here, so it hears the language too: on every poll,
+ * since a reloaded worker starts in English and Orca sends the panel no event for it.
+ */
+export function tellWorkerLang(): void {
+  void Promise.resolve()
+    .then(() => request('locale.set', { locale: frameLocale() }))
+    .catch(() => undefined)
+}
 
 export function openExternal(url: string): void {
   if (/^(https?:|mailto:)/i.test(url)) void orca.shell?.openExternal(url)
@@ -433,7 +453,7 @@ export async function act(label: string, action: Action): Promise<boolean> {
 }
 
 export async function openInOrca(repo: string, number: number): Promise<void> {
-  setState({ busy: 'Opening in Orca', notice: null })
+  setState({ busy: t('busy.openingInOrca'), notice: null })
   try {
     const { message } = await request('inbox.open', { repo, number }, { timeoutMs: 120_000 })
     setState({ notice: { tone: 'success', text: message } })
@@ -453,7 +473,7 @@ export async function removeWorkspace(): Promise<void> {
     await request('workspace.remove', { workspace: ref }, { timeoutMs: 120_000 })
   } catch (error) {
     // the focus has usually moved on: the name says which workspace failed
-    setState({ notice: { tone: 'danger', text: `Could not delete ${ref.displayName}: ${errorText(error)}` } })
+    setState({ notice: { tone: 'danger', text: t('store.couldNotDelete', ref.displayName, errorText(error)) } })
   }
   setState({ removing: state.removing.filter((each) => each !== ref) })
 }
@@ -535,7 +555,7 @@ async function readAgents(): Promise<Agent[]> {
     .sort((a, b) => b.stateStartedAt - a.stateStartedAt)
     .map((agent) => ({
       terminalId: agent.terminalId,
-      label: `${agent.title ?? agent.agent ?? 'Agent'} (${agent.state})`
+      label: `${agent.title ?? agent.agent ?? t('store.agent')} (${t('store.agentState', agent.state)})`
     }))
 }
 
@@ -572,11 +592,11 @@ export function editFix(patch: Partial<FixDraft>): void {
 export async function sendFix(): Promise<void> {
   const draft = state.fix
   if (!draft?.terminalId || !draft.text.trim()) return
-  setState({ busy: 'Sending to agent' })
+  setState({ busy: t('busy.sendingToAgent') })
   try {
     const { accepted } = await request('agent.send', { terminalId: draft.terminalId, text: draft.text })
-    if (!accepted) throw new Error('The terminal did not accept the message.')
-    setState({ fix: null, notice: { tone: 'success', text: 'Sent to the agent' } })
+    if (!accepted) throw new Error(t('store.notAccepted'))
+    setState({ fix: null, notice: { tone: 'success', text: t('store.sent') } })
   } catch (error) {
     editFix({ error: errorText(error) })
   } finally {
@@ -761,7 +781,7 @@ export async function openAgent(terminalId: string): Promise<void> {
   try {
     await request('agent.open', { terminalId })
   } catch (error) {
-    setState({ agent: null, notice: { tone: 'danger', text: `Could not open the agent: ${errorText(error)}` } })
+    setState({ agent: null, notice: { tone: 'danger', text: t('store.couldNotOpenAgent', errorText(error)) } })
   }
 }
 

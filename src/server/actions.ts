@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts'
 import type { Action, MergeMethod } from '../protocol.ts'
 import { gh, graphql } from './gh.ts'
 
@@ -16,32 +17,32 @@ export async function runAction(repo: string, number: number, action: Action): P
       if (action.headOid) args.push('--match-head-commit', action.headOid)
       if (action.admin) args.push('--admin')
       await gh(args, { timeoutMs: 60_000 })
-      return `Pull request #${number} merged`
+      return t('action.merged', number)
     }
     case 'enableAutoMerge':
       await gh(['pr', 'merge', ...pr, '--auto', METHOD_FLAG[action.method]])
-      return 'Auto-merge enabled'
+      return t('action.autoMergeOn')
     case 'disableAutoMerge':
       await gh(['pr', 'merge', ...pr, '--disable-auto'])
-      return 'Auto-merge disabled'
+      return t('action.autoMergeOff')
     case 'ready':
       await gh(['pr', 'ready', ...pr])
-      return 'Ready for review'
+      return t('action.ready')
     case 'draft':
       await gh(['pr', 'ready', ...pr, '--undo'])
-      return 'Converted to draft'
+      return t('action.draft')
     case 'close':
       await gh(['pr', 'close', ...pr])
-      return 'Pull request closed'
+      return t('action.closed')
     case 'reopen':
       await gh(['pr', 'reopen', ...pr])
-      return 'Pull request reopened'
+      return t('action.reopened')
     case 'updateBranch':
       await gh(['pr', 'update-branch', ...pr, ...(action.rebase ? ['--rebase'] : [])], { timeoutMs: 60_000 })
-      return 'Branch updated'
+      return t('action.branchUpdated')
     case 'comment':
       await gh(['pr', 'comment', ...pr, '--body-file', '-'], { input: action.body })
-      return 'Comment posted'
+      return t('action.commented')
     case 'review': {
       const flag =
         action.event === 'approve'
@@ -51,17 +52,17 @@ export async function runAction(repo: string, number: number, action: Action): P
             : '--comment'
       await gh(['pr', 'review', ...pr, flag, '--body-file', '-'], { input: action.body })
       return action.event === 'approve'
-        ? 'Approved'
+        ? t('action.approved')
         : action.event === 'request-changes'
-          ? 'Changes requested'
-          : 'Review submitted'
+          ? t('action.changesRequested')
+          : t('action.reviewed')
     }
     case 'reply':
       await graphql(
         'mutation ($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $id, body: $body }) { clientMutationId } }',
         { id: action.threadId, body: action.body }
       )
-      return 'Reply posted'
+      return t('action.replied')
     case 'resolve':
       await graphql(
         action.resolved
@@ -69,7 +70,7 @@ export async function runAction(repo: string, number: number, action: Action): P
           : 'mutation ($id: ID!) { unresolveReviewThread(input: { threadId: $id }) { clientMutationId } }',
         { id: action.threadId }
       )
-      return action.resolved ? 'Conversation resolved' : 'Conversation unresolved'
+      return action.resolved ? t('action.resolved') : t('action.unresolved')
     case 'react':
       await graphql(
         action.add

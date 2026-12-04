@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts'
 import type {
   Actor,
   ChangedFile,
@@ -99,17 +100,20 @@ function eventOf(raw: Raw): TimelineEntry | null {
       return {
         ...base,
         tone: 'muted',
-        text: `force-pushed the branch from ${raw.beforeCommit?.abbreviatedOid ?? '?'} to ${raw.afterCommit?.abbreviatedOid ?? '?'}`
+        text: t('event.forcePushed', raw.beforeCommit?.abbreviatedOid ?? '?', raw.afterCommit?.abbreviatedOid ?? '?')
       }
     case 'LabeledEvent':
-      return { ...base, tone: 'muted', text: 'added the label', label: raw.label?.name ?? null }
+      return { ...base, tone: 'muted', text: t('event.labeled'), label: raw.label?.name ?? null }
     case 'UnlabeledEvent':
-      return { ...base, tone: 'muted', text: 'removed the label', label: raw.label?.name ?? null }
+      return { ...base, tone: 'muted', text: t('event.unlabeled'), label: raw.label?.name ?? null }
     case 'ReviewRequestedEvent':
       return {
         ...base,
         tone: 'muted',
-        text: `requested a review from ${raw.requestedReviewer?.login ?? raw.requestedReviewer?.name ?? 'someone'}`
+        text: t(
+          'event.reviewRequested',
+          raw.requestedReviewer?.login ?? raw.requestedReviewer?.name ?? t('event.someone')
+        )
       }
     case 'AssignedEvent':
       return {
@@ -117,20 +121,20 @@ function eventOf(raw: Raw): TimelineEntry | null {
         tone: 'muted',
         text:
           raw.assignee?.login === raw.actor?.login
-            ? 'self-assigned this'
-            : `assigned ${raw.assignee?.login ?? 'someone'}`
+            ? t('event.selfAssigned')
+            : t('event.assigned', raw.assignee?.login ?? t('event.someone'))
       }
     case 'RenamedTitleEvent':
-      return { ...base, tone: 'muted', text: `changed the title from "${raw.previousTitle}" to "${raw.currentTitle}"` }
+      return { ...base, tone: 'muted', text: t('event.renamed', raw.previousTitle, raw.currentTitle) }
     case 'ReadyForReviewEvent':
-      return { ...base, tone: 'open', text: 'marked this pull request as ready for review' }
+      return { ...base, tone: 'open', text: t('event.ready') }
     case 'ConvertToDraftEvent':
-      return { ...base, tone: 'draft', text: 'marked this pull request as draft' }
+      return { ...base, tone: 'draft', text: t('event.draft') }
     case 'MergedEvent':
       return {
         ...base,
         tone: 'merged',
-        text: `merged commit ${raw.commit?.abbreviatedOid ?? ''} into ${raw.mergeRefName}`
+        text: t('event.merged', raw.commit?.abbreviatedOid ?? '', raw.mergeRefName)
       }
     case 'ClosedEvent': {
       const closer = raw.closer?.url
@@ -139,40 +143,40 @@ function eventOf(raw: Raw): TimelineEntry | null {
             url: raw.closer.url
           }
         : null
-      if (raw.stateReason === 'NOT_PLANNED') return { ...base, tone: 'not-planned', text: 'closed this as not planned' }
+      if (raw.stateReason === 'NOT_PLANNED') return { ...base, tone: 'not-planned', text: t('event.notPlanned') }
       if (raw.stateReason === 'COMPLETED' || raw.stateReason === 'DUPLICATE') {
         return {
           ...base,
           tone: 'completed',
-          text: closer ? 'closed this as completed in' : 'closed this as completed',
+          text: closer ? t('event.completedIn') : t('event.completed'),
           link: closer
         }
       }
-      return { ...base, tone: 'closed', text: 'closed this' }
+      return { ...base, tone: 'closed', text: t('event.closed') }
     }
     case 'ConnectedEvent':
       return raw.subject?.url
         ? {
             ...base,
             tone: 'muted',
-            text: 'linked a pull request that will close this issue',
+            text: t('event.connected'),
             link: { title: `${raw.subject.title} #${raw.subject.number}`, url: raw.subject.url }
           }
         : null
     case 'ReopenedEvent':
-      return { ...base, tone: 'open', text: 'reopened this' }
+      return { ...base, tone: 'open', text: t('event.reopened') }
     case 'HeadRefDeletedEvent':
-      return { ...base, tone: 'muted', text: 'deleted the branch' }
+      return { ...base, tone: 'muted', text: t('event.branchDeleted') }
     case 'AutoMergeEnabledEvent':
-      return { ...base, tone: 'muted', text: 'enabled auto-merge' }
+      return { ...base, tone: 'muted', text: t('event.autoMergeOn') }
     case 'AutoMergeDisabledEvent':
-      return { ...base, tone: 'muted', text: 'disabled auto-merge' }
+      return { ...base, tone: 'muted', text: t('event.autoMergeOff') }
     case 'CrossReferencedEvent':
       return raw.source?.url
         ? {
             ...base,
             tone: 'muted',
-            text: 'mentioned this in',
+            text: t('event.mentioned'),
             link: { title: `${raw.source.title} #${raw.source.number}`, url: raw.source.url }
           }
         : null
@@ -332,7 +336,7 @@ export function mapPullRequest(repository: Raw): PullRequest {
 export async function fetchPullRequest(repo: string, number: number): Promise<{ page: PullRequest; raw: Raw }> {
   const [owner, name] = repo.split('/') as [string, string]
   const data = await graphql<{ repository: Raw }>(PULL_REQUEST_QUERY, { owner, name, number })
-  if (!data.repository?.pullRequest) throw new GhError(`Pull request #${number} not found in ${repo}`)
+  if (!data.repository?.pullRequest) throw new GhError(t('probe.prNotFound', number, repo))
   return { page: mapPullRequest(data.repository), raw: data.repository.pullRequest }
 }
 

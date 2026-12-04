@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts'
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { delimiter, dirname, join, resolve } from 'node:path'
@@ -94,7 +95,7 @@ export function gitReason(stderr: string): string | null {
     .map((line) => line.trim())
     .filter(Boolean)
   const rejected = lines.find((line) => /^! \[(rejected|remote rejected)\]/.test(line))
-  if (rejected) return rejected.replace(/^! /, 'Push rejected: ')
+  if (rejected) return t('git.pushRejected') + rejected.replace(/^! /, '')
   const said = lines.find((line) => /^(fatal|error):/.test(line))
   return said ? said.replace(/^(fatal|error):\s*/, '') : stderrReason(stderr)
 }
@@ -123,9 +124,9 @@ export function run(command: string, args: string[], options: RunOptions = {}): 
         if (typeof code === 'number' && options.okExitCodes?.includes(code)) return resolve(stdout)
         const cause =
           code === 'ENOENT'
-            ? `${command} is not installed or not on the PATH`
+            ? t('exec.missing', command)
             : error.killed
-              ? `${command} timed out after ${timeout} ms`
+              ? t('exec.timeout', command, timeout)
               : ((options.reason ?? stderrReason)(stderr) ?? error.message)
         reject(new CommandError(cause, code === 'ENOENT'))
       }

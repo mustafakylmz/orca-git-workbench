@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -53,7 +54,7 @@ function allowedHop(url: URL): boolean {
 async function fetchFollowing(start: string): Promise<Response> {
   let url = new URL(start)
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    if (!allowedHop(url)) throw new Error('The image redirected outside GitHub')
+    if (!allowedHop(url)) throw new Error(t('image.redirectOutside'))
     const headers: Record<string, string> = { 'User-Agent': 'orca-github-plugin' }
     if (url.hostname === 'github.com') {
       const value = await authToken()
@@ -65,14 +66,14 @@ async function fetchFollowing(start: string): Promise<Response> {
     await response.body?.cancel()
     url = new URL(location, url)
   }
-  throw new Error('The image redirected too many times')
+  throw new Error(t('image.tooManyRedirects'))
 }
 
 /** Counts bytes as they arrive: a missing or false Content-Length cannot get past the limit. */
 async function readCapped(response: Response): Promise<Buffer> {
   if (Number(response.headers.get('content-length') ?? 0) > MAX_DOWNLOAD) {
     await response.body?.cancel()
-    throw new Error('The image is too large to show here')
+    throw new Error(t('image.tooLarge'))
   }
   const reader = response.body?.getReader()
   if (!reader) return Buffer.alloc(0)
@@ -84,7 +85,7 @@ async function readCapped(response: Response): Promise<Buffer> {
     total += value.byteLength
     if (total > MAX_DOWNLOAD) {
       await reader.cancel()
-      throw new Error('The image is too large to show here')
+      throw new Error(t('image.tooLarge'))
     }
     chunks.push(value)
   }
@@ -95,7 +96,7 @@ async function download(url: string): Promise<{ bytes: Buffer; type: string }> {
   const response = await fetchFollowing(url)
   if (!response.ok) {
     await response.body?.cancel()
-    throw new Error(`GitHub answered ${response.status} for this image`)
+    throw new Error(t('image.status', response.status))
   }
   const bytes = await readCapped(response)
   const type = response.headers.get('content-type')?.split(';')[0]?.trim() ?? 'application/octet-stream'
@@ -138,7 +139,7 @@ const cache = new Map<string, string>()
 const CACHE_SIZE = 40
 
 export async function fetchImage(url: string): Promise<{ dataUrl: string }> {
-  if (!isGitHubImageUrl(url)) throw new Error('Only GitHub images are loaded')
+  if (!isGitHubImageUrl(url)) throw new Error(t('image.onlyGitHub'))
   const key = url.split('?')[0] ?? url
   const hit = cache.get(key)
   if (hit) return { dataUrl: hit }
@@ -148,7 +149,7 @@ export async function fetchImage(url: string): Promise<{ dataUrl: string }> {
   let mime = typeOf(type, url)
   if (bytes.length > MAX_BYTES) {
     const shrunk = await shrink(bytes)
-    if (!shrunk) throw new Error('The image is too large to show here')
+    if (!shrunk) throw new Error(t('image.tooLarge'))
     body = shrunk
     mime = 'image/jpeg'
   }

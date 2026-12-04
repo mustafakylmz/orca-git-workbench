@@ -1,6 +1,7 @@
 // One issue in the panel, drawn like the pull request view without what only a PR has (merge
 // state, checks, files): its header, the pull requests that close it, then its conversation.
 import type { Issue } from '../../protocol'
+import { t } from '../../i18n'
 import { freshness } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
 import { Icon } from '../icon'
@@ -8,8 +9,8 @@ import { actOnIssue, check, openExternal, showList, useAppState } from '../store
 import { AskedHere, Description, Entry, ImageStrip, issueIcon, LinkedItems, NewMentions } from './pull-request'
 
 function stateLabel(issue: Issue): string {
-  if (issue.state === 'OPEN') return 'Open'
-  return issue.stateReason === 'NOT_PLANNED' ? 'Not planned' : 'Closed'
+  if (issue.state === 'OPEN') return t('state.open')
+  return issue.stateReason === 'NOT_PLANNED' ? t('state.notPlanned') : t('state.closed')
 }
 
 /** GitHub's label colour as a dot: the name stays in the panel's own text colour, readable in both themes. */
@@ -25,7 +26,7 @@ function Labels({ issue }: { issue: Issue }) {
     )}
     ${
       issue.assignees.length > 0
-        ? html`<span class="xxs muted">Assigned to ${issue.assignees.map((a) => a.login).join(', ')}</span>`
+        ? html`<span class="xxs muted">${t('issue.assignedTo', issue.assignees.map((a) => a.login).join(', '))}</span>`
         : null
     }
   </div>`
@@ -36,17 +37,22 @@ function Header({ issue }: { issue: Issue }) {
   const icon = issueIcon(issue)
   return html`<div class="topbar">
       <button class="btn ghost sm back" onClick=${() => showList('issue')}>
-        <${Icon} name="chevronLeft" size=${14} />Issues<${NewMentions} />
+        <${Icon} name="chevronLeft" size=${14} />${t('common.issues')}<${NewMentions} />
       </button>
       <span class="grow"></span>
-      ${checkedAt ? html`<span class="xxs muted">Updated ${freshness(checkedAt)}</span>` : null}
-      <button class="icon-btn" title="Refresh" aria-label="Refresh" onClick=${() => check(true)}>
+      ${checkedAt ? html`<span class="xxs muted">${t('time.updated', freshness(checkedAt))}</span>` : null}
+      <button
+        class="icon-btn"
+        title=${t('common.refresh')}
+        aria-label=${t('common.refresh')}
+        onClick=${() => check(true)}
+      >
         <${Icon} name="refreshCw" class=${refreshing ? 'spin' : ''} />
       </button>
       <button
         class="icon-btn"
-        title="Open on GitHub"
-        aria-label="Open on GitHub"
+        title=${t('common.openOnGitHub')}
+        aria-label=${t('common.openOnGitHub')}
         onClick=${() => openExternal(issue.url)}
       >
         <${Icon} name="externalLink" />
@@ -61,7 +67,7 @@ function Header({ issue }: { issue: Issue }) {
       </div>
       <h1>${issue.title}</h1>
       <${Labels} issue=${issue} />
-      <${LinkedItems} verb="Linked pull requests" items=${issue.linkedPulls} />
+      <${LinkedItems} verb=${t('issue.linkedPulls')} items=${issue.linkedPulls} />
     </header>`
 }
 
@@ -77,8 +83,8 @@ function Composer({ issue }: { issue: Issue }) {
   return html`<div class="composer">
     <textarea
       rows="3"
-      placeholder="Leave a comment"
-      aria-label="Comment"
+      placeholder=${t('common.leaveComment')}
+      aria-label=${t('common.comment')}
       value=${text}
       onInput=${(e: Event) => setText((e.target as HTMLTextAreaElement).value)}
     ></textarea>
@@ -86,32 +92,32 @@ function Composer({ issue }: { issue: Issue }) {
       <button
         class="btn primary"
         disabled=${!withText || !idle}
-        onClick=${send('Commenting', { kind: 'comment', body: text })}
+        onClick=${send(t('busy.commenting'), { kind: 'comment', body: text })}
       >
-        Comment
+        ${t('common.comment')}
       </button>
       ${
         issue.state === 'OPEN'
           ? html`<button
                 class="btn outline"
                 disabled=${!idle}
-                onClick=${send('Closing', { kind: 'close', reason: 'completed', body: text })}
+                onClick=${send(t('busy.closing'), { kind: 'close', reason: 'completed', body: text })}
               >
                 <${Icon}
                   name="circleCheck"
                   size=${14}
                   class="tone-done"
-                />${withText ? 'Close with comment' : 'Close issue'}
+                />${withText ? t('issue.closeWithComment') : t('issue.close')}
               </button>
               <button
                 class="btn ghost"
                 disabled=${!idle}
-                onClick=${send('Closing', { kind: 'close', reason: 'not planned', body: text })}
+                onClick=${send(t('busy.closing'), { kind: 'close', reason: 'not planned', body: text })}
               >
-                <${Icon} name="circleSlash" size=${14} />Not planned
+                <${Icon} name="circleSlash" size=${14} />${t('state.notPlanned')}
               </button>`
-          : html`<button class="btn outline" disabled=${!idle} onClick=${send('Reopening', { kind: 'reopen' })}>
-              <${Icon} name="circleDot" size=${14} class="tone-success" />Reopen
+          : html`<button class="btn outline" disabled=${!idle} onClick=${send(t('busy.reopening'), { kind: 'reopen' })}>
+              <${Icon} name="circleDot" size=${14} class="tone-success" />${t('common.reopen')}
             </button>`
       }
     </div>

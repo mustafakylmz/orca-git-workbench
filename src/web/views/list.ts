@@ -1,7 +1,8 @@
 // A repository's pull requests or issues in Orca's list style, the kind picked on top as GitHub's
 // repository tabs do, then Open and Closed. With no repository to show, what involves you everywhere.
 import type { Inbox, InboxItem, InboxSection, LinkedItem, ListKind } from '../../protocol'
-import { describeLinked, describeRow, stateOf } from '../../ui/format'
+import { t } from '../../i18n'
+import { describeLinked, describeRow, rowStateOf } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
 import { issueIcon, prIcon, QuestionTag } from './pull-request'
@@ -35,16 +36,17 @@ function iconOf(item: InboxItem): { name: IconName; tone: string } {
 }
 
 const CHECKS_MARK = {
-  failure: { icon: 'circleX', tone: 'tone-danger', label: 'Checks failing' },
-  pending: { icon: 'loaderCircle', tone: 'tone-warning spin', label: 'Checks running' },
-  success: { icon: 'circleCheck', tone: 'tone-success', label: 'Checks passing' }
+  failure: { icon: 'circleX', tone: 'tone-danger', label: 'list.checksFailing' },
+  pending: { icon: 'loaderCircle', tone: 'tone-warning spin', label: 'list.checksRunning' },
+  success: { icon: 'circleCheck', tone: 'tone-success', label: 'list.checksPassing' }
 } as const
 
 /** Checks show at the end of the row, where Orca puts a row's status, named for those who cannot see the colour. */
 function ChecksMark({ item }: { item: InboxItem }) {
   if (item.kind !== 'pr' || item.state !== 'OPEN' || item.checks === 'none') return null
   const mark = CHECKS_MARK[item.checks]
-  return html`<span class="mark" role="img" title=${mark.label} aria-label=${mark.label}
+  const label = t(mark.label)
+  return html`<span class="mark" role="img" title=${label} aria-label=${label}
     ><${Icon} name=${mark.icon} size=${14} class=${mark.tone}
   /></span>`
 }
@@ -56,8 +58,8 @@ function open(item: Pick<LinkedItem, 'kind' | 'repo' | 'number'>): void {
 
 /** Marks a row an agent of the focused workspace named, where it already stands in the list. */
 function AgentTag() {
-  return html`<span class="tag" title="Mentioned by an agent of this workspace"
-    ><${Icon} name="bot" size=${12} />Mentioned</span
+  return html`<span class="tag" title=${t('list.mentionedTitle')}
+    ><${Icon} name="bot" size=${12} />${t('list.mentioned')}</span
   >`
 }
 
@@ -84,7 +86,7 @@ function Rows({ items, showRepo, current }: { items: InboxItem[]; showRepo: bool
           <span class="secondary">${describeRow(item, showRepo, now)}</span>
         </span>
         <span class="side"
-          >${isCurrent ? html`<span class="tag">This branch</span>` : null}${question ? html`<${QuestionTag} question=${question} />` : mentioned.has(key.toLowerCase()) ? html`<${AgentTag} />` : null}<${ChecksMark}
+          >${isCurrent ? html`<span class="tag">${t('common.thisBranch')}</span>` : null}${question ? html`<${QuestionTag} question=${question} />` : mentioned.has(key.toLowerCase()) ? html`<${AgentTag} />` : null}<${ChecksMark}
             item=${item}
         /></span>
       </button>`
@@ -103,7 +105,7 @@ function Section({ title, section, empty }: { title: string; section: InboxSecti
       section.total > section.items.length
         ? html`<div>
             <button class="btn ghost sm" onClick=${() => openExternal(section.viewAllUrl)}>
-              View all ${section.total} on GitHub
+              ${t('common.viewAllOnGitHub', section.total)}
             </button>
           </div>`
         : null
@@ -128,7 +130,7 @@ function Mentioned({ inbox }: { inbox: Inbox | null }) {
   const asked = askedKeys()
   return html`<section class="stack" style="gap:4px">
     <div class="section-head">
-      <h2 class="section-label">Mentioned in this workspace</h2>
+      <h2 class="section-label">${t('list.mentionedHere')}</h2>
       <span class="pill">${items.length}</span>
     </div>
     <div class="list">
@@ -155,7 +157,7 @@ function Mentioned({ inbox }: { inbox: Inbox | null }) {
       items.length > MENTIONED_SHOWN
         ? html`<div>
             <button class="btn ghost sm" aria-expanded=${all} onClick=${() => setAll(!all)}>
-              ${all ? 'Show fewer' : `Show all ${items.length}`}
+              ${all ? t('list.showFewer') : t('list.showAll', items.length)}
             </button>
           </div>`
         : null
@@ -169,14 +171,14 @@ function Dashboard() {
   if (!inbox) {
     return html`<div class="stack" style="gap:16px">
       <${Mentioned} inbox=${null} />
-      ${listError ? null : html`<p class="empty">Loading your pull requests...</p>`}
+      ${listError ? null : html`<p class="empty">${t('list.loadingYours')}</p>`}
     </div>`
   }
   return html`<div class="stack" style="gap:16px">
     <${Mentioned} inbox=${inbox} />
-    <${Section} title="Review requests" section=${inbox.review} empty="Nothing is waiting for your review." />
-    <${Section} title="Your pull requests" section=${inbox.mine} empty="You have no open pull request." />
-    <${Section} title="Your issues" section=${inbox.issues} empty="No open issue involves you." />
+    <${Section} title=${t('list.reviewRequests')} section=${inbox.review} empty=${t('list.noReviews')} />
+    <${Section} title=${t('list.yourPulls')} section=${inbox.mine} empty=${t('list.noPulls')} />
+    <${Section} title=${t('list.yourIssues')} section=${inbox.issues} empty=${t('list.noIssues')} />
   </div>`
 }
 
@@ -193,11 +195,12 @@ function ThisBranch() {
     <button class=${`list-row current${question ? ' asked' : ''}`} aria-current="true" onClick=${showWorkspace}>
       <${Icon} name=${icon.name} size=${16} class=${`tone-${icon.tone}`} />
       <span class="body">
-        <span class="primary">${loaded?.title ?? `Pull request #${own.number}`}</span>
-        <span class="secondary">#${own.number}${loaded ? `, ${stateOf(loaded).label.toLowerCase()}` : ''}</span>
+        <span class="primary">${loaded?.title ?? t('list.pullRequestNumber', own.number)}</span>
+        <span class="secondary">#${own.number}${loaded ? `, ${rowStateOf(loaded)}` : ''}</span>
       </span>
       <span class="side"
-        ><span class="tag">This branch</span>${question ? html`<${QuestionTag} question=${question} />` : null}</span
+        ><span class="tag">${t('common.thisBranch')}</span
+        >${question ? html`<${QuestionTag} question=${question} />` : null}</span
       >
     </button>
   </div>`
@@ -223,13 +226,13 @@ function mentionCount(kind: 'pr' | 'issue') {
   const mentioned = shownMentions().filter((mention) => fits(mention) && !asked.has(keyOf(mention))).length
   return html`${
     asked.size > 0
-      ? html`<span class="tag asked" title=${`${asked.size} named in a question an agent of this worktree asked`}
+      ? html`<span class="tag asked" title=${t('list.askedCount', asked.size)}
           ><${Icon} name="messageCircleQuestion" size=${12} />${asked.size}</span
         >`
       : null
   }${
     mentioned > 0
-      ? html`<span class="tag" title=${`${mentioned} mentioned by agents of this worktree`}
+      ? html`<span class="tag" title=${t('list.mentionedCount', mentioned)}
           ><${Icon} name="bot" size=${12} />${mentioned}</span
         >`
       : null
@@ -244,11 +247,11 @@ export function KindTabs({ active }: { active: ListKind | 'changes' }) {
   const { workspace } = useAppState()
   const repo = currentRepo()
   const count = changeCount()
-  return html`<div class="tabs" role="group" aria-label=${repo ? `What to show for ${repo}` : 'What to show'}>
+  return html`<div class="tabs" role="group" aria-label=${repo ? t('list.whatToShowFor', repo) : t('list.whatToShow')}>
     ${(
       [
-        ['pr', 'Pull requests', 'gitPullRequest'],
-        ['issue', 'Issues', 'circleDot']
+        ['pr', t('common.pullRequests'), 'gitPullRequest'],
+        ['issue', t('common.issues'), 'circleDot']
       ] as const
     ).map(
       ([value, label, icon]) =>
@@ -267,7 +270,10 @@ export function KindTabs({ active }: { active: ListKind | 'changes' }) {
             class=${active === 'changes' ? 'tab active' : 'tab'}
             onClick=${showChanges}
           >
-            <${Icon} name="fileDiff" size=${14} />Changes${count > 0 ? html`<span class="tag">${count}</span>` : null}
+            <${Icon}
+              name="fileDiff"
+              size=${14}
+            />${t('common.changes')}${count > 0 ? html`<span class="tag">${count}</span>` : null}
           </button>`
         : null
     }
@@ -280,15 +286,14 @@ function Repository({ repo }: { repo: string }) {
   const data = shownPulls()
   const total = data ? (listState === 'open' ? data.open : data.closed) : 0
   const own = workspacePullRequest()
-  const noun = listKind === 'pr' ? 'pull requests' : 'issues'
   return html`<div class="stack">
     <${KindTabs} active=${listKind} />
-    <div class="state-tabs" role="group" aria-label=${`Open or closed ${noun}`}>
+    <div class="state-tabs" role="group" aria-label=${t('list.openOrClosed', listKind)}>
       ${(['open', 'closed'] as const).map(
         (value) =>
           html`<button aria-pressed=${listState === value} onClick=${() => setListState(value)}>
             <${Icon} name=${value === 'open' ? 'circleDot' : 'check'} size=${14} />
-            ${data ? `${value === 'open' ? data.open : data.closed} ` : ''}${value === 'open' ? 'Open' : 'Closed'}
+            ${data ? `${value === 'open' ? data.open : data.closed} ` : ''}${value === 'open' ? t('state.open') : t('state.closed')}
           </button>`
       )}
     </div>
@@ -297,9 +302,9 @@ function Repository({ repo }: { repo: string }) {
       !data
         ? listError
           ? null
-          : html`<p class="empty">Loading ${noun}...</p>`
+          : html`<p class="empty">${t('list.loadingKind', listKind)}</p>`
         : data.items.length === 0
-          ? html`<p class="empty">No ${listState} ${noun}.</p>`
+          ? html`<p class="empty">${t('list.empty', listState, listKind)}</p>`
           : html`<${Rows}
               items=${data.items}
               showRepo=${false}
@@ -310,7 +315,7 @@ function Repository({ repo }: { repo: string }) {
       data && total > data.items.length
         ? html`<div>
             <button class="btn ghost sm" onClick=${() => openExternal(data.viewAllUrl)}>
-              View all ${total} on GitHub
+              ${t('common.viewAllOnGitHub', total)}
             </button>
           </div>`
         : null
@@ -330,8 +335,8 @@ export function ListView({ reason }: { reason?: string }) {
       </span>
       <button
         class="icon-btn"
-        title="Refresh"
-        aria-label="Refresh"
+        title=${t('common.refresh')}
+        aria-label=${t('common.refresh')}
         disabled=${listLoading}
         onClick=${() => loadList(true)}
       >
@@ -340,7 +345,7 @@ export function ListView({ reason }: { reason?: string }) {
     </div>
     ${reason ? html`<p class="xs muted" style="margin:0 0 4px">${reason}</p>` : null}
     <div class="stack" style="padding-top:12px">
-      ${listError ? html`<p class="notice danger">Could not reach GitHub: ${listError}</p>` : null}
+      ${listError ? html`<p class="notice danger">${t('common.couldNotReachGitHub', listError)}</p>` : null}
       ${repo ? html`<${Repository} repo=${repo} />` : html`<${Dashboard} />`}
     </div>
   </div>`

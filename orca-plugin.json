@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "git-workbench",
   "name": "Git Workbench",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Your workspace's Git in one panel: live changes with diffs, stage, discard, commit, push and pull; pull requests with what blocks the merge, checks, review and Fix with agent; issues. Bot chats show their project.",
   "author": {
     "name": "mustafakylmz",

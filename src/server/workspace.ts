@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts'
 import { readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, join, posix, relative, resolve, sep, win32 } from 'node:path'
 import type { HostMethods } from 'orca/host'
@@ -19,7 +20,7 @@ async function orcaJson<T>(args: string[], timeoutMs = 15_000): Promise<T> {
     result?: T
     error?: { message: string }
   }
-  if (!out.ok || !out.result) throw new Error(out.error?.message ?? `orca ${args.join(' ')} failed`)
+  if (!out.ok || !out.result) throw new Error(out.error?.message ?? t('exec.orcaFailed', args.join(' ')))
   return out.result
 }
 
@@ -243,7 +244,7 @@ export function orcaWorkspaces(
         return { opened: focused }
       } catch (error) {
         if (codeOf(error) !== 'action_failed') throw error
-        if (attempt >= retries) throw new Error('This terminal is closed.')
+        if (attempt >= retries) throw new Error(t('exec.terminalClosed'))
         await wait(FOCUS_RETRY_MS)
       }
     }
@@ -292,7 +293,7 @@ export function insideWorktree(dir: string, path: string): string | null {
 /** `orca file open` stays: the host's `editor.open` takes no line, and a review comment opens at its line. */
 export async function openFile(dir: string, path: string, line: number | null): Promise<{ opened: boolean }> {
   const target = insideWorktree(dir, path)
-  if (!target) throw new Error('This path is outside the worktree.')
+  if (!target) throw new Error(t('exec.outsideWorktree'))
   const args = ['file', 'open', target, '--worktree', `path:${dir}`, '--focus']
   if (line && line > 0) args.push('--line', String(line))
   await orcaJson(args)

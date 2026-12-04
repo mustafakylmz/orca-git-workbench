@@ -1,6 +1,7 @@
 // An image shown full size over the panel, with the PR's other images one key away. It opens fitted
 // to the panel; a click toggles real size at the point clicked, a mouse wheel or a pinch zooms around
 // the pointer, and a drag, a trackpad scroll or the arrow keys pan the zoomed image.
+import { t } from '../../i18n'
 import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.mjs'
 import { Icon } from '../icon'
 import { closeLightbox, imageData, loadedImage, moveLightbox, openExternal, useAppState } from '../store'
@@ -197,15 +198,15 @@ export function Lightbox() {
   }
 
   const size = natural ? { width: `${natural.w * scale}px`, height: `${natural.h * scale}px` } : undefined
-  return html`<div class="lightbox" role="dialog" aria-label="Image viewer" onClick=${closeLightbox}>
+  return html`<div class="lightbox" role="dialog" aria-label=${t('image.viewer')} onClick=${closeLightbox}>
     <div class="lightbox-bar" onClick=${(e: Event) => e.stopPropagation()}>
       <div class="row">
         <span class="muted">${lightbox.index + 1} / ${lightbox.urls.length}</span>
         <div class="row zoom-controls">
           <button
             class="icon-btn"
-            aria-label="Zoom out"
-            title="Zoom out (-)"
+            aria-label=${t('image.zoomOut')}
+            title=${t('image.zoomOutKey')}
             disabled=${!zoomed}
             onClick=${() => zoomTo(scale / STEP)}
           >
@@ -213,17 +214,17 @@ export function Lightbox() {
           </button>
           <button
             class="btn ghost sm zoom-level"
-            title="Fit to panel (0)"
-            aria-label=${`Fit to panel, now ${Math.round(scale * 100)}%`}
+            title=${t('image.fitKey')}
+            aria-label=${t('image.fitNow', Math.round(scale * 100))}
             disabled=${!zoomed}
             onClick=${() => zoomTo(0)}
           >
-            ${Math.round(scale * 100)}%
+            ${t('image.percent', Math.round(scale * 100))}
           </button>
           <button
             class="icon-btn"
-            aria-label="Zoom in"
-            title="Zoom in (+)"
+            aria-label=${t('image.zoomIn')}
+            title=${t('image.zoomInKey')}
             disabled=${!natural || scale >= Math.max(MAX_SCALE, fit)}
             onClick=${() => zoomTo(scale * STEP)}
           >
@@ -236,21 +237,31 @@ export function Lightbox() {
           many
             ? html`<button
                   class="icon-btn"
-                  title="Previous (Left arrow)"
-                  aria-label="Previous"
+                  title=${t('image.previousKey')}
+                  aria-label=${t('image.previous')}
                   onClick=${() => moveLightbox(-1)}
                 >
                   <${Icon} name="chevronLeft" />
                 </button>
-                <button class="icon-btn" title="Next (Right arrow)" aria-label="Next" onClick=${() => moveLightbox(1)}>
+                <button
+                  class="icon-btn"
+                  title=${t('image.nextKey')}
+                  aria-label=${t('image.next')}
+                  onClick=${() => moveLightbox(1)}
+                >
                   <${Icon} name="chevronRight" />
                 </button>`
             : null
         }
-        <button class="icon-btn" title="Open on GitHub" aria-label="Open on GitHub" onClick=${() => openExternal(url)}>
+        <button
+          class="icon-btn"
+          title=${t('common.openOnGitHub')}
+          aria-label=${t('common.openOnGitHub')}
+          onClick=${() => openExternal(url)}
+        >
           <${Icon} name="externalLink" />
         </button>
-        <button class="icon-btn" title="Close (Esc)" aria-label="Close" onClick=${closeLightbox}>
+        <button class="icon-btn" title=${t('image.closeKey')} aria-label=${t('common.close')} onClick=${closeLightbox}>
           <${Icon} name="x" />
         </button>
       </div>
@@ -268,8 +279,8 @@ export function Lightbox() {
       ${
         failed
           ? html`<div class="lightbox-failed">
-              <p class="muted">Could not load this image.</p>
-              <button class="btn outline sm" onClick=${() => openExternal(url)}>Open on GitHub</button>
+              <p class="muted">${t('image.couldNotLoad')}</p>
+              <button class="btn outline sm" onClick=${() => openExternal(url)}>${t('common.openOnGitHub')}</button>
             </div>`
           : data
             ? html`<img
@@ -289,7 +300,7 @@ export function Lightbox() {
                 }}
                 onError=${() => setFailed(true)}
               />`
-            : html`<p class="muted">Loading...</p>`
+            : html`<p class="muted">${t('common.loading')}</p>`
       }
     </div>
   </div>`

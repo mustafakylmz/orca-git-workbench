@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { CheckStatus, InboxItem, LinkedItem, MergeMethod, PullRequest } from '../protocol'
 
 export type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'done'
@@ -7,7 +8,7 @@ export function errorText(error: unknown): string {
   return String(error)
 }
 
-const UNITS: [number, string][] = [
+const UNITS: [number, 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute'][] = [
   [365 * 24 * 3600, 'year'],
   [30 * 24 * 3600, 'month'],
   [7 * 24 * 3600, 'week'],
@@ -21,60 +22,62 @@ export function ago(iso: string, now = Date.now()): string {
   const seconds = Math.max(0, (now - new Date(iso).getTime()) / 1000)
   for (const [size, unit] of UNITS) {
     const count = Math.floor(seconds / size)
-    if (count >= 1) return `${count} ${unit}${count > 1 ? 's' : ''} ago`
+    if (count >= 1) return t('time.ago', count, unit)
   }
-  return 'just now'
+  return t('time.justNow')
 }
 
 /** How old the data on screen is: within the minute the seconds matter, since that is the refresh pace. */
 export function freshness(at: number, now = Date.now()): string {
   const seconds = Math.floor((now - at) / 1000)
-  if (seconds < 5) return 'just now'
-  return seconds < 60 ? `${seconds}s ago` : ago(new Date(at).toISOString(), now)
+  if (seconds < 5) return t('time.justNow')
+  return seconds < 60 ? t('time.secondsAgo', seconds) : ago(new Date(at).toISOString(), now)
 }
-
-export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
 export function stateOf(pr: Pick<PullRequest, 'state' | 'isDraft'>): { label: string; tone: Tone } {
-  if (pr.state === 'MERGED') return { label: 'Merged', tone: 'done' }
-  if (pr.state === 'CLOSED') return { label: 'Closed', tone: 'danger' }
-  if (pr.isDraft) return { label: 'Draft', tone: 'neutral' }
-  return { label: 'Open', tone: 'success' }
+  if (pr.state === 'MERGED') return { label: t('state.merged'), tone: 'done' }
+  if (pr.state === 'CLOSED') return { label: t('state.closed'), tone: 'danger' }
+  if (pr.isDraft) return { label: t('state.draft'), tone: 'neutral' }
+  return { label: t('state.open'), tone: 'success' }
 }
 
-export const CHECK_LOOK: Record<CheckStatus, { tone: Tone; label: string }> = {
-  success: { tone: 'success', label: 'Successful' },
-  failure: { tone: 'danger', label: 'Failing' },
-  pending: { tone: 'warning', label: 'In progress' },
-  queued: { tone: 'warning', label: 'Queued' },
-  skipped: { tone: 'neutral', label: 'Skipped' },
-  neutral: { tone: 'neutral', label: 'Neutral' },
-  cancelled: { tone: 'neutral', label: 'Cancelled' }
+/** The same state as a row writes it, in lower case. */
+export function rowStateOf(pr: Pick<PullRequest, 'state' | 'isDraft'>): string {
+  if (pr.state === 'MERGED') return t('row.merged')
+  if (pr.state === 'CLOSED') return t('row.closed')
+  if (pr.isDraft) return t('row.draft')
+  return t('row.open')
 }
 
-export const METHOD_LABEL: Record<MergeMethod, string> = {
-  SQUASH: 'Squash and merge',
-  MERGE: 'Create a merge commit',
-  REBASE: 'Rebase and merge'
+const CHECK_TONE: Record<CheckStatus, Tone> = {
+  success: 'success',
+  failure: 'danger',
+  pending: 'warning',
+  queued: 'warning',
+  skipped: 'neutral',
+  neutral: 'neutral',
+  cancelled: 'neutral'
 }
+
+export function checkLook(status: CheckStatus): { tone: Tone; label: string } {
+  return { tone: CHECK_TONE[status], label: t(`check.${status}`) }
+}
+
+export const methodLabel = (method: MergeMethod): string => t('method.label', method)
+
+const REACTIONS = new Set(['LAUGH', 'HOORAY', 'CONFUSED', 'HEART', 'ROCKET', 'EYES'])
 
 /** GitHub's reaction names, spelled out: written artifacts here carry no emoji. */
-export const REACTION_LABEL: Record<string, string> = {
-  THUMBS_UP: '+1',
-  THUMBS_DOWN: '-1',
-  LAUGH: 'Laugh',
-  HOORAY: 'Hooray',
-  CONFUSED: 'Confused',
-  HEART: 'Heart',
-  ROCKET: 'Rocket',
-  EYES: 'Eyes'
+export function reactionLabel(content: string): string {
+  if (content === 'THUMBS_UP') return '+1'
+  if (content === 'THUMBS_DOWN') return '-1'
+  return REACTIONS.has(content) ? t(`reaction.${content}` as 'reaction.LAUGH') : content
 }
 
-export const REVIEW_VERB: Record<string, string> = {
-  APPROVED: 'approved these changes',
-  CHANGES_REQUESTED: 'requested changes',
-  COMMENTED: 'reviewed',
-  DISMISSED: 'reviewed (dismissed)'
+const REVIEWS = new Set(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED'])
+
+export function reviewVerb(state: string): string {
+  return t(REVIEWS.has(state) ? (`review.${state}` as 'review.APPROVED') : 'review.COMMENTED')
 }
 
 /** The tone of a list row's status dot: what needs action shows first. */
@@ -89,20 +92,20 @@ export function rowTone(item: InboxItem): Tone {
 
 /** A row for what an agent named: where it lives and how it stands, all GitHub was asked about it. */
 export function describeLinked(item: LinkedItem): string {
-  const state = item.kind === 'pr' ? stateOf(item).label.toLowerCase() : item.state === 'OPEN' ? 'open' : 'closed'
+  const state = item.kind === 'pr' ? rowStateOf(item) : item.state === 'OPEN' ? t('row.open') : t('row.closed')
   return `${item.repo.split('/')[1] ?? item.repo}#${item.number}, ${state}`
 }
 
 /** What decides the next move comes first: the row is narrow and its end gets cut. */
 export function describeRow(item: InboxItem, showRepo: boolean, now = Date.now()): string {
   const parts = [showRepo ? `${item.repo.split('/')[1] ?? item.repo}#${item.number}` : `#${item.number}`]
-  if (item.state === 'MERGED') parts.push('merged')
-  if (item.state === 'CLOSED' && item.kind === 'pr') parts.push('closed')
-  if (item.state === 'OPEN' && item.checks === 'failure') parts.push('checks failing')
-  if (item.reviewDecision === 'CHANGES_REQUESTED') parts.push('changes requested')
-  if (item.reviewDecision === 'APPROVED') parts.push('approved')
-  if (item.isDraft) parts.push('draft')
-  parts.push(`by ${item.author}`, ago(item.updatedAt, now))
-  if (item.comments) parts.push(plural(item.comments, 'comment'))
+  if (item.state === 'MERGED') parts.push(t('row.merged'))
+  if (item.state === 'CLOSED' && item.kind === 'pr') parts.push(t('row.closed'))
+  if (item.state === 'OPEN' && item.checks === 'failure') parts.push(t('row.checksFailing'))
+  if (item.reviewDecision === 'CHANGES_REQUESTED') parts.push(t('row.changesRequested'))
+  if (item.reviewDecision === 'APPROVED') parts.push(t('row.approved'))
+  if (item.isDraft) parts.push(t('row.draft'))
+  parts.push(t('row.by', item.author), ago(item.updatedAt, now))
+  if (item.comments) parts.push(t('count.comments', item.comments))
   return parts.join(', ')
 }

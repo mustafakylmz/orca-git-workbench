@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts'
 import type { Issue, IssueAction } from '../protocol.ts'
 import { gh, GhError, graphql } from './gh.ts'
 import { actorOf, html, linkedOf, reactionsOf, timelineOf } from './pull-request.ts'
@@ -31,7 +32,7 @@ export function mapIssue(repository: Raw): Issue {
 export async function fetchIssue(repo: string, number: number): Promise<Issue> {
   const [owner, name] = repo.split('/') as [string, string]
   const data = await graphql<{ repository: Raw }>(ISSUE_QUERY, { owner, name, number })
-  if (!data.repository?.issue) throw new GhError(`Issue #${number} not found in ${repo}`)
+  if (!data.repository?.issue) throw new GhError(t('probe.issueNotFound', number, repo))
   return mapIssue(data.repository)
 }
 
@@ -41,7 +42,7 @@ export async function runIssueAction(repo: string, number: number, action: Issue
   switch (action.kind) {
     case 'comment':
       await gh(['issue', 'comment', ...issue, '--body-file', '-'], { input: action.body })
-      return 'Comment posted'
+      return t('action.commented')
     case 'close':
       await gh([
         'issue',
@@ -51,10 +52,10 @@ export async function runIssueAction(repo: string, number: number, action: Issue
         action.reason,
         ...(action.body.trim() ? ['--comment', action.body] : [])
       ])
-      return action.reason === 'completed' ? 'Issue closed as completed' : 'Issue closed as not planned'
+      return action.reason === 'completed' ? t('action.issueCompleted') : t('action.issueNotPlanned')
     case 'reopen':
       await gh(['issue', 'reopen', ...issue])
-      return 'Issue reopened'
+      return t('action.issueReopened')
     case 'react':
       await graphql(
         action.add

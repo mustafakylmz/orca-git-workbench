@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { html, useEffect } from '../vendor/preact.mjs'
 import {
   check,
@@ -7,7 +8,10 @@ import {
   loadList,
   loadQuestions,
   scanMentions,
+  setState,
   setWorkspace,
+  syncLang,
+  tellWorkerLang,
   showsList,
   useAppState
 } from './store'
@@ -41,6 +45,9 @@ function usePolling(): void {
 
     async function tick(force: boolean, maxAgeMs: number | null = null): Promise<void> {
       if (document.hidden) return schedule(HIDDEN_RECHECK_MS)
+      // Orca sends no event when its language changes: each tick reads it again and redraws on a change
+      if (syncLang()) setState({})
+      tellWorkerLang()
       const mine = ++generation
       const next = await check(force, maxAgeMs)
       // the worker keeps every worktree's PR warm, at most every few minutes
@@ -149,19 +156,19 @@ function Body() {
   if (view.kind === 'issue') {
     if (issue) return html`<${IssueView} issue=${issue} />`
     if (loadError)
-      return html`<p class="notice danger" style="margin-top:12px">Could not load the issue: ${loadError}</p>`
-    return html`<p class="empty">Loading the issue...</p>`
+      return html`<p class="notice danger" style="margin-top:12px">${t('app.couldNotLoadIssue', loadError)}</p>`
+    return html`<p class="empty">${t('app.loadingIssue')}</p>`
   }
-  if (view.kind === 'workspace' && !workspace) return html`<${ListView} reason="No workspace is focused" />`
+  if (view.kind === 'workspace' && !workspace) return html`<${ListView} reason=${t('app.noWorkspace')} />`
   if (pr) return html`<${PullRequestView} pr=${pr} />`
   if (view.kind === 'workspace' && probe?.status === 'none') {
-    return html`<${ListView} reason=${probe.branch ? `No pull request for ${probe.branch}` : probe.reason} />`
+    return html`<${ListView} reason=${probe.branch ? t('app.noPullRequestFor', probe.branch) : probe.reason} />`
   }
   if (probeError)
-    return html`<p class="notice danger" style="margin-top:12px">Could not reach GitHub: ${probeError}</p>`
+    return html`<p class="notice danger" style="margin-top:12px">${t('common.couldNotReachGitHub', probeError)}</p>`
   if (loadError)
-    return html`<p class="notice danger" style="margin-top:12px">Could not load the pull request: ${loadError}</p>`
-  return html`<p class="empty">Loading the pull request...</p>`
+    return html`<p class="notice danger" style="margin-top:12px">${t('app.couldNotLoadPullRequest', loadError)}</p>`
+  return html`<p class="empty">${t('app.loadingPullRequest')}</p>`
 }
 
 export function App() {

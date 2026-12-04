@@ -296,6 +296,8 @@ type PrRef = { repo: string; number: number }
 
 declare module 'orca' {
   interface PluginRequests {
+    /** Orca's UI language as the panel reads it: the worker writes its notices and errors in it. */
+    'locale.set': { input: { locale: string }; output: null }
     /** `maxAgeMs` tightens the usual pace once: what the user comes back to should not be a minute old. */
     'pr.probe': { input: { target: ProbeTarget; force: boolean; maxAgeMs: number | null }; output: Probe }
     /** A repository's pull requests or issues, like its Pull requests and Issues pages on GitHub. */

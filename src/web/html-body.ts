@@ -1,5 +1,6 @@
 // GitHub's rendered HTML, drawn in place. The frame runs inline scripts, so the HTML is rebuilt
 // from an allowlist before it reaches the page, and images come through the worker as data URLs.
+import { t } from '../i18n'
 import { html, useEffect, useRef } from '../vendor/preact.mjs'
 import { imageData, loadedImage, openExternal, openLightbox } from './store'
 
@@ -108,7 +109,7 @@ function clean(source: Element, target: Element, doc: Document): void {
       if (src && safeHref(src)) {
         const link = doc.createElement('a')
         link.setAttribute('href', src)
-        link.textContent = 'Video: open on GitHub'
+        link.textContent = t('image.video')
         target.append(link)
       }
       continue
@@ -184,9 +185,7 @@ async function hydrate(root: HTMLElement): Promise<void> {
       } catch {
         img.classList.remove('loading')
         img.classList.add('failed')
-        img.alt = img.alt
-          ? `${img.alt} (could not load, press to open on GitHub)`
-          : 'Image could not load, press to open on GitHub'
+        img.alt = img.alt ? t('image.failedWithAlt', img.alt) : t('image.failed')
       }
     })
   )

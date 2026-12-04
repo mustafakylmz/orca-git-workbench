@@ -1,16 +1,20 @@
+import { t } from '../i18n.ts'
 import { CommandError, run, type RunOptions } from './exec.ts'
 
-export class GhError extends Error {}
+export class GhError extends Error {
+  /** Set on the plugin's own pause for GitHub's rate limit, whatever language its message is in. */
+  rateLimited = false
+}
 
 const SIGNED_OUT = /gh auth login|GH_TOKEN/
 
 /** What someone setting the plugin up needs to read when gh cannot run: the fix, not gh's own output. */
 export function ghFailure(error: unknown): string {
   if (error instanceof CommandError && error.missing) {
-    return 'the GitHub CLI (gh) is not installed. Install it from https://cli.github.com, then run gh auth login.'
+    return t('gh.missing')
   }
   const message = error instanceof Error ? error.message : String(error)
-  return SIGNED_OUT.test(message) ? 'the GitHub CLI is not signed in. Run gh auth login in a terminal.' : message
+  return SIGNED_OUT.test(message) ? t('gh.signedOut') : message
 }
 
 const RATE_LIMITED = /rate limit|secondary rate|abuse detection/i
@@ -48,7 +52,11 @@ async function resetAt(): Promise<number> {
 
 const clock = (at: number) => new Date(at).toTimeString().slice(0, 5)
 
-const blocked = () => new GhError(`GitHub rate limit reached, retrying after ${clock(blockedUntil)}`)
+function blocked(): GhError {
+  const error = new GhError(t('gh.rateLimited', clock(blockedUntil)))
+  error.rateLimited = true
+  return error
+}
 
 /** Runs `gh` with the signed-in account, stopping every call while the rate limit holds. */
 export async function gh(args: string[], options: RunOptions = {}): Promise<string> {
@@ -78,6 +86,6 @@ export async function graphql<T>(query: string, variables: Record<string, string
     }
     throw new GhError(out.errors.map((e) => e.message).join('; '))
   }
-  if (!out.data) throw new GhError('GitHub returned no data')
+  if (!out.data) throw new GhError(t('gh.noData'))
   return out.data
 }

@@ -37,6 +37,14 @@ An issue opens in the same panel with its labels, assignees, linked pull request
 
 A bot's chat has no worktree of its own, so the panel shows the bot's project instead: its checkout's changes and its repository's pull requests and issues, and says so.
 
+### English and Turkish
+
+The panel speaks Orca's language: when Orca runs in Turkish, every button, tab, notice and error the plugin writes is in Turkish, otherwise in English. It reads the language again as it refreshes, so no reinstall is needed. What comes from GitHub and Git themselves (titles, comments, a refusal's reason) stays as they wrote it, and so does the message Fix with agent drafts for the agent.
+
+## Türkçe
+
+Git Workbench, Orca Türkçe çalışırken panelin tamamını Türkçe gösterir: sekmeler, butonlar, boş durumlar, bildirimler ve eklentinin kendi yazdığı hata mesajları. Geliştiricilerin Türkçede de kullandığı Git terimleri (commit, push, pull, branch, stage, merge, pull request, issue) olduğu gibi kalır. Orca'nın dili değişince yeniden kurmak gerekmez; panel bir sonraki yenilemede yeni dile geçer. GitHub'dan ve Git'ten gelen içerik (başlıklar, yorumlar, Git'in ret gerekçesi) yazıldığı gibi kalır; **Ajanla düzelt** (Fix with agent) butonunun ajana hazırladığı mesaj da İngilizce kalır.
+
 ## Install
 
 ```sh

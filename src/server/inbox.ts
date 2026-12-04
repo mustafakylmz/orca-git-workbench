@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts'
 import type { Inbox, InboxItem, InboxSection, ListKind, PullState, RepoPulls } from '../protocol.ts'
 import { git, run } from './exec.ts'
 import { graphql } from './gh.ts'
@@ -197,26 +198,26 @@ export function inbox(orca: OrcaWorkspaces) {
       { o: owner, r: name, n: number }
     )
     const pr = data.repository?.pullRequest
-    if (!pr) throw new Error(`#${number} is not a pull request of ${repoSlug}.`)
+    if (!pr) throw new Error(t('inbox.notPullRequest', number, repoSlug))
     // a fork's branch is not on origin: a branch of the same name there would be other code
     if (pr.isCrossRepository) {
-      throw new Error(`#${number} comes from a fork. Check it out with gh pr checkout ${number} -R ${repoSlug}.`)
+      throw new Error(t('inbox.fork', number, repoSlug))
     }
-    if (pr.headRefName.startsWith('-')) throw new Error(`#${number} has a branch name git would read as an option.`)
+    if (pr.headRefName.startsWith('-')) throw new Error(t('inbox.optionBranch', number))
     return pr.headRefName
   }
 
   /** The worktree already on the PR's branch, else a new worktree that checks the head branch out. */
   async function open(repoSlug: string, number: number): Promise<{ message: string }> {
     const repo = (await repos()).get(repoSlug.toLowerCase())
-    if (!repo) throw new Error(`${repoSlug} is not a repository in Orca on this machine.`)
+    if (!repo) throw new Error(t('inbox.notInOrca', repoSlug))
 
     // a fork's branch can share a name with a local one, so even finding a worktree waits for GitHub
     const head = await headOf(repoSlug, number)
     const tree = await worktreeOn(repo, head)
     if (tree) {
       await orca.revealWorktree(tree, `PR #${number}`)
-      return { message: `Opened ${tree.displayName}` }
+      return { message: t('inbox.opened', tree.displayName) }
     }
 
     // forced like origin's own refspec: a rebased pull request moves its branch backwards
@@ -238,7 +239,7 @@ export function inbox(orca: OrcaWorkspaces) {
       String(number),
       '--activate'
     ])
-    return { message: `Checked out #${number} in a new worktree` }
+    return { message: t('inbox.checkedOut', number) }
   }
 
   return { read, open, list, worktreeOf }

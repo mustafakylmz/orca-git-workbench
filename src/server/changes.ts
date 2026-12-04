@@ -1,6 +1,7 @@
 // The workspace's working tree, as Orca's Source Control panel shows it: `git status` grouped into
 // conflicts, staged, unstaged and untracked, each file's diff, and the writes that panel offers.
 // Every path the panel sends must be one `git status` lists in the folder the worker resolved.
+import { t } from '../i18n.ts'
 import { rm } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import type { ChangeAction, ChangeArea, WorkingChange, WorkingTree } from '../protocol.ts'
@@ -152,18 +153,16 @@ function inTurn<T>(dir: string, work: () => Promise<T>): Promise<T> {
 
 /** The listed rows a request names, in the areas it may act on; a path `git status` does not list is refused. */
 function listed(changes: WorkingChange[], paths: string[], areas: ChangeArea[]): WorkingChange[] {
-  if (paths.length === 0) throw new Error('No file was named.')
+  if (paths.length === 0) throw new Error(t('git.noFile'))
   return paths.map((path) => {
     const row = changes.find((change) => change.path === path && areas.includes(change.area))
-    if (!row) throw new Error(`${path} has no such change any more.`)
+    if (!row) throw new Error(t('git.noSuchChange', path))
     return row
   })
 }
 
 const pathspecs = (paths: string[]) => paths.join('\0') + '\0'
 const fromFile = ['--pathspec-from-file=-', '--pathspec-file-nul']
-
-const files = (count: number) => (count === 1 ? '1 file' : `${count} files`)
 
 /** Runs one of the panel's writes in `dir`, the folder the worker resolved for the workspace. */
 export function runChangeAction(dir: string, action: ChangeAction): Promise<string> {
@@ -173,7 +172,7 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
       case 'stage': {
         const rows = listed(status.changes, action.paths, ['conflict', 'unstaged', 'untracked'])
         await git(dir, ['add', '--all', ...fromFile], { input: pathspecs(rows.map((row) => row.path)) })
-        return `Staged ${files(rows.length)}`
+        return t('git.staged', rows.length)
       }
       case 'unstage': {
         const rows = listed(status.changes, action.paths, ['staged'])
@@ -181,7 +180,7 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
         const paths = [...new Set(rows.flatMap((row) => (row.from ? [row.path, row.from] : [row.path])))]
         const args = status.unborn ? ['rm', '--cached', '-r', '-q', ...fromFile] : ['restore', '--staged', ...fromFile]
         await git(dir, args, { input: pathspecs(paths) })
-        return `Unstaged ${files(rows.length)}`
+        return t('git.unstaged', rows.length)
       }
       case 'discard': {
         const rows = listed(status.changes, action.paths, ['unstaged', 'untracked'])
@@ -190,43 +189,42 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
         if (tracked.length > 0) await git(dir, ['restore', '--worktree', ...fromFile], { input: pathspecs(tracked) })
         for (const row of rows.filter((each) => each.area === 'untracked')) {
           const file = resolve(dir, row.path)
-          if (!file.startsWith(resolve(dir) + sep)) throw new Error(`${row.path} is outside the workspace.`)
+          if (!file.startsWith(resolve(dir) + sep)) throw new Error(t('git.outside', row.path))
           await rm(file, { force: true })
         }
-        return `Discarded ${files(rows.length)}`
+        return t('git.discarded', rows.length)
       }
       case 'commit': {
         const message = action.message.trim()
-        if (!message) throw new Error('Write a commit message first.')
-        if (status.changes.some((change) => change.area === 'conflict'))
-          throw new Error('Resolve the merge conflicts and stage them first.')
-        if (!status.changes.some((change) => change.area === 'staged')) throw new Error('Nothing is staged to commit.')
+        if (!message) throw new Error(t('git.writeMessage'))
+        if (status.changes.some((change) => change.area === 'conflict')) throw new Error(t('git.resolveFirst'))
+        if (!status.changes.some((change) => change.area === 'staged')) throw new Error(t('git.nothingStaged'))
         await git(dir, ['commit', '--file=-'], { input: message, timeoutMs: 120_000 })
         const head = await git(dir, ['rev-parse', '--short', 'HEAD'], { timeoutMs: 5_000 }).catch(() => '')
-        return head.trim() ? `Committed ${head.trim()}` : 'Committed'
+        return head.trim() ? t('git.committedAs', head.trim()) : t('git.committed')
       }
       case 'push': {
-        if (!status.branch) throw new Error('HEAD is detached: check out a branch to push it.')
+        if (!status.branch) throw new Error(t('git.detachedPush'))
         const target = await pushTarget(dir, status.branch)
-        if (!target) throw new Error('This repository has no remote to push to.')
+        if (!target) throw new Error(t('git.noPushRemote'))
         // an explicit refspec without `+`: never a force push, whatever the remote's push config says
         const args = ['push', ...(target.setUpstream ? ['--set-upstream'] : []), target.remote]
         args.push(`refs/heads/${status.branch}:${target.ref}`)
         await git(dir, args, { timeoutMs: 120_000 })
         return target.setUpstream
-          ? `Published ${status.branch} to ${target.remote}`
-          : `Pushed ${status.branch} to ${target.remote}`
+          ? t('git.published', status.branch, target.remote)
+          : t('git.pushed', status.branch, target.remote)
       }
       case 'pull': {
-        if (!status.branch) throw new Error('HEAD is detached: check out a branch to pull.')
-        if (!status.upstream) throw new Error(`${status.branch} has no upstream branch to pull from.`)
+        if (!status.branch) throw new Error(t('git.detachedPull'))
+        if (!status.upstream) throw new Error(t('git.noUpstream', status.branch))
         // only a fast-forward: a merge or rebase with conflicts belongs in the editor, not a click
         await git(dir, ['pull', '--ff-only', '--no-rebase'], { timeoutMs: 120_000 })
-        return `Pulled ${status.upstream}`
+        return t('git.pulled', status.upstream)
       }
       case 'fetch':
         await git(dir, ['fetch', '--quiet'], { timeoutMs: 120_000 })
-        return 'Fetched'
+        return t('git.fetched')
     }
   })
 }

@@ -14,17 +14,8 @@ import type {
   Thread,
   TimelineEntry
 } from '../../protocol'
-import {
-  ago,
-  CHECK_LOOK,
-  freshness,
-  METHOD_LABEL,
-  plural,
-  REACTION_LABEL,
-  REVIEW_VERB,
-  stateOf,
-  type Tone
-} from '../../ui/format'
+import { around, t } from '../../i18n'
+import { ago, checkLook, freshness, methodLabel, reactionLabel, reviewVerb, stateOf, type Tone } from '../../ui/format'
 import { html, useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/preact.mjs'
 import { HtmlBody, imageSources } from '../html-body'
 import { Icon, type IconName } from '../icon'
@@ -79,9 +70,15 @@ const CHECK_ICON: Record<Check['status'], IconName> = {
 
 /** Built as one string: htm drops the space a line break leaves between an expression and text. */
 const checksText = (failing: number, running: number, passed: number) =>
-  [failing ? `${plural(failing, 'check')} failing` : '', running ? `${running} running` : '', `${passed} passed`]
+  [failing ? t('pr.checksFailing', failing) : '', running ? t('pr.running', running) : '', t('pr.passed', passed)]
     .filter(Boolean)
     .join(', ')
+
+/** A sentence with a branch name drawn as a chip, wherever the language puts it. */
+function withRef(key: 'pr.conflictsWith' | 'pr.behind' | 'pr.noConflicts', ref: string) {
+  const [before, after] = around(key)
+  return html`${before}<span class="ref">${ref}</span>${after}`
+}
 
 const spinIf = (icon: IconName) => (icon === 'loaderCircle' ? ' spin' : '')
 
@@ -91,28 +88,28 @@ function summaryOf(pr: PullRequest): { tone: Tone; icon: IconName; label: string
   const running = pr.checks.filter((c) => c.status === 'pending' || c.status === 'queued').length
   const unresolved = pr.threads.filter((t) => !t.isResolved).length
   if (pr.state === 'MERGED')
-    return { tone: 'done', icon: 'gitMerge', label: `Merged${pr.mergedBy ? ` by ${pr.mergedBy}` : ''}` }
-  if (pr.state === 'CLOSED') return { tone: 'danger', icon: 'gitPullRequestClosed', label: 'Closed without merging' }
-  if (pr.isDraft) return { tone: 'neutral', icon: 'gitPullRequestDraft', label: 'Draft' }
-  if (pr.mergeable === 'CONFLICTING') return { tone: 'danger', icon: 'circleAlert', label: 'Merge conflicts' }
-  if (failing) return { tone: 'danger', icon: 'circleX', label: `${plural(failing, 'check')} failing` }
+    return { tone: 'done', icon: 'gitMerge', label: pr.mergedBy ? t('pr.mergedBy', pr.mergedBy) : t('state.merged') }
+  if (pr.state === 'CLOSED') return { tone: 'danger', icon: 'gitPullRequestClosed', label: t('pr.closedUnmerged') }
+  if (pr.isDraft) return { tone: 'neutral', icon: 'gitPullRequestDraft', label: t('state.draft') }
+  if (pr.mergeable === 'CONFLICTING') return { tone: 'danger', icon: 'circleAlert', label: t('pr.mergeConflicts') }
+  if (failing) return { tone: 'danger', icon: 'circleX', label: t('pr.checksFailing', failing) }
   if (pr.reviewDecision === 'CHANGES_REQUESTED')
-    return { tone: 'danger', icon: 'circleAlert', label: 'Changes requested' }
-  if (pr.mergeStateStatus === 'BEHIND') return { tone: 'warning', icon: 'circleAlert', label: 'Out of date with base' }
-  if (running) return { tone: 'warning', icon: 'loaderCircle', label: `${plural(running, 'check')} running` }
-  if (pr.reviewDecision === 'REVIEW_REQUIRED') return { tone: 'warning', icon: 'circleDot', label: 'Review required' }
-  if (unresolved)
-    return { tone: 'warning', icon: 'messageSquare', label: plural(unresolved, 'unresolved conversation') }
-  if (MERGEABLE.has(pr.mergeStateStatus)) return { tone: 'success', icon: 'circleCheck', label: 'Ready to merge' }
-  if (pr.mergeable === 'UNKNOWN') return { tone: 'neutral', icon: 'loaderCircle', label: 'Checking mergeability' }
-  return { tone: 'warning', icon: 'circleAlert', label: 'Blocked by branch rules' }
+    return { tone: 'danger', icon: 'circleAlert', label: t('pr.changesRequested') }
+  if (pr.mergeStateStatus === 'BEHIND') return { tone: 'warning', icon: 'circleAlert', label: t('pr.behindBase') }
+  if (running) return { tone: 'warning', icon: 'loaderCircle', label: t('pr.checksRunning', running) }
+  if (pr.reviewDecision === 'REVIEW_REQUIRED')
+    return { tone: 'warning', icon: 'circleDot', label: t('pr.reviewRequired') }
+  if (unresolved) return { tone: 'warning', icon: 'messageSquare', label: t('count.unresolved', unresolved) }
+  if (MERGEABLE.has(pr.mergeStateStatus)) return { tone: 'success', icon: 'circleCheck', label: t('pr.readyToMerge') }
+  if (pr.mergeable === 'UNKNOWN') return { tone: 'neutral', icon: 'loaderCircle', label: t('pr.checkingMergeability') }
+  return { tone: 'warning', icon: 'circleAlert', label: t('pr.blocked') }
 }
 
 /** The workspace's agents work on its branch, so a PR picked from the list gets no drawer. */
 function FixWithAgent({
   fixKey,
   target,
-  label = 'Fix with agent'
+  label = t('pr.fixWithAgent')
 }: {
   fixKey: string
   target: FixTarget
@@ -123,28 +120,28 @@ function FixWithAgent({
   const open = fix?.key === fixKey
   return html`<div class="fix">
     <button class="btn outline sm" onClick=${() => openFix(fixKey, target)}>
-      <${Icon} name="bot" size=${14} />${open ? 'Cancel' : label}
+      <${Icon} name="bot" size=${14} />${open ? t('common.cancel') : label}
     </button>
     ${
       open && fix
         ? fix.loading
-          ? html`<span class="xs muted">Drafting the message...</span>`
+          ? html`<span class="xs muted">${t('pr.drafting')}</span>`
           : html`<div class="drawer">
               ${fix.error ? html`<p class="notice danger">${fix.error}</p>` : null}
               ${
                 fix.agents?.length
                   ? html`<select
-                      aria-label="Send to"
+                      aria-label=${t('pr.sendTo')}
                       value=${fix.terminalId ?? ''}
                       onChange=${(e: Event) => editFix({ terminalId: (e.target as HTMLSelectElement).value })}
                     >
                       ${fix.agents.map((agent) => html`<option value=${agent.terminalId}>${agent.label}</option>`)}
                     </select>`
-                  : html`<span class="xs muted">Start an agent in this workspace first.</span>`
+                  : html`<span class="xs muted">${t('pr.startAgent')}</span>`
               }
               <textarea
                 rows="8"
-                aria-label="Message"
+                aria-label=${t('pr.message')}
                 value=${fix.text}
                 onInput=${(e: Event) => editFix({ text: (e.target as HTMLTextAreaElement).value })}
               ></textarea>
@@ -154,7 +151,7 @@ function FixWithAgent({
                   disabled=${!fix.terminalId || !fix.text.trim() || busy !== null}
                   onClick=${sendFix}
                 >
-                  Send to agent
+                  ${t('pr.sendToAgent')}
                 </button>
               </div>
             </div>`
@@ -191,11 +188,11 @@ function DeleteWorkspace() {
   const { busy, workspace } = useAppState()
   if (isRemoving(workspace)) {
     return html`<button class="btn outline danger-text" disabled>
-      <${Icon} name="loaderCircle" size=${14} class="spin" />Deleting...
+      <${Icon} name="loaderCircle" size=${14} class="spin" />${t('pr.deleting')}
     </button>`
   }
   return html`<button class="btn outline danger-text" disabled=${busy !== null} onClick=${() => void removeWorkspace()}>
-    <${Icon} name="trash" size=${14} />Delete workspace
+    <${Icon} name="trash" size=${14} />${t('pr.deleteWorkspace')}
   </button>`
 }
 
@@ -205,34 +202,42 @@ function MergeButton({ pr }: { pr: PullRequest }) {
   const idle = busy === null
   if (pr.state === 'MERGED') return deletable(pr) ? html`<${DeleteWorkspace} />` : null
   if (pr.state === 'CLOSED') {
-    return html`<button class="btn outline" disabled=${!idle} onClick=${() => act('Reopening', { kind: 'reopen' })}>
-      Reopen
+    return html`<button
+      class="btn outline"
+      disabled=${!idle}
+      onClick=${() => act(t('busy.reopening'), { kind: 'reopen' })}
+    >
+      ${t('common.reopen')}
     </button>`
   }
   if (pr.state !== 'OPEN') return null
   if (pr.isDraft) {
-    return html`<button class="btn outline" disabled=${!idle} onClick=${() => act('Marking ready', { kind: 'ready' })}>
-      Ready for review
+    return html`<button
+      class="btn outline"
+      disabled=${!idle}
+      onClick=${() => act(t('busy.markingReady'), { kind: 'ready' })}
+    >
+      ${t('pr.readyForReview')}
     </button>`
   }
   if (!MERGEABLE.has(pr.mergeStateStatus)) return null
   if (!confirming) {
     return html`<button class="btn merge" disabled=${!idle} onClick=${() => setConfirming(true)}>
-      <${Icon} name="gitMerge" size=${14} />Merge
+      <${Icon} name="gitMerge" size=${14} />${t('pr.merge')}
     </button>`
   }
   return html`<div class="row">
-    <button class="btn ghost" onClick=${() => setConfirming(false)}>Cancel</button>
+    <button class="btn ghost" onClick=${() => setConfirming(false)}>${t('common.cancel')}</button>
     <button
       class="btn merge"
       disabled=${!idle}
-      title=${METHOD_LABEL[methodOf(pr)]}
+      title=${methodLabel(methodOf(pr))}
       onClick=${() => {
         setConfirming(false)
-        void act('Merging', { kind: 'merge', method: methodOf(pr), headOid: pr.headOid, admin: false })
+        void act(t('busy.merging'), { kind: 'merge', method: methodOf(pr), headOid: pr.headOid, admin: false })
       }}
     >
-      Confirm
+      ${t('pr.confirm')}
     </button>
   </div>`
 }
@@ -260,7 +265,7 @@ function StatusCard({ pr }: { pr: PullRequest }) {
   const canMerge = MERGEABLE.has(pr.mergeStateStatus)
   const expandable = pr.state === 'OPEN'
 
-  return html`<section class="status" aria-label="Merge status">
+  return html`<section class="status" aria-label=${t('pr.mergeStatus')}>
     <div class="status-head">
       <button class="summary" aria-expanded=${open} disabled=${!expandable} onClick=${() => setOpen(!open)}>
         <${Icon} name=${summary.icon} size=${16} class=${`tone-${summary.tone}${spinIf(summary.icon)}`} />
@@ -275,15 +280,15 @@ function StatusCard({ pr }: { pr: PullRequest }) {
             ${
               pr.reviewDecision === 'APPROVED'
                 ? html`<${StatusLine} icon="check" tone="success"
-                    >Approved${reviewers('APPROVED') ? ` by ${reviewers('APPROVED')}` : ''}<//
+                    >${reviewers('APPROVED') ? t('pr.approvedBy', reviewers('APPROVED')) : t('pr.approved')}<//
                   >`
                 : pr.reviewDecision === 'CHANGES_REQUESTED'
                   ? html`<${StatusLine} icon="circleAlert" tone="danger">
-                      Changes requested by ${reviewers('CHANGES_REQUESTED') || 'a reviewer'}
+                      ${t('pr.changesRequestedBy', reviewers('CHANGES_REQUESTED') || t('pr.aReviewer'))}
                     <//>`
                   : pr.reviewDecision === 'REVIEW_REQUIRED' || reviewers('REQUESTED')
                     ? html`<${StatusLine} icon="circleDot" tone="warning">
-                        ${reviewers('REQUESTED') ? `Waiting for ${reviewers('REQUESTED')}` : 'Review required'}
+                        ${reviewers('REQUESTED') ? t('pr.waitingFor', reviewers('REQUESTED')) : t('pr.reviewRequired')}
                       <//>`
                     : null
             }
@@ -301,48 +306,46 @@ function StatusCard({ pr }: { pr: PullRequest }) {
             ${
               unresolved
                 ? html`<${StatusLine} icon="messageSquare" tone="warning">
-                    <span>${plural(unresolved, 'unresolved conversation')}</span>
-                    <${FixWithAgent} fixKey="threads" target=${{ kind: 'threads' }} label="Address with agent" />
+                    <span>${t('count.unresolved', unresolved)}</span>
+                    <${FixWithAgent} fixKey="threads" target=${{ kind: 'threads' }} label=${t('pr.addressWithAgent')} />
                   <//>`
                 : null
             }
             ${
               pr.mergeable === 'CONFLICTING'
                 ? html`<${StatusLine} icon="circleAlert" tone="danger">
-                    <span>Conflicts with <span class="ref">${pr.baseRefName}</span></span>
+                    <span>${withRef('pr.conflictsWith', pr.baseRefName)}</span>
                     <${FixWithAgent} fixKey="conflicts" target=${{ kind: 'conflicts' }} />
                   <//>`
                 : pr.mergeStateStatus === 'BEHIND'
                   ? html`<${StatusLine} icon="circleAlert" tone="warning">
-                      <span>Behind <span class="ref">${pr.baseRefName}</span></span>
+                      <span>${withRef('pr.behind', pr.baseRefName)}</span>
                       <div class="row">
                         <button
                           class="btn outline sm"
                           disabled=${!idle}
-                          onClick=${() => act('Updating branch', { kind: 'updateBranch', rebase: false })}
+                          onClick=${() => act(t('busy.updatingBranch'), { kind: 'updateBranch', rebase: false })}
                         >
-                          Update branch
+                          ${t('pr.updateBranch')}
                         </button>
                       </div>
                     <//>`
                   : pr.mergeable === 'MERGEABLE'
                     ? html`<${StatusLine} icon="circleCheck" tone="success">
-                        <span>No conflicts with <span class="ref">${pr.baseRefName}</span></span>
+                        <span>${withRef('pr.noConflicts', pr.baseRefName)}</span>
                       <//>`
                     : null
             }
             ${
               pr.autoMerge
-                ? html`<${StatusLine} icon="gitMerge" tone="done">
-                    Auto-merge on: ${METHOD_LABEL[pr.autoMerge.method].toLowerCase()} once requirements are met
-                  <//>`
+                ? html`<${StatusLine} icon="gitMerge" tone="done"> ${t('method.autoMergeOn', pr.autoMerge.method)} <//>`
                 : null
             }
             <div class="status-foot">
               ${
                 pr.mergeMethods.length > 1 && !pr.isDraft
                   ? html`<select
-                      aria-label="Merge method"
+                      aria-label=${t('pr.mergeMethod')}
                       value=${methodOf(pr)}
                       onChange=${(e: Event) => {
                         const value = (e.target as HTMLSelectElement).value as MergeMethod
@@ -350,7 +353,7 @@ function StatusCard({ pr }: { pr: PullRequest }) {
                         setMethod(value)
                       }}
                     >
-                      ${pr.mergeMethods.map((m) => html`<option value=${m}>${METHOD_LABEL[m]}</option>`)}
+                      ${pr.mergeMethods.map((m) => html`<option value=${m}>${methodLabel(m)}</option>`)}
                     </select>`
                   : null
               }
@@ -361,16 +364,17 @@ function StatusCard({ pr }: { pr: PullRequest }) {
                       ? html`<button
                           class="btn outline sm"
                           disabled=${!idle}
-                          onClick=${() => act('Disabling auto-merge', { kind: 'disableAutoMerge' })}
+                          onClick=${() => act(t('busy.disablingAutoMerge'), { kind: 'disableAutoMerge' })}
                         >
-                          Disable auto-merge
+                          ${t('pr.disableAutoMerge')}
                         </button>`
                       : html`<button
                           class="btn outline sm"
                           disabled=${!idle}
-                          onClick=${() => act('Enabling auto-merge', { kind: 'enableAutoMerge', method: methodOf(pr) })}
+                          onClick=${() =>
+                            act(t('busy.enablingAutoMerge'), { kind: 'enableAutoMerge', method: methodOf(pr) })}
                         >
-                          Enable auto-merge
+                          ${t('pr.enableAutoMerge')}
                         </button>`
                     : null
                 }
@@ -382,7 +386,7 @@ function StatusCard({ pr }: { pr: PullRequest }) {
                           disabled=${!idle}
                           onClick=${() => {
                             setConfirmAdmin(false)
-                            void act('Merging', {
+                            void act(t('busy.merging'), {
                               kind: 'merge',
                               method: methodOf(pr),
                               headOid: pr.headOid,
@@ -390,14 +394,14 @@ function StatusCard({ pr }: { pr: PullRequest }) {
                             })
                           }}
                         >
-                          Confirm bypass
+                          ${t('pr.confirmBypass')}
                         </button>`
                       : html`<button
                           class="btn ghost sm danger-text"
                           disabled=${!idle}
                           onClick=${() => setConfirmAdmin(true)}
                         >
-                          Bypass rules and merge
+                          ${t('pr.bypass')}
                         </button>`
                     : null
                 }
@@ -407,17 +411,17 @@ function StatusCard({ pr }: { pr: PullRequest }) {
                     : html`<button
                         class="btn ghost sm"
                         disabled=${!idle}
-                        onClick=${() => act('Converting to draft', { kind: 'draft' })}
+                        onClick=${() => act(t('busy.convertingToDraft'), { kind: 'draft' })}
                       >
-                        Convert to draft
+                        ${t('pr.convertToDraft')}
                       </button>`
                 }
                 <button
                   class="btn ghost sm danger-text"
                   disabled=${!idle}
-                  onClick=${() => act('Closing', { kind: 'close' })}
+                  onClick=${() => act(t('busy.closing'), { kind: 'close' })}
                 >
-                  Close
+                  ${t('common.close')}
                 </button>
               </div>
             </div>
@@ -438,16 +442,16 @@ function Header({ pr }: { pr: PullRequest }) {
   const changes = changeCount()
   return html`<div class="topbar">
       <button class="btn ghost sm back" onClick=${() => showList('pr')}>
-        <${Icon} name="chevronLeft" size=${14} />Pull requests<${NewMentions} />
+        <${Icon} name="chevronLeft" size=${14} />${t('common.pullRequests')}<${NewMentions} />
       </button>
       <span class="grow"></span>
-      ${checkedAt ? html`<span class="xxs muted">Updated ${freshness(checkedAt)}</span>` : null}
+      ${checkedAt ? html`<span class="xxs muted">${t('time.updated', freshness(checkedAt))}</span>` : null}
       ${
         working
           ? html`<button
               class=${`icon-btn${working.asking ? ' asked' : ''}`}
-              title=${working.asking ? 'Open the agent asking about this pull request' : 'Open agent'}
-              aria-label=${working.asking ? 'Open the agent asking about this pull request' : 'Open agent'}
+              title=${working.asking ? t('pr.openAskingAgent') : t('pr.openAgent')}
+              aria-label=${working.asking ? t('pr.openAskingAgent') : t('pr.openAgent')}
               onClick=${() => openAgent(working.terminalId)}
             >
               <${Icon} name="bot" />
@@ -455,8 +459,8 @@ function Header({ pr }: { pr: PullRequest }) {
           : view.kind === 'pr' && pr.state === 'OPEN'
             ? html`<button
                 class="icon-btn"
-                title="Check out in Orca"
-                aria-label="Check out in Orca"
+                title=${t('pr.checkOut')}
+                aria-label=${t('pr.checkOut')}
                 disabled=${busy !== null}
                 onClick=${() => openInOrca(pr.repo, pr.number)}
               >
@@ -468,18 +472,28 @@ function Header({ pr }: { pr: PullRequest }) {
         view.kind === 'workspace'
           ? html`<button
               class="icon-btn"
-              title=${changes > 0 ? `${plural(changes, 'uncommitted file')}: show the changes` : 'Show the changes'}
-              aria-label="Show the changes"
+              title=${changes > 0 ? t('pr.uncommitted', changes) : t('pr.showChanges')}
+              aria-label=${t('pr.showChanges')}
               onClick=${showChanges}
             >
               <${Icon} name="fileDiff" />${changes > 0 ? html`<span class="pill accent">${changes}</span>` : null}
             </button>`
           : null
       }
-      <button class="icon-btn" title="Refresh" aria-label="Refresh" onClick=${() => check(true)}>
+      <button
+        class="icon-btn"
+        title=${t('common.refresh')}
+        aria-label=${t('common.refresh')}
+        onClick=${() => check(true)}
+      >
         <${Icon} name="refreshCw" class=${refreshing ? 'spin' : ''} />
       </button>
-      <button class="icon-btn" title="Open on GitHub" aria-label="Open on GitHub" onClick=${() => openExternal(pr.url)}>
+      <button
+        class="icon-btn"
+        title=${t('common.openOnGitHub')}
+        aria-label=${t('common.openOnGitHub')}
+        onClick=${() => openExternal(pr.url)}
+      >
         <${Icon} name="externalLink" />
       </button>
     </div>
@@ -493,12 +507,12 @@ function Header({ pr }: { pr: PullRequest }) {
       <h1>${pr.title}</h1>
       <div class="branches">
         <span class="ref">${pr.headRefName}</span>
-        <span>into</span>
+        <span>${t('pr.into')}</span>
         <span class="ref">${pr.baseRefName}</span>
         <span class="add">+${pr.additions}</span>
         <span class="del">-${pr.deletions}</span>
       </div>
-      <${LinkedItems} verb="Closes" items=${pr.closingIssues} />
+      <${LinkedItems} verb=${t('pr.closes')} items=${pr.closingIssues} />
       <${StatusCard} key=${`${pr.repo}#${pr.number}`} pr=${pr} />
     </header>`
 }
@@ -508,7 +522,7 @@ export function NewMentions() {
   useAppState()
   const count = newMentions()
   return count > 0
-    ? html`<span class="pill accent" title=${`${count} new from agents`} aria-label=${`${count} new from agents`}
+    ? html`<span class="pill accent" title=${t('pr.newFromAgents', count)} aria-label=${t('pr.newFromAgents', count)}
         >${count}</span
       >`
     : null
@@ -516,8 +530,8 @@ export function NewMentions() {
 
 /** Marks what a question names, on its row or on its own page: an agent is held up on it, which a mention is not. */
 export function QuestionTag({ question }: { question: AgentQuestion }) {
-  return html`<span class="tag asked" title=${`An agent of this worktree asked: ${question.text}`}
-    ><${Icon} name="messageCircleQuestion" size=${12} />Question</span
+  return html`<span class="tag asked" title=${t('pr.agentAsked', question.text)}
+    ><${Icon} name="messageCircleQuestion" size=${12} />${t('pr.question')}</span
   >`
 }
 
@@ -567,7 +581,7 @@ export function Reactions({ subjectId, reactions }: { subjectId: string; reactio
           disabled=${busy !== null}
           onClick=${() => react(subjectId, reaction.content, !reaction.mine)}
         >
-          ${REACTION_LABEL[reaction.content] ?? reaction.content} ${reaction.count}
+          ${reactionLabel(reaction.content)} ${reaction.count}
         </button>`
     )}
   </div>`
@@ -587,10 +601,10 @@ function ThreadView({ thread }: { thread: Thread }) {
   const [reply, setReply] = useState('')
   const [open, setOpen] = useState(!thread.isResolved)
   const state = thread.isResolved
-    ? 'resolved'
+    ? t('pr.resolved')
     : thread.isOutdated
-      ? 'outdated'
-      : plural(thread.comments.length, 'comment')
+      ? t('pr.outdated')
+      : t('count.comments', thread.comments.length)
   return html`<div class="thread">
     <button class="thread-head" aria-expanded=${open} onClick=${() => setOpen(!open)}>
       <${Icon} name="chevronRight" size=${14} class=${`chev${open ? ' open' : ''}`} />
@@ -614,8 +628,8 @@ function ThreadView({ thread }: { thread: Thread }) {
             )}
             <textarea
               rows="2"
-              placeholder="Reply"
-              aria-label="Reply"
+              placeholder=${t('pr.reply')}
+              aria-label=${t('pr.reply')}
               value=${reply}
               onInput=${(e: Event) => setReply((e.target as HTMLTextAreaElement).value)}
             ></textarea>
@@ -624,22 +638,22 @@ function ThreadView({ thread }: { thread: Thread }) {
                 class="btn outline sm"
                 disabled=${!reply.trim() || busy !== null}
                 onClick=${async () => {
-                  if (await act('Replying', { kind: 'reply', threadId: thread.id, body: reply })) setReply('')
+                  if (await act(t('busy.replying'), { kind: 'reply', threadId: thread.id, body: reply })) setReply('')
                 }}
               >
-                Reply
+                ${t('pr.reply')}
               </button>
               <button
                 class="btn ghost sm"
                 disabled=${busy !== null}
                 onClick=${() => act('', { kind: 'resolve', threadId: thread.id, resolved: !thread.isResolved })}
               >
-                ${thread.isResolved ? 'Unresolve' : 'Resolve'}
+                ${thread.isResolved ? t('pr.unresolve') : t('pr.resolve')}
               </button>
               ${
                 view.kind === 'workspace'
                   ? html`<button class="btn ghost sm" onClick=${() => openFile(thread.path, thread.line)}>
-                      Open file
+                      ${t('pr.openFile')}
                     </button>`
                   : null
               }
@@ -711,16 +725,16 @@ export function Description({ pr }: { pr: Subject }) {
     }
   }, [pr.body])
   return html`<div class="card">
-    <${CardHead} actor=${pr.author} detail=${`opened ${ago(pr.createdAt)}`} />
+    <${CardHead} actor=${pr.author} detail=${t('pr.opened', ago(pr.createdAt))} />
     <div class="card-body">
       <div class=${tall && !expanded ? 'clamp' : ''}>
-        <div ref=${content}><${HtmlBody} source=${pr.body} empty="No description provided." /></div>
+        <div ref=${content}><${HtmlBody} source=${pr.body} empty=${t('pr.noDescription')} /></div>
       </div>
       ${
         tall
           ? html`<div>
               <button class="btn ghost sm" onClick=${() => setExpanded(!expanded)}>
-                ${expanded ? 'Show less' : 'Show more'}
+                ${expanded ? t('common.showLess') : t('common.showMore')}
               </button>
             </div>`
           : null
@@ -767,10 +781,7 @@ export function Entry({ entry, issue = false }: { entry: TimelineEntry; issue?: 
             : 'messageSquareText'
       const hasBody = Boolean(entry.body) || entry.reactions.length > 0 || entry.threads.length > 0
       return html`<div class="card">
-        <${CardHead}
-          actor=${entry.author}
-          detail=${`${REVIEW_VERB[entry.state] ?? 'reviewed'}, ${ago(entry.createdAt)}`}
-        >
+        <${CardHead} actor=${entry.author} detail=${`${reviewVerb(entry.state)}, ${ago(entry.createdAt)}`}>
           <${Icon} name=${icon} size=${14} class=${`tone-${tone}`} />
         <//>
         ${
@@ -791,7 +802,7 @@ export function Entry({ entry, issue = false }: { entry: TimelineEntry; issue?: 
       return html`<div class="event">
         <${Icon} name=${look.icon} size=${14} class=${`tone-${look.tone}`} />
         <span class="grow">
-          <strong>${entry.actor ?? 'Someone'}</strong>${` ${entry.text}`}
+          <strong>${entry.actor ?? t('common.someone')}</strong>${` ${entry.text}`}
           ${entry.label ? html`${' '}<span class="ref">${entry.label}</span>` : null}
           ${
             entry.link
@@ -817,8 +828,8 @@ function Composer() {
   return html`<div class="composer">
     <textarea
       rows="3"
-      placeholder="Leave a comment"
-      aria-label="Comment"
+      placeholder=${t('common.leaveComment')}
+      aria-label=${t('common.comment')}
       value=${text}
       onInput=${(e: Event) => setText((e.target as HTMLTextAreaElement).value)}
     ></textarea>
@@ -826,23 +837,23 @@ function Composer() {
       <button
         class="btn primary"
         disabled=${!text.trim() || !idle}
-        onClick=${send('Commenting', { kind: 'comment', body: text })}
+        onClick=${send(t('busy.commenting'), { kind: 'comment', body: text })}
       >
-        Comment
+        ${t('common.comment')}
       </button>
       <button
         class="btn outline"
         disabled=${!idle}
-        onClick=${send('Approving', { kind: 'review', event: 'approve', body: text })}
+        onClick=${send(t('busy.approving'), { kind: 'review', event: 'approve', body: text })}
       >
-        Approve
+        ${t('pr.approve')}
       </button>
       <button
         class="btn ghost danger-text"
         disabled=${!text.trim() || !idle}
-        onClick=${send('Requesting changes', { kind: 'review', event: 'request-changes', body: text })}
+        onClick=${send(t('busy.requestingChanges'), { kind: 'review', event: 'request-changes', body: text })}
       >
-        Request changes
+        ${t('pr.requestChanges')}
       </button>
     </div>
   </div>`
@@ -855,7 +866,7 @@ function CommitGroup({ commits }: { commits: Commit[] }) {
   return html`<div class="event">
     <${Icon} name="gitCommitHorizontal" size=${14} />
     <div class="grow">
-      <div>${plural(commits.length, 'commit')} pushed</div>
+      <div>${t('pr.commitsPushed', commits.length)}</div>
       ${shown.map(
         (commit) =>
           html`<button class="commit-line" onClick=${() => openExternal(commit.url)}>
@@ -865,7 +876,7 @@ function CommitGroup({ commits }: { commits: Commit[] }) {
       ${
         commits.length > 3
           ? html`<button class="btn ghost sm" style="margin-left:-8px" onClick=${() => setAll(!all)}>
-              ${all ? 'Show less' : `Show ${commits.length - 3} more`}
+              ${all ? t('common.showLess') : t('pr.showMoreCount', commits.length - 3)}
             </button>`
           : null
       }
@@ -901,10 +912,10 @@ function Thumbnail({ url, index, urls }: { url: string; index: number; urls: str
   }, [url])
   return html`<button
     class="thumb"
-    aria-label=${`Image ${index + 1} of ${urls.length}`}
+    aria-label=${t('pr.imageOf', index + 1, urls.length)}
     onClick=${() => (failed ? openExternal(url) : openLightbox(urls, index))}
   >
-    ${data ? html`<img src=${data} alt="" />` : html`<span class="xxs muted">${failed ? 'Open on GitHub' : ''}</span>`}
+    ${data ? html`<img src=${data} alt="" />` : html`<span class="xxs muted">${failed ? t('common.openOnGitHub') : ''}</span>`}
   </button>`
 }
 
@@ -912,10 +923,10 @@ function Thumbnail({ url, index, urls }: { url: string; index: number; urls: str
 export function ImageStrip({ pr }: { pr: Subject }) {
   const urls = useMemo(() => imageSources(bodiesOf(pr)), [pr])
   if (urls.length === 0) return null
-  return html`<section class="images" aria-label="Images">
+  return html`<section class="images" aria-label=${t('pr.images')}>
     <div class="section-head">
       <${Icon} name="image" size=${14} class="muted" />
-      <h2 class="section-label">Images</h2>
+      <h2 class="section-label">${t('pr.images')}</h2>
       <span class="pill">${urls.length}</span>
     </div>
     <div class="strip">
@@ -929,7 +940,7 @@ function Conversation({ pr }: { pr: PullRequest }) {
     return html`<div class="timeline">
       <${ImageStrip} pr=${pr} />
       <${Description} pr=${pr} />
-      <p class="empty">Loading the conversation...</p>
+      <p class="empty">${t('pr.loadingConversation')}</p>
     </div>`
   }
   return html`<div class="timeline">
@@ -943,12 +954,12 @@ function Conversation({ pr }: { pr: PullRequest }) {
 const CHECK_ORDER = ['failure', 'pending', 'queued', 'cancelled', 'neutral', 'skipped', 'success']
 
 function Checks({ pr }: { pr: PullRequest }) {
-  if (pr.checks.length === 0) return html`<p class="empty">No checks on the last commit.</p>`
+  if (pr.checks.length === 0) return html`<p class="empty">${t('pr.noChecks')}</p>`
   const sorted = [...pr.checks].sort((a, b) => CHECK_ORDER.indexOf(a.status) - CHECK_ORDER.indexOf(b.status))
   return html`<div class="stack">
     ${
       pr.checks.some((c) => c.status === 'failure')
-        ? html`<${FixWithAgent} fixKey="checks" target=${{ kind: 'checks' }} label="Fix failing checks with agent" />`
+        ? html`<${FixWithAgent} fixKey="checks" target=${{ kind: 'checks' }} label=${t('pr.fixChecksWithAgent')} />`
         : null
     }
     <div class="list">
@@ -957,20 +968,20 @@ function Checks({ pr }: { pr: PullRequest }) {
           html`<button
             class="list-row"
             disabled=${!item.url}
-            title=${item.url ? 'Open the logs on GitHub' : ''}
+            title=${item.url ? t('pr.openLogs') : ''}
             onClick=${() => item.url && openExternal(item.url)}
           >
             <${Icon}
               name=${CHECK_ICON[item.status]}
               size=${14}
-              class=${`tone-${CHECK_LOOK[item.status].tone}${spinIf(CHECK_ICON[item.status])}`}
+              class=${`tone-${checkLook(item.status).tone}${spinIf(CHECK_ICON[item.status])}`}
             />
             <span class="body">
               <span class="primary">${item.name}</span>
               ${item.workflow ? html`<span class="secondary">${item.workflow}</span>` : null}
             </span>
             <span class="side">
-              ${CHECK_LOOK[item.status].label} ${item.url ? html`<${Icon} name="externalLink" size=${12} />` : null}
+              ${checkLook(item.status).label} ${item.url ? html`<${Icon} name="externalLink" size=${12} />` : null}
             </span>
           </button>`
       )}
@@ -988,11 +999,11 @@ const FILE_STATUS: Record<string, { letter: string; tone: Tone }> = {
 function Files() {
   const { files, patches, view } = useAppState()
   const [open, setOpen] = useState<Record<string, boolean>>({})
-  if (!files) return html`<p class="empty">Loading the changed files...</p>`
+  if (!files) return html`<p class="empty">${t('pr.loadingFiles')}</p>`
   if ('error' in files) return html`<p class="notice danger">${files.error}</p>`
-  if (files.list.length === 0) return html`<p class="empty">No changed files.</p>`
+  if (files.list.length === 0) return html`<p class="empty">${t('pr.noFiles')}</p>`
   return html`<div class="stack" style="gap:4px">
-    ${files.truncated ? html`<p class="notice warning">Only the first 300 files are shown.</p>` : null}
+    ${files.truncated ? html`<p class="notice warning">${t('pr.filesTruncated')}</p>` : null}
     <div class="list">
       ${files.list.map((file) => {
         const status = FILE_STATUS[file.status] ?? { letter: 'M', tone: 'warning' as Tone }
@@ -1025,8 +1036,8 @@ function Files() {
               view.kind === 'workspace' && file.status !== 'removed'
                 ? html`<button
                     class="icon-btn"
-                    title="Open in the editor"
-                    aria-label=${`Open ${file.filename} in the editor`}
+                    title=${t('common.openInEditor')}
+                    aria-label=${t('pr.openFileInEditor', file.filename)}
                     onClick=${() => openFile(file.filename)}
                   >
                     <${Icon} name="externalLink" size=${14} />
@@ -1037,11 +1048,9 @@ function Files() {
           ${
             open[file.filename]
               ? patch === undefined || patch === 'loading'
-                ? html`<p class="xs muted" style="margin:0;padding:4px 6px">Loading the diff...</p>`
+                ? html`<p class="xs muted" style="margin:0;padding:4px 6px">${t('common.loadingDiff')}</p>`
                 : patch === null
-                  ? html`<p class="xs muted" style="margin:0;padding:4px 6px">
-                      No diff on GitHub: the file is binary or too large.
-                    </p>`
+                  ? html`<p class="xs muted" style="margin:0;padding:4px 6px">${t('pr.noDiff')}</p>`
                   : html`<div style="padding:4px 0 8px"><${Diff} patch=${patch} /></div>`
               : null
           }
@@ -1053,8 +1062,8 @@ function Files() {
 
 function Commits({ pr }: { pr: PullRequest }) {
   const commits: Commit[] = pr.timeline.flatMap((entry) => (entry.kind === 'commits' ? entry.commits : []))
-  if (pr.partial) return html`<p class="empty">Loading the commits...</p>`
-  if (commits.length === 0) return html`<p class="empty">No commits in the loaded history.</p>`
+  if (pr.partial) return html`<p class="empty">${t('pr.loadingCommits')}</p>`
+  if (commits.length === 0) return html`<p class="empty">${t('pr.noCommits')}</p>`
   return html`<div class="list">
     ${commits.map(
       (commit) =>
@@ -1074,16 +1083,16 @@ function Tabs({ pr }: { pr: PullRequest }) {
   const { tab } = useAppState()
   const failing = pr.checks.some((c) => c.status === 'failure')
   const tabs: [string, string, number | null][] = [
-    ['conversation', 'Conversation', null],
-    ['checks', 'Checks', pr.checks.length],
-    ['files', 'Files', pr.changedFiles],
-    ['commits', 'Commits', pr.commitCount]
+    ['conversation', t('pr.tab.conversation'), null],
+    ['checks', t('pr.tab.checks'), pr.checks.length],
+    ['files', t('pr.tab.files'), pr.changedFiles],
+    ['commits', t('pr.tab.commits'), pr.commitCount]
   ]
   const select = (value: string) => {
     setState({ tab: value })
     if (value === 'files') void loadFiles()
   }
-  return html`<div class="tabs" role="group" aria-label="Pull request">
+  return html`<div class="tabs" role="group" aria-label=${t('pr.pullRequest')}>
     ${tabs.map(
       ([value, label, count]) =>
         html`<button

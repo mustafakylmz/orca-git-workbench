@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts'
 import type { Probe, PullRequest } from '../protocol.ts'
 import { git } from './exec.ts'
 import { gh, GhError, graphql } from './gh.ts'
@@ -60,18 +61,17 @@ async function view(dir: string, selector: string[]): Promise<Located> {
     url: string
   }
   const match = /github\.com\/([^/]+\/[^/]+)\/pull\/\d+/.exec(out.url)
-  if (!match?.[1]) return { repo: null, reason: `Unexpected pull request URL: ${out.url}`, branch: null }
+  if (!match?.[1]) return { repo: null, reason: t('probe.unexpectedUrl', out.url), branch: null }
   return { repo: match[1], number: out.number }
 }
 
 function failure(error: unknown): Located & { repo: null } {
   const message = error instanceof Error ? error.message : String(error)
   const found = /no pull requests found for branch "([^"]+)"/i.exec(message)
-  if (found) return { repo: null, reason: 'No pull request for this branch.', branch: found[1] ?? null }
-  if (/not a git repository/i.test(message))
-    return { repo: null, reason: 'This workspace is not a git repository.', branch: null }
+  if (found) return { repo: null, reason: t('probe.noPullRequest'), branch: found[1] ?? null }
+  if (/not a git repository/i.test(message)) return { repo: null, reason: t('probe.notGit'), branch: null }
   if (/no git remotes|none of the git remotes/i.test(message)) {
-    return { repo: null, reason: 'This repository has no GitHub remote.', branch: null }
+    return { repo: null, reason: t('probe.noGitHubRemote'), branch: null }
   }
   return { repo: null, reason: message, branch: null }
 }
@@ -81,7 +81,7 @@ async function locate(dir: string): Promise<Located> {
   try {
     return await view(dir, [])
   } catch (error) {
-    if (error instanceof GhError && /rate limit/i.test(error.message)) throw error
+    if (error instanceof GhError && (error.rateLimited || /rate limit/i.test(error.message))) throw error
     const located = failure(error)
     // a PR checked out under another local name still tracks the real head through its upstream
     const merge = located.branch ? await git(dir, 'config', '--get', `branch.${located.branch}.merge`) : null
@@ -158,7 +158,7 @@ async function findByBranch(dir: string, branch: string): Promise<Found | null> 
   const latest = (repository.latest.nodes as Raw[]).find(sameRepo)
   if (latest) return { located: { repo, number: latest.number }, repo, light: null, page: null }
   return {
-    located: { repo: null, reason: 'No pull request for this branch.', branch },
+    located: { repo: null, reason: t('probe.noPullRequest'), branch },
     repo,
     light: null,
     page: null
@@ -249,7 +249,7 @@ export function prober() {
       return { status: 'none', reason: located.reason, branch: located.branch ?? branch, repo, nextCheckMs, checkedAt }
     }
     if (!light) {
-      return { status: 'none', reason: 'Pull request not found.', branch, repo: located.repo, nextCheckMs, checkedAt }
+      return { status: 'none', reason: t('probe.notFound'), branch, repo: located.repo, nextCheckMs, checkedAt }
     }
     return {
       status: 'found',
