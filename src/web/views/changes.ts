@@ -309,7 +309,7 @@ function Tree({ tree }: { tree: WorkingTree }) {
     ${
       tree.botProject
         ? html`<p class="notice warning">
-            This bot's home has no folder of its own: the changes are ${tree.botProject}'s, in
+            ${`This bot's home has no folder of its own: the changes are ${tree.botProject}'s, in `}
             <span class="mono">${tree.dir}</span>.
           </p>`
         : null
