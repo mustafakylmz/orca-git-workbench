@@ -13,13 +13,23 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "Git Workbench: changes, pull requests, review, Fix with agent and issues in one Orca panel"
+    "alt": "Git Workbench beside its panel on the Changes tab: staged, changed and untracked files, the branch with Pull and Push, and a commit box"
   },
   "screenshots": [
     {
-      "path": "assets/screenshot-status.png",
-      "caption": "What blocks the merge, unfolded: checks, conflicts and the merge method",
-      "alt": "The panel's status line unfolded: one check passed, no conflicts with main, the merge method, Convert to draft and Close"
+      "path": "assets/screenshot-changes.png",
+      "caption": "Changes: stage, discard, commit, push and pull",
+      "alt": "The Changes tab: the branch two commits ahead with Pull and Push, a commit box, then staged, changed and untracked files with open, discard and stage buttons"
+    },
+    {
+      "path": "assets/screenshot-pull-request.png",
+      "caption": "A pull request: what blocks the merge, checks, conversation, files and commits",
+      "alt": "An open pull request in the panel: Ready to merge with the Merge button, tabs for conversation, checks, files and commits, the description and a review form"
+    },
+    {
+      "path": "assets/screenshot-list.png",
+      "caption": "The repository's pull requests and issues",
+      "alt": "The panel listing the repository's open pull requests, with tabs for Pull requests, Issues and Changes"
     }
   ],
   "engines": {

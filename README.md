@@ -6,6 +6,10 @@ Your workspace's Git in one [Orca](https://orca.dev) panel: the files you change
 
 It reads GitHub through the GitHub CLI you already signed in to, and your checkout through `git`: there is no token to create.
 
+| Changes                                           | Pull request                                          | List                                    |
+| ------------------------------------------------- | ----------------------------------------------------- | --------------------------------------- |
+| ![The Changes tab](assets/screenshot-changes.png) | ![A pull request](assets/screenshot-pull-request.png) | ![The list](assets/screenshot-list.png) |
+
 ## What you get
 
 ### Changes
