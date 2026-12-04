@@ -1,10 +1,21 @@
 // The plugin's worker: every GitHub call goes through `gh` with the signed-in account, from the
 // focused workspace's folder. Orca transpiles this file when it loads: no build step.
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { Probe, ProbeTarget, WorkingTreeAnswer, WorkspaceRef } from './protocol.ts'
+import type {
+  ChangesScope,
+  CommitDraft,
+  Probe,
+  SavedView,
+  ProbeTarget,
+  WorkingTreeAnswer,
+  WorkspaceRef
+} from './protocol.ts'
 import { setLang, t } from './i18n.ts'
 import { runAction } from './server/actions.ts'
-import { diffOf, runChangeAction, workingTree } from './server/changes.ts'
+import { diffOf, listBranches, readStatus, runChangeAction, workingTree } from './server/changes.ts'
+import { generateCommitMessage } from './server/commit-message.ts'
+import { branchCommits, commitFileDiff, commitFiles } from './server/history.ts'
+import { targetDescriber } from './server/targets.ts'
 import { fixPrompt } from './server/fix.ts'
 import { fetchImage } from './server/images.ts'
 import { inbox, slugOf } from './server/inbox.ts'
@@ -15,7 +26,15 @@ import { DEFAULT_BRANCHES, prober } from './server/probe.ts'
 import { QUESTION_TOOL, questionStore } from './server/questions.ts'
 import { fileStore } from './server/pull-request.ts'
 import { eachLimited, pullRequestCache } from './server/cache.ts'
-import { agents, agentTerminal, chatSessions, openFile, orcaWorkspaces, removeWorktree } from './server/workspace.ts'
+import {
+  agents,
+  agentTerminal,
+  type Candidate,
+  chatSessions,
+  openFile,
+  orcaWorkspaces,
+  removeWorktree
+} from './server/workspace.ts'
 
 /** `terminal.sendText` takes at most this many characters per call. */
 const SEND_CHUNK = 4_000
@@ -231,36 +250,90 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('inbox.open', ({ repo, number }) => dashboard.open(repo, number))
 
   /**
-   * The folder whose changes the panel shows and writes to: the workspace's own, or for a bot's
-   * home its first project's checkout, said so on screen. Nothing else is ever acted on.
+   * The folder whose changes the panel shows and writes to: the one picked in the header, which
+   * must be one of the workspace's own candidates, else the workspace's folder or, for a bot's
+   * home, its first project's checkout. Nothing else is ever acted on.
    */
-  async function changesDir(workspace: WorkspaceRef): Promise<{ dir: string; botProject: string | null } | null> {
-    const dir = await resolveWorkspaceDir(workspace)
-    if (dir) return { dir, botProject: null }
-    const [project] = await workspaces.botProjects(workspace)
-    return project ? { dir: project.path, botProject: project.name } : null
-  }
-  async function inChangesDir(workspace: WorkspaceRef): Promise<{ dir: string; botProject: string | null }> {
-    const found = await changesDir(workspace)
+  async function inChangesDir({ workspace, dir }: ChangesScope): Promise<Candidate> {
+    const found = await workspaces.changesDir(workspace, dir)
     if (!found) throw new Error(t('worker.noFolder'))
     return found
   }
-  orca.panels.handle('changes.get', async ({ workspace }): Promise<WorkingTreeAnswer> => {
-    const found = await changesDir(workspace)
+  const describeTargets = targetDescriber()
+  orca.panels.handle('changes.targets', async ({ workspace }) => {
+    const { candidates, fallback } = await workspaces.changeCandidates(workspace)
+    return describeTargets(candidates, fallback)
+  })
+  orca.panels.handle('changes.get', async (scope): Promise<WorkingTreeAnswer> => {
+    let found: Candidate | null
+    try {
+      found = await workspaces.changesDir(scope.workspace, scope.dir)
+    } catch (error) {
+      return { status: 'none', reason: error instanceof Error ? error.message : String(error) }
+    }
     if (!found) {
-      const reason = workspace.branch ? t('worker.noFolder') : t('worker.noRepository')
+      const reason = scope.workspace.branch ? t('worker.noFolder') : t('worker.noRepository')
       return { status: 'none', reason }
     }
     try {
-      return await workingTree(found.dir, found.botProject)
+      return await workingTree(found.dir, found.project)
     } catch (error) {
       return { status: 'none', reason: error instanceof Error ? error.message : String(error) }
     }
   })
-  orca.panels.handle('changes.diff', async ({ workspace, area, path }) =>
-    diffOf((await inChangesDir(workspace)).dir, area, path)
+  orca.panels.handle('changes.diff', async ({ area, path, ...scope }) =>
+    diffOf((await inChangesDir(scope)).dir, area, path)
   )
-  orca.panels.handle('changes.action', async ({ workspace, action }) => ({
-    message: await runChangeAction((await inChangesDir(workspace)).dir, action)
+  orca.panels.handle('changes.action', async ({ action, ...scope }) => {
+    const candidate = await inChangesDir(scope)
+    const message = await runChangeAction(candidate.dir, action)
+    if (action.kind === 'commit') await writeDraft(candidate, { message: '', generatedBy: null })
+    return { message }
+  })
+  orca.panels.handle('changes.commits', async (scope) => {
+    const { dir } = await inChangesDir(scope)
+    return branchCommits(dir, await readStatus(dir))
+  })
+  orca.panels.handle('changes.commitFiles', async ({ oid, ...scope }) =>
+    commitFiles((await inChangesDir(scope)).dir, oid)
+  )
+  orca.panels.handle('changes.commitDiff', async ({ oid, path, ...scope }) =>
+    commitFileDiff((await inChangesDir(scope)).dir, oid, path)
+  )
+  orca.panels.handle('changes.branches', async (scope) => ({
+    branches: await listBranches((await inChangesDir(scope)).dir)
   }))
+  /** Commit drafts by folder, in the plugin's own storage: a reload or another folder's visit keeps them. */
+  const draftKey = (candidate: Candidate) => `draft:${candidate.key}`
+  const readDraft = async (candidate: Candidate): Promise<CommitDraft> => {
+    const { value } = await orca.host.call('storage.get', { key: draftKey(candidate) })
+    const draft = value as Partial<CommitDraft> | null
+    return {
+      message: typeof draft?.message === 'string' ? draft.message : '',
+      generatedBy: typeof draft?.generatedBy === 'string' ? draft.generatedBy : null
+    }
+  }
+  const writeDraft = async (candidate: Candidate, draft: CommitDraft): Promise<void> => {
+    if (draft.message.trim()) await orca.host.call('storage.set', { key: draftKey(candidate), value: draft })
+    else await orca.host.call('storage.delete', { key: draftKey(candidate) })
+  }
+  orca.panels.handle('changes.draft', async ({ set, ...scope }) => {
+    const candidate = await inChangesDir(scope)
+    if (set) await writeDraft(candidate, { message: set.message.slice(0, 20_000), generatedBy: set.generatedBy })
+    return readDraft(candidate)
+  })
+  orca.panels.handle('changes.generateMessage', async (scope) => {
+    const candidate = await inChangesDir(scope)
+    const written = await generateCommitMessage(candidate.dir, (await readStatus(candidate.dir)).branch)
+    await writeDraft(candidate, { message: written.message, generatedBy: written.agent })
+    return written
+  })
+  orca.panels.handle('ui.view', async ({ set }): Promise<{ view: SavedView }> => {
+    if (set !== undefined) await orca.host.call('storage.set', { key: 'view', value: set })
+    const { value } = await orca.host.call('storage.get', { key: 'view' })
+    return { view: value === 'changes' ? 'changes' : null }
+  })
+  orca.panels.handle('changes.open', async ({ path, ...scope }) =>
+    openFile((await inChangesDir(scope)).dir, path, null)
+  )
 }

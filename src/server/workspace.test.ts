@@ -278,3 +278,67 @@ test('a bot.json that links nothing, or cannot be read, links no project', () =>
   assert.deepEqual(linkedProjectIds('{}'), [])
   assert.deepEqual(linkedProjectIds('not json'), [])
 })
+
+test("the Changes tab may show every worktree of the focused one's project, or of a bot's projects, and nothing else", async () => {
+  const workspacesRows = [
+    {
+      id: 'crm-main',
+      kind: 'worktree',
+      name: 'CRM',
+      path: '/work/crm',
+      branch: 'main',
+      projectId: 'p-crm',
+      hostId: 'local'
+    },
+    {
+      id: 'crm-a',
+      kind: 'worktree',
+      name: 'Fix inbox',
+      path: '/work/crm/a',
+      branch: 'refs/heads/fix',
+      projectId: 'p-crm',
+      hostId: 'local'
+    },
+    {
+      id: 'docs',
+      kind: 'worktree',
+      name: 'Docs',
+      path: '/work/docs',
+      branch: 'main',
+      projectId: 'p-docs',
+      hostId: 'local'
+    },
+    { id: 'folder:bot', kind: 'folder', name: 'Bot', path: '/home/bot', branch: null, hostId: null }
+  ]
+  const projects = [
+    { id: 'p-crm', name: 'crm', kind: 'git', path: '/work/crm', hostId: 'local' },
+    { id: 'p-docs', name: 'docs', kind: 'git', path: '/work/docs', hostId: 'local' }
+  ]
+  const host = workspaceHost({
+    'workspace.list': () => ({ truncated: false, workspaces: workspacesRows }),
+    'project.list': () => ({ truncated: false, projects })
+  }).host
+  const read = async () => JSON.stringify({ skillProjects: ['p-crm'] })
+  const orca = orcaWorkspaces(host, noWait, read)
+
+  const worktree = ref({ id: 'crm-a', branch: 'fix', terminalIds: ['t1'] })
+  const fromTree = await orca.changeCandidates(worktree)
+  assert.deepEqual(
+    fromTree.candidates.map((each) => [each.name, each.project, each.focused, each.main]),
+    [
+      ['Fix inbox', 'crm', true, false],
+      ['CRM', 'crm', false, true]
+    ]
+  )
+  assert.equal(fromTree.fallback, '/work/crm/a')
+
+  const bot = ref({ id: 'folder:bot' })
+  const fromBot = await orca.changeCandidates(bot)
+  assert.deepEqual(fromBot.candidates.map((each) => each.name).sort(), ['CRM', 'Fix inbox'])
+  assert.equal(fromBot.fallback, '/work/crm')
+  assert.equal((await orca.changesDir(bot, null))?.dir, '/work/crm')
+  assert.equal((await orca.changesDir(bot, '/work/crm/a'))?.name, 'Fix inbox')
+  // another project's folder, or any other path, is refused
+  await assert.rejects(orca.changesDir(bot, '/work/docs'), /not one of this project/)
+  await assert.rejects(orca.changesDir(bot, '/etc'), /not one of this project/)
+})

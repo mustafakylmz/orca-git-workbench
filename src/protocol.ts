@@ -261,8 +261,8 @@ export type WorkingTree = {
   status: 'ready'
   /** The folder the changes are read in, as the workspace or the bot's project names it. */
   dir: string
-  /** Set when the workspace is a bot's home: the changes are its project's, said so on screen. */
-  botProject: string | null
+  /** The Orca project the folder belongs to, shown beside the branch in the header. */
+  project: string | null
   /** Null on a detached HEAD. */
   branch: string | null
   /** The short commit a detached HEAD points at, or null before the first commit. */
@@ -277,7 +277,54 @@ export type WorkingTree = {
   changes: WorkingChange[]
   /** More changes than the panel lists: the rest are left out. */
   truncated: boolean
+  /** The repository's stashes; every worktree of it shares them. */
+  stashes: StashEntry[]
   checkedAt: number
+}
+
+/** A stash, named by its commit: its `stash@{n}` place moves whenever another one is added. */
+export type StashEntry = { oid: string; branch: string | null; message: string; date: string }
+
+export type LocalBranch = { name: string; current: boolean; checkedOutAt: string | null }
+
+/**
+ * A folder the Changes tab can show: one of the project's worktrees, its main checkout included.
+ * The picker in the header lists them, the most recently changed first.
+ */
+export type ChangeTarget = {
+  dir: string
+  project: string
+  /** Null on a detached HEAD. */
+  branch: string | null
+  /** The workspace's name in Orca's sidebar. */
+  name: string
+  /** Files with uncommitted changes; null when the folder is no checkout of its own or Git could not read it. */
+  changes: number | null
+  /** When a changed file was last written, else when the last commit was made. */
+  changedAt: number | null
+  /** The workspace Orca has focused. */
+  focused: boolean
+  /** The project's own checkout rather than a worktree beside it. */
+  main: boolean
+}
+
+export type CommitRow = { oid: string; short: string; author: string; date: string; subject: string }
+
+/** One file of a commit, compared with its first parent. */
+export type CommitFile = { path: string; from: string | null; status: string }
+
+/** The branch's commits around its upstream, as Orca's Source Control graph shows them. */
+export type BranchCommits = {
+  /** On the branch, not on its upstream (or on no remote at all when it has none). */
+  outgoing: CommitRow[]
+  /** On the upstream, not on the branch, as the last fetch left it. */
+  incoming: CommitRow[]
+  /** The branch's newest commits past the outgoing ones. */
+  recent: CommitRow[]
+  outgoingMore: boolean
+  incomingMore: boolean
+  /** The upstream they are counted against; null when the branch has none. */
+  against: string | null
 }
 
 export type WorkingTreeAnswer = WorkingTree | { status: 'none'; reason: string }
@@ -287,10 +334,31 @@ export type ChangeAction =
   | { kind: 'unstage'; paths: string[] }
   /** Throws away unstaged edits of tracked files and deletes untracked ones; never touches what is staged. */
   | { kind: 'discard'; paths: string[] }
-  | { kind: 'commit'; message: string }
+  /** `amend` rewrites the last commit, refused once it is on a remote; `push` pushes right after. */
+  | { kind: 'commit'; message: string; amend?: boolean; push?: boolean }
   | { kind: 'push' }
   | { kind: 'pull' }
+  /** Pulls (fast-forward only), then pushes what is left; a branch without upstream is published. */
+  | { kind: 'sync' }
   | { kind: 'fetch' }
+  /** Stashes every change, untracked files included. */
+  | { kind: 'stash'; message: string }
+  | { kind: 'stashPop'; oid: string }
+  | { kind: 'stashDrop'; oid: string }
+  | { kind: 'createBranch'; name: string }
+  | { kind: 'switchBranch'; name: string }
+
+/**
+ * Which folder a Changes request is about: the one picked in the header, or null for the
+ * workspace's own (a bot's home: its first project's checkout). The worker accepts only folders
+ * its own list of targets holds.
+ */
+/** A commit message not committed yet, and the agent that wrote it when one did. */
+export type CommitDraft = { message: string; generatedBy: string | null }
+
+export type SavedView = 'changes' | null
+
+export type ChangesScope = { workspace: WorkspaceRef; dir: string | null }
 
 type PrRef = { repo: string; number: number }
 
@@ -333,15 +401,42 @@ declare module 'orca' {
     'inbox.get': { input: { force: boolean }; output: Inbox }
     /** Reveals the worktree already on the PR's branch, or creates one that checks it out. */
     'inbox.open': { input: { repo: string; number: number }; output: { message: string } }
-    /** The focused workspace's branch and uncommitted changes, read with `git status`. */
-    'changes.get': { input: { workspace: WorkspaceRef }; output: WorkingTreeAnswer }
+    /** The folders the Changes tab can show for the workspace, and the one it shows unless another is picked. */
+    'changes.targets': {
+      input: { workspace: WorkspaceRef }
+      output: { targets: ChangeTarget[]; selected: string | null }
+    }
+    /** The picked folder's branch and uncommitted changes, read with `git status`. */
+    'changes.get': { input: ChangesScope; output: WorkingTreeAnswer }
     /** One change's diff; null when Git has no text diff for it (a binary file). */
     'changes.diff': {
-      input: { workspace: WorkspaceRef; area: ChangeArea; path: string }
+      input: ChangesScope & { area: ChangeArea; path: string }
       output: { patch: string | null; truncated: boolean }
     }
-    /** Stages, unstages, discards, commits, pushes, pulls or fetches in the workspace's own folder. */
-    'changes.action': { input: { workspace: WorkspaceRef; action: ChangeAction }; output: { message: string } }
+    /** Stages, unstages, discards, commits, pushes, pulls, stashes or switches branch in the picked folder. */
+    'changes.action': { input: ChangesScope & { action: ChangeAction }; output: { message: string } }
+    /** The outgoing, incoming and recent commits of the picked folder's branch. */
+    'changes.commits': { input: ChangesScope; output: BranchCommits }
+    'changes.commitFiles': {
+      input: ChangesScope & { oid: string }
+      output: { files: CommitFile[]; truncated: boolean }
+    }
+    'changes.commitDiff': {
+      input: ChangesScope & { oid: string; path: string }
+      output: { patch: string | null; truncated: boolean }
+    }
+    'changes.branches': { input: ChangesScope; output: { branches: LocalBranch[] } }
+    /** Drafts a commit message from what is staged, with an agent CLI the person installed. */
+    'changes.generateMessage': { input: ChangesScope; output: { message: string; agent: string } }
+    /** The commit message being written for the picked folder, kept until it is committed. */
+    'changes.draft': {
+      input: ChangesScope & { set?: CommitDraft }
+      output: CommitDraft
+    }
+    /** Which view the panel showed last, so it opens there again. */
+    'ui.view': { input: { set?: SavedView }; output: { view: SavedView } }
+    /** Opens a file of the picked folder in Orca's editor. */
+    'changes.open': { input: ChangesScope & { path: string }; output: { opened: boolean } }
   }
   interface PluginPanelEvents {
     /** An agent asked a question, or one was answered: the panel reads its worktree's again. */

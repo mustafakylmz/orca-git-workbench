@@ -16,7 +16,9 @@ const EXTRA_PATH = [
   '/opt/homebrew/bin',
   '/usr/local/bin',
   '/Applications/Orca.app/Contents/Resources/bin',
-  join(process.env.HOME ?? '', '.local/bin')
+  join(process.env.HOME ?? '', '.local/bin'),
+  // Claude Code's own installer puts it here on Windows, where HOME is usually unset
+  ...(process.env.USERPROFILE ? [join(process.env.USERPROFILE, '.local', 'bin')] : [])
 ]
 
 const PATH = [ORCA_BIN, ...(process.env.PATH ?? '').split(delimiter), ...EXTRA_PATH].filter(Boolean).join(delimiter)
@@ -108,6 +110,8 @@ export type RunOptions = {
   okExitCodes?: number[]
   /** Picks the line of stderr that says why; `stderrReason` by default. */
   reason?: (stderr: string) => string | null
+  /** Variables added to the command's environment. */
+  env?: Record<string, string>
 }
 
 /** Runs a CLI and rejects with the stderr line that says why, so the panel can show it. */
@@ -117,7 +121,7 @@ export function run(command: string, args: string[], options: RunOptions = {}): 
     const child = execFile(
       which(command),
       args,
-      { cwd: options.cwd, timeout, maxBuffer: 32 * 1024 * 1024, env: { ...ENV, PATH } },
+      { cwd: options.cwd, timeout, maxBuffer: 32 * 1024 * 1024, env: { ...ENV, ...options.env, PATH } },
       (error, stdout, stderr) => {
         if (!error) return resolve(stdout)
         const code = (error as NodeJS.ErrnoException).code

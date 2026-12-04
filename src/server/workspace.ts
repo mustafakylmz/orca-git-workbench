@@ -13,6 +13,8 @@ export type AgentRow = { orcaSessionId?: string | null; kind?: string; worktreeI
 type Workspace = HostMethods['workspace.list']['result']['workspaces'][number]
 export type WorktreeRow = { id: string; path: string; branch: string; displayName: string; repoId: string | null }
 export type Project = HostMethods['project.list']['result']['projects'][number]
+/** A folder the Changes tab may show, with one spelling of its path (`key`) to compare by. */
+export type Candidate = { dir: string; key: string; name: string; project: string; focused: boolean; main: boolean }
 
 async function orcaJson<T>(args: string[], timeoutMs = 15_000): Promise<T> {
   const out = JSON.parse(await run('orca', [...args, '--json'], { timeoutMs })) as {
@@ -200,6 +202,57 @@ export function orcaWorkspaces(
   }
 
   /**
+   * The folders the Changes tab may show for a workspace: every worktree of its project, the
+   * project's own checkout included, or for a bot's home those of every project it links. The
+   * fallback is what it shows before anything is picked: the workspace's own folder, else the
+   * bot's first project's checkout. No other folder is ever read or written.
+   */
+  async function changeCandidates(
+    workspace: WorkspaceRef
+  ): Promise<{ candidates: Candidate[]; fallback: string | null }> {
+    const row = await findWorkspace(workspace)
+    const known = await projects()
+    const home = row && !(row.kind === 'folder' && workspace.terminalIds.length === 0) ? row : null
+    const linked = home ? [] : await botProjects(workspace)
+    const ids = home ? (home.projectId ? [home.projectId] : []) : linked.map((project) => project.id)
+    const rows = (await workspaces()).filter(
+      (each) => each.kind === 'worktree' && each.projectId && ids.includes(each.projectId)
+    )
+    const focusedPath = home ? await samePath(home.path) : null
+    const candidates: Candidate[] = []
+    const add = async (dir: string, name: string, projectId: string | null) => {
+      const key = await samePath(dir)
+      if (candidates.some((each) => each.key === key)) return
+      const project = known.find((each) => each.id === projectId)
+      candidates.push({
+        dir,
+        key,
+        name,
+        project: project?.name ?? name,
+        focused: key === focusedPath,
+        main: project ? (await samePath(project.path)) === key : false
+      })
+    }
+    if (home) await add(home.path, home.name, home.projectId ?? null)
+    for (const each of rows) await add(each.path, each.name, each.projectId ?? null)
+    for (const project of known.filter((each) => ids.includes(each.id) && each.kind === 'git')) {
+      await add(project.path, project.name, project.id)
+    }
+    return { candidates, fallback: home?.path ?? linked[0]?.path ?? null }
+  }
+
+  /** The folder a Changes request names, when it is one of the workspace's candidates; null asks for the fallback. */
+  async function changesDir(workspace: WorkspaceRef, dir: string | null): Promise<Candidate | null> {
+    const { candidates, fallback } = await changeCandidates(workspace)
+    const wanted = dir ?? fallback
+    if (!wanted) return null
+    const key = await samePath(wanted)
+    const found = candidates.find((each) => each.key === key)
+    if (!found) throw new Error(t('worker.notATarget'))
+    return found
+  }
+
+  /**
    * A repository's own checkout, as opposed to a worktree Orca made beside it. Whatever cannot be
    * told apart counts as one, since a main checkout is what must never be removed.
    */
@@ -269,6 +322,8 @@ export function orcaWorkspaces(
     projects,
     resolveWorkspaceDir,
     botProjects,
+    changeCandidates,
+    changesDir,
     isMainCheckout,
     terminalsIn,
     showTerminal,

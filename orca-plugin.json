@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "git-workbench",
   "name": "Git Workbench",
-  "version": "1.1.0",
-  "description": "Your workspace's Git in one panel: live changes with diffs, stage, discard, commit, push and pull; pull requests with what blocks the merge, checks, review and Fix with agent; issues. Bot chats show their project.",
+  "version": "1.2.0",
+  "description": "Your workspace's Git in one panel: every worktree of the project, live changes with diffs, commit (AI message, amend, Commit & Push), push, pull, sync, stash and branches, outgoing and incoming commits; pull requests with what blocks the merge, checks, review and Fix with agent; issues.",
   "author": {
     "name": "mustafakylmz",
     "url": "https://github.com/mustafakylmz"

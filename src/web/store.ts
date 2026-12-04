@@ -3,8 +3,13 @@
 import type {
   Action,
   AgentQuestion,
+  BranchCommits,
   ChangeAction,
   ChangeArea,
+  ChangesScope,
+  ChangeTarget,
+  CommitFile,
+  LocalBranch,
   ChangedFile,
   FixTarget,
   Inbox,
@@ -95,6 +100,26 @@ export type State = {
   /** The changes opened in the Changes view, by `area:path`: their diffs are read again with the status. */
   openChanges: string[]
   commitMessage: string
+  /** The folders the Changes tab can show, as the worker last listed them, and when. */
+  changeTargets: { targets: ChangeTarget[]; selected: string | null; at: number } | null
+  /** The folder the Changes tab shows: picked in the header, else the worker's default. */
+  changeDir: string | null
+  /** The header's worktree picker is open. */
+  pickerOpen: boolean
+  commits: BranchCommits | null
+  commitsError: string | null
+  /** Commits opened to their files, by oid. */
+  openCommits: string[]
+  commitFiles: Record<string, { files: CommitFile[]; truncated: boolean } | { error: string } | 'loading'>
+  /** Files of a commit opened to their diff, by `oid:path`. */
+  openCommitFiles: string[]
+  commitDiffs: Record<string, ChangeDiff>
+  /** The commit box amends the last commit instead of making a new one. */
+  amend: boolean
+  /** The agent that wrote the message in the commit box, until it is edited or committed. */
+  generatedBy: string | null
+  /** The branch menu: closed, reading, or the local branches. */
+  branchMenu: null | 'loading' | { branches: LocalBranch[] } | { error: string }
 }
 
 let state: State = {
@@ -129,7 +154,19 @@ let state: State = {
   changesError: null,
   changeDiffs: {},
   openChanges: [],
-  commitMessage: ''
+  commitMessage: '',
+  changeTargets: null,
+  changeDir: null,
+  pickerOpen: false,
+  commits: null,
+  commitsError: null,
+  openCommits: [],
+  commitFiles: {},
+  openCommitFiles: [],
+  commitDiffs: {},
+  amend: false,
+  generatedBy: null,
+  branchMenu: null
 }
 
 const listeners = new Set<() => void>()
@@ -367,7 +404,8 @@ export function setWorkspace(next: WorkspaceRef | null): boolean {
   if (moved) {
     resetPullRequest()
     setState({ mentions: [], mentionsReadAt: Date.now(), questions: [] })
-    setState({ changes: null, changesError: null, changeDiffs: {}, openChanges: [], commitMessage: '' })
+    setState({ changeTargets: null, changeDir: null, pickerOpen: false, commitMessage: '', generatedBy: null })
+    resetFolder()
     const visit = next ? visits.find((each) => sameWorkspace(each.ref, next)) : undefined
     // the Changes view follows the focus: it is what one watches while switching between agents
     const view: View = state.view.kind === 'changes' ? state.view : { kind: 'workspace' }
@@ -787,42 +825,123 @@ export async function openAgent(terminalId: string): Promise<void> {
 
 export const changeKey = (area: ChangeArea, path: string) => `${area}:${path}`
 
+/** Forgets what the Changes tab showed of a folder, when another one is shown. */
+function resetFolder(): void {
+  setState({
+    changes: null,
+    changesError: null,
+    changeDiffs: {},
+    openChanges: [],
+    commits: null,
+    commitsError: null,
+    openCommits: [],
+    commitFiles: {},
+    openCommitFiles: [],
+    commitDiffs: {},
+    amend: false,
+    branchMenu: null
+  })
+}
+
 /** Opens the Changes view and reads the working tree at once. */
 export function showChanges(): void {
   setState({ view: { kind: 'changes' }, notice: null })
   void loadChanges()
 }
 
-/** Reads the focused workspace's working tree, and the diffs open on screen with it. */
-export async function loadChanges(): Promise<void> {
+/** The picker's list is read again past this age while the Changes view shows. */
+const TARGETS_MAX_AGE_MS = 15_000
+
+/** What every Changes request names: the workspace and the folder shown, which the worker checks. */
+const scopeOf = (): ChangesScope | null =>
+  state.workspace ? { workspace: state.workspace, dir: state.changeDir } : null
+const stillOn = (scope: ChangesScope) => state.workspace === scope.workspace && state.changeDir === scope.dir
+
+let targetsLoading: Promise<void> | null = null
+/** Lists the folders of the workspace's project; the first answer also picks the one shown. */
+export function loadTargets(): Promise<void> {
   const workspace = state.workspace
-  if (!workspace) return
+  if (!workspace) return Promise.resolve()
+  if (targetsLoading) return targetsLoading
+  targetsLoading = (async () => {
+    try {
+      const answer = await request('changes.targets', { workspace }, { timeoutMs: 30_000 })
+      if (state.workspace !== workspace) return
+      const first = !state.changeTargets || state.changeTargets.targets.length === 0
+      setState({ changeTargets: { ...answer, at: Date.now() } })
+      if (state.changeDir === null && answer.selected) {
+        // what was read meanwhile was the workspace's own folder: the chosen one replaces it
+        const shown = state.changes !== null
+        setState({ changeDir: answer.selected })
+        if (shown) {
+          resetFolder()
+          void loadChanges()
+        }
+      }
+      // a bot's home has no worktree of its own: which of its project's it shows is the first question
+      if (first && workspace.terminalIds.length === 0 && answer.targets.length > 1) setState({ pickerOpen: true })
+    } catch {
+      // without the list the tab shows the workspace's own folder, as before
+      if (state.workspace === workspace && !state.changeTargets)
+        setState({ changeTargets: { targets: [], selected: null, at: 0 } })
+    } finally {
+      targetsLoading = null
+    }
+  })()
+  return targetsLoading
+}
+
+/** Shows another folder of the project: everything read of the last one goes. */
+export function pickTarget(dir: string): void {
+  setState({ pickerOpen: false })
+  if (dir === state.changeDir) return
+  setState({ changeDir: dir, commitMessage: '', generatedBy: null })
+  resetFolder()
+  void loadChanges()
+}
+
+export function togglePicker(): void {
+  const open = !state.pickerOpen
+  setState({ pickerOpen: open, branchMenu: null })
+  if (open) void loadTargets()
+}
+
+/** Reads the shown folder's working tree, the diffs open on screen with it, and its commits. */
+export async function loadChanges(): Promise<void> {
+  if (!state.workspace) return
+  if (!state.changeTargets) await loadTargets()
+  else if (state.view.kind === 'changes' && Date.now() - state.changeTargets.at > TARGETS_MAX_AGE_MS) void loadTargets()
+  const scope = scopeOf()
+  if (!scope) return
   try {
-    const answer = await request('changes.get', { workspace }, { timeoutMs: 30_000 })
-    if (state.workspace !== workspace) return
+    const answer = await request('changes.get', scope, { timeoutMs: 30_000 })
+    if (!stillOn(scope)) return
+    if (!state.changes && answer.status === 'ready') void loadDraft(scope)
     const listed = new Set(answer.status === 'ready' ? answer.changes.map((c) => changeKey(c.area, c.path)) : [])
     // a change committed, staged or discarded meanwhile closes: its diff no longer exists
     const open = state.openChanges.filter((key) => listed.has(key))
     setState({ changes: answer, changesError: null, openChanges: open })
-    if (state.view.kind === 'changes') for (const key of open) void loadChangeDiff(key, true)
+    if (state.view.kind === 'changes') {
+      for (const key of open) void loadChangeDiff(key, true)
+      if (answer.status === 'ready') void loadCommits()
+    }
   } catch (error) {
-    if (state.workspace === workspace) setState({ changesError: errorText(error) })
+    if (stillOn(scope)) setState({ changesError: errorText(error) })
   }
 }
 
 async function loadChangeDiff(key: string, quiet = false): Promise<void> {
-  const workspace = state.workspace
-  if (!workspace) return
+  const scope = scopeOf()
+  if (!scope) return
   const at = key.indexOf(':')
   const area = key.slice(0, at) as ChangeArea
   const path = key.slice(at + 1)
   if (!quiet || !state.changeDiffs[key]) setState((s) => ({ changeDiffs: { ...s.changeDiffs, [key]: 'loading' } }))
   try {
-    const diff = await request('changes.diff', { workspace, area, path }, { timeoutMs: 30_000 })
-    if (state.workspace === workspace) setState((s) => ({ changeDiffs: { ...s.changeDiffs, [key]: diff } }))
+    const diff = await request('changes.diff', { ...scope, area, path }, { timeoutMs: 30_000 })
+    if (stillOn(scope)) setState((s) => ({ changeDiffs: { ...s.changeDiffs, [key]: diff } }))
   } catch (error) {
-    if (state.workspace === workspace)
-      setState((s) => ({ changeDiffs: { ...s.changeDiffs, [key]: { error: errorText(error) } } }))
+    if (stillOn(scope)) setState((s) => ({ changeDiffs: { ...s.changeDiffs, [key]: { error: errorText(error) } } }))
   }
 }
 
@@ -835,27 +954,164 @@ export function toggleChange(area: ChangeArea, path: string): void {
   void loadChangeDiff(key)
 }
 
-export function setCommitMessage(commitMessage: string): void {
-  setState({ commitMessage })
+/** The branch's outgoing, incoming and recent commits; a commit that left them closes. */
+export async function loadCommits(): Promise<void> {
+  const scope = scopeOf()
+  if (!scope) return
+  try {
+    const commits = await request('changes.commits', scope, { timeoutMs: 30_000 })
+    if (!stillOn(scope)) return
+    const listed = new Set([...commits.outgoing, ...commits.incoming, ...commits.recent].map((c) => c.oid))
+    setState((s) => ({
+      commits,
+      commitsError: null,
+      openCommits: s.openCommits.filter((oid) => listed.has(oid)),
+      openCommitFiles: s.openCommitFiles.filter((key) => listed.has(key.slice(0, key.indexOf(':'))))
+    }))
+  } catch (error) {
+    if (stillOn(scope)) setState({ commitsError: errorText(error) })
+  }
 }
 
-/** Runs one Git write in the workspace's folder, then reads the working tree again to show the result. */
+/** Opens or closes a commit's files; a commit never changes, so they are read once. */
+export async function toggleCommit(oid: string): Promise<void> {
+  if (state.openCommits.includes(oid))
+    return setState({ openCommits: state.openCommits.filter((each) => each !== oid) })
+  setState({ openCommits: [...state.openCommits, oid] })
+  const known = state.commitFiles[oid]
+  if (known && known !== 'loading' && !('error' in known)) return
+  const scope = scopeOf()
+  if (!scope) return
+  setState((s) => ({ commitFiles: { ...s.commitFiles, [oid]: 'loading' } }))
+  try {
+    const files = await request('changes.commitFiles', { ...scope, oid }, { timeoutMs: 30_000 })
+    if (stillOn(scope)) setState((s) => ({ commitFiles: { ...s.commitFiles, [oid]: files } }))
+  } catch (error) {
+    if (stillOn(scope)) setState((s) => ({ commitFiles: { ...s.commitFiles, [oid]: { error: errorText(error) } } }))
+  }
+}
+
+export const commitFileKey = (oid: string, path: string) => `${oid}:${path}`
+
+/** Opens or closes one file's diff in a commit. */
+export async function toggleCommitFile(oid: string, path: string): Promise<void> {
+  const key = commitFileKey(oid, path)
+  if (state.openCommitFiles.includes(key))
+    return setState({ openCommitFiles: state.openCommitFiles.filter((each) => each !== key) })
+  setState({ openCommitFiles: [...state.openCommitFiles, key] })
+  const known = state.commitDiffs[key]
+  if (known && known !== 'loading' && !('error' in known)) return
+  const scope = scopeOf()
+  if (!scope) return
+  setState((s) => ({ commitDiffs: { ...s.commitDiffs, [key]: 'loading' } }))
+  try {
+    const diff = await request('changes.commitDiff', { ...scope, oid, path }, { timeoutMs: 30_000 })
+    if (stillOn(scope)) setState((s) => ({ commitDiffs: { ...s.commitDiffs, [key]: diff } }))
+  } catch (error) {
+    if (stillOn(scope)) setState((s) => ({ commitDiffs: { ...s.commitDiffs, [key]: { error: errorText(error) } } }))
+  }
+}
+
+let draftTimer: ReturnType<typeof setTimeout> | undefined
+/** The message as typed; it is kept for the folder a moment after the last key. */
+export function setCommitMessage(commitMessage: string): void {
+  setState({ commitMessage, generatedBy: null })
+  const scope = scopeOf()
+  clearTimeout(draftTimer)
+  if (!scope) return
+  draftTimer = setTimeout(() => {
+    void request('changes.draft', { ...scope, set: { message: commitMessage, generatedBy: null } }).catch(
+      () => undefined
+    )
+  }, 500)
+}
+
+/** The message left in the commit box of this folder, unless one is being typed. */
+async function loadDraft(scope: ChangesScope): Promise<void> {
+  try {
+    const draft = await request('changes.draft', scope, { timeoutMs: 15_000 })
+    if (stillOn(scope) && !state.commitMessage && draft.message)
+      setState({ commitMessage: draft.message, generatedBy: draft.generatedBy })
+  } catch {
+    // a draft is a convenience: without it the box starts empty
+  }
+}
+
+/** Opens the panel where it was left: on the Changes tab, or as usual. */
+export async function restoreView(): Promise<void> {
+  try {
+    const { view } = await request('ui.view', {}, { timeoutMs: 15_000 })
+    if (view === 'changes' && state.view.kind === 'workspace') showChanges()
+  } catch {
+    // the default view
+  }
+}
+
+let savedView: string | null | undefined
+/** Remembers whether the Changes tab is on screen, once per change. */
+export function saveView(): void {
+  const view = state.view.kind === 'changes' ? 'changes' : null
+  if (view === savedView) return
+  savedView = view
+  void request('ui.view', { set: view }).catch(() => undefined)
+}
+
+export function setAmend(amend: boolean): void {
+  setState({ amend })
+}
+
+/** Asks an agent for a message from what is staged and puts it in the commit box, where it can be edited. */
+export async function generateCommitMessage(): Promise<void> {
+  const scope = scopeOf()
+  if (!scope || state.busy) return
+  setState({ busy: t('busy.generating'), notice: null })
+  try {
+    const { message, agent } = await request('changes.generateMessage', scope, { timeoutMs: 150_000 })
+    if (stillOn(scope)) setState({ commitMessage: message, generatedBy: agent })
+  } catch (error) {
+    if (stillOn(scope)) setState({ notice: { tone: 'danger', text: errorText(error) } })
+  } finally {
+    setState({ busy: null })
+  }
+}
+
+/** Opens or closes the branch menu, reading the local branches as it opens. */
+export async function toggleBranchMenu(): Promise<void> {
+  if (state.branchMenu) return setState({ branchMenu: null })
+  const scope = scopeOf()
+  if (!scope) return
+  setState({ branchMenu: 'loading', pickerOpen: false })
+  try {
+    const answer = await request('changes.branches', scope, { timeoutMs: 30_000 })
+    if (stillOn(scope) && state.branchMenu) setState({ branchMenu: answer })
+  } catch (error) {
+    if (stillOn(scope) && state.branchMenu) setState({ branchMenu: { error: errorText(error) } })
+  }
+}
+
+/** Runs one Git write in the shown folder, then reads the working tree again to show the result. */
 export async function actOnChanges(label: string, action: ChangeAction): Promise<boolean> {
-  const workspace = state.workspace
-  if (!workspace || state.busy) return false
+  const scope = scopeOf()
+  if (!scope || state.busy) return false
   setState({ busy: label, notice: null })
   try {
-    const remote = action.kind === 'push' || action.kind === 'pull' || action.kind === 'fetch'
+    const remote = ['push', 'pull', 'fetch', 'sync'].includes(action.kind) || (action.kind === 'commit' && action.push)
     const { message } = await request(
       'changes.action',
-      { workspace, action },
+      { ...scope, action },
       { timeoutMs: remote || action.kind === 'commit' ? 150_000 : 60_000 }
     )
-    if (action.kind === 'commit') setState({ commitMessage: '' })
+    if (action.kind === 'commit') {
+      clearTimeout(draftTimer)
+      setState({ commitMessage: '', generatedBy: null, amend: false })
+    }
+    if (action.kind === 'switchBranch' || action.kind === 'createBranch') setState({ branchMenu: null })
     if (message) setState({ notice: { tone: 'success', text: message } })
     await loadChanges()
+    // a new branch or commit changes the picker's line for this folder
+    void loadTargets()
     // what reached GitHub changes the branch's pull request: the probe reads it again
-    if (action.kind === 'push') void check(true)
+    if (remote) void check(true)
     return true
   } catch (error) {
     setState({ notice: { tone: 'danger', text: errorText(error) } })
@@ -866,12 +1122,12 @@ export async function actOnChanges(label: string, action: ChangeAction): Promise
   }
 }
 
-/** Opens a changed file in Orca's editor; a bot's project is no workspace of its own, so it has none. */
+/** Opens a changed file of the shown folder in Orca's editor. */
 export async function openChangedFile(path: string): Promise<void> {
-  const workspace = state.workspace
-  if (!workspace) return
+  const scope = scopeOf()
+  if (!scope) return
   try {
-    await request('file.open', { workspace, path, line: null })
+    await request('changes.open', { ...scope, path }, { timeoutMs: 30_000 })
   } catch (error) {
     setState({ notice: { tone: 'danger', text: errorText(error) } })
   }

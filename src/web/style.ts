@@ -113,13 +113,24 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--ring); outline-
 .icon-btn:hover:not(:disabled) { background: var(--muted); color: var(--fg); }
 .icon-btn.asked, .icon-btn.asked:hover:not(:disabled) { color: var(--asked); }
 .icon-btn.danger:hover:not(:disabled) { color: var(--destructive); }
-select, textarea {
+select, textarea, input:not([type]) {
   width: 100%; background: var(--track); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 6px 8px; font-size: 12px;
 }
 select { height: 24px; padding: 0 6px; font-size: 11px; }
 textarea { resize: vertical; min-height: 56px; }
-textarea:focus, select:focus { outline: none; border-color: var(--ring); }
+textarea:focus, select:focus, input:not([type]):focus { outline: none; border-color: var(--ring); }
+input:not([type]) { height: 24px; padding: 0 8px; }
+
+/* the Changes header: the folder shown, which opens the project's worktrees */
+.picker {
+  display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 24px; padding: 0 6px;
+  border: 1px solid transparent; border-radius: 4px; background: none; cursor: pointer; font-size: 12px; font-weight: 600;
+}
+.picker:hover, .picker[aria-expanded="true"] { background: var(--muted); }
+.composer-box { position: relative; }
+.composer-box textarea { padding-right: 30px; }
+.composer-box .ai { position: absolute; top: 4px; right: 4px; }
 
 /* header */
 .topbar { position: sticky; top: 0; z-index: 2; background: var(--surface); display: flex; align-items: center; gap: 2px; margin: 0 -4px; padding: 6px 0; }

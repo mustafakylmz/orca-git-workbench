@@ -3,7 +3,17 @@ import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
-import { diffOf, hunksOf, parseStatus, readStatus, runChangeAction } from './changes.ts'
+import {
+  diffOf,
+  hunksOf,
+  listBranches,
+  listStashes,
+  parseBranches,
+  parseStashes,
+  parseStatus,
+  readStatus,
+  runChangeAction
+} from './changes.ts'
 import { gitReason, run } from './exec.ts'
 
 const record = (...fields: string[]) => fields.join('\0') + '\0'
@@ -136,4 +146,97 @@ test('push publishes a new branch to its remote with an upstream, then pull fast
   assert.equal(await runChangeAction(dir, { kind: 'push' }), 'Pushed main to origin')
   assert.equal((await readStatus(dir)).ahead, 0)
   assert.equal(await runChangeAction(dir, { kind: 'pull' }), 'Pulled origin/main')
+})
+
+test('commit & push, amend and sync: a pushed commit is never amended, nothing is forced', async () => {
+  const remote = await mkdtemp(join(tmpdir(), 'orca-gh-remote-'))
+  await run('git', ['-C', remote, 'init', '-q', '--bare', '-b', 'main'])
+  const dir = await repo()
+  await run('git', ['-C', dir, 'remote', 'add', 'origin', remote])
+  await runChangeAction(dir, { kind: 'push' })
+
+  await writeFile(join(dir, 'tracked.txt'), 'two\n')
+  await runChangeAction(dir, { kind: 'stage', paths: ['tracked.txt'] })
+  await runChangeAction(dir, { kind: 'commit', message: 'second' })
+  // the commit is only here: its message can change, and an empty one keeps it
+  assert.match(await runChangeAction(dir, { kind: 'commit', message: 'second, better', amend: true }), /^Amended/)
+  assert.match(await runChangeAction(dir, { kind: 'commit', message: '', amend: true }), /^Amended/)
+  const subject = await run('git', ['-C', dir, 'log', '-1', '--format=%s'])
+  assert.equal(subject.trim(), 'second, better')
+
+  await writeFile(join(dir, 'tracked.txt'), 'three\n')
+  await runChangeAction(dir, { kind: 'stage', paths: ['tracked.txt'] })
+  assert.match(await runChangeAction(dir, { kind: 'commit', message: 'third', push: true }), /Pushed main to origin$/)
+  assert.equal((await readStatus(dir)).ahead, 0)
+  await assert.rejects(runChangeAction(dir, { kind: 'commit', message: 'again', amend: true }), /force push/)
+
+  // a second clone moves origin on: sync pulls it, then pushes the local commit
+  const other = await mkdtemp(join(tmpdir(), 'orca-gh-other-'))
+  await run('git', ['clone', '-q', remote, other])
+  await run('git', [
+    '-C',
+    other,
+    '-c',
+    'user.name=T',
+    '-c',
+    'user.email=t@e',
+    'commit',
+    '-q',
+    '--allow-empty',
+    '-m',
+    'theirs'
+  ])
+  await run('git', ['-C', other, 'push', '-q'])
+  await runChangeAction(dir, { kind: 'fetch' })
+  assert.equal((await readStatus(dir)).behind, 1)
+  assert.equal(await runChangeAction(dir, { kind: 'sync' }), 'Pulled origin/main')
+  assert.deepEqual([(await readStatus(dir)).ahead, (await readStatus(dir)).behind], [0, 0])
+})
+
+test('stashes are named by their commit, and branches are created and switched by name', async () => {
+  const dir = await repo()
+  await assert.rejects(runChangeAction(dir, { kind: 'stash', message: '' }), /no changes to stash/)
+  await writeFile(join(dir, 'tracked.txt'), 'two\n')
+  await writeFile(join(dir, 'new.txt'), 'new\n')
+  assert.equal(await runChangeAction(dir, { kind: 'stash', message: 'keep this' }), 'Stashed 2 changes')
+  assert.deepEqual((await readStatus(dir)).changes, [])
+  const [entry] = await listStashes(dir)
+  assert.deepEqual([entry!.branch, entry!.message, entry!.ref], ['main', 'keep this', 'stash@{0}'])
+  await assert.rejects(runChangeAction(dir, { kind: 'stashPop', oid: 'f'.repeat(40) }), /stash is gone/)
+  assert.equal(await runChangeAction(dir, { kind: 'stashPop', oid: entry!.oid }), 'Applied and dropped the stash')
+  assert.equal((await readStatus(dir)).changes.length, 2)
+  assert.deepEqual(await listStashes(dir), [])
+
+  await assert.rejects(runChangeAction(dir, { kind: 'createBranch', name: '--force' }), /not a valid branch name/)
+  await assert.rejects(runChangeAction(dir, { kind: 'createBranch', name: 'bad..name' }), /not a valid branch name/)
+  await assert.rejects(runChangeAction(dir, { kind: 'createBranch', name: 'main' }), /already exists/)
+  assert.equal(
+    await runChangeAction(dir, { kind: 'createBranch', name: 'feat/x' }),
+    'Created feat/x and switched to it'
+  )
+  assert.equal((await readStatus(dir)).branch, 'feat/x')
+  await assert.rejects(runChangeAction(dir, { kind: 'switchBranch', name: 'nope' }), /no local branch/)
+  assert.equal(await runChangeAction(dir, { kind: 'switchBranch', name: 'main' }), 'Switched to main')
+  const branches = await listBranches(dir)
+  assert.deepEqual(branches.map((branch) => [branch.name, branch.current]).sort(), [
+    ['feat/x', false],
+    ['main', true]
+  ])
+})
+
+test('branch and stash lists are read from their formats', () => {
+  assert.deepEqual(parseBranches('main\x1f*\x1f/repo\nfeat\x1f \x1f\n'), [
+    { name: 'main', current: true, checkedOutAt: '/repo' },
+    { name: 'feat', current: false, checkedOutAt: null }
+  ])
+  const stashes = parseStashes(
+    'abc\x1fstash@{0}\x1fOn main: wip\x1f2026-01-01T00:00:00Z\0\ndef\x1fstash@{1}\x1fWIP on feat: 1234567 msg\x1f2026-01-01T00:00:00Z\0'
+  )
+  assert.deepEqual(
+    stashes.map((each) => [each.oid, each.ref, each.branch, each.message]),
+    [
+      ['abc', 'stash@{0}', 'main', 'wip'],
+      ['def', 'stash@{1}', 'feat', '1234567 msg']
+    ]
+  )
 })

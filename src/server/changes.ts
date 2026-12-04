@@ -4,7 +4,7 @@
 import { t } from '../i18n.ts'
 import { rm } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
-import type { ChangeAction, ChangeArea, WorkingChange, WorkingTree } from '../protocol.ts'
+import type { ChangeAction, ChangeArea, LocalBranch, StashEntry, WorkingChange, WorkingTree } from '../protocol.ts'
 import { gitReason, run } from './exec.ts'
 
 /** More rows than a panel can show: a build folder nobody ignored would list thousands. */
@@ -12,7 +12,7 @@ export const MAX_CHANGES = 2_000
 /** A diff longer than this is cut: the panel draws every line. */
 export const MAX_DIFF_LINES = 4_000
 
-export type Status = Omit<WorkingTree, 'status' | 'dir' | 'botProject' | 'pushRemote' | 'checkedAt'>
+export type Status = Omit<WorkingTree, 'status' | 'dir' | 'project' | 'pushRemote' | 'stashes' | 'checkedAt'>
 
 /**
  * Reads `git status --porcelain=v2 -z --branch`. Records end in NUL, so a path keeps its spaces
@@ -196,25 +196,26 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
       }
       case 'commit': {
         const message = action.message.trim()
-        if (!message) throw new Error(t('git.writeMessage'))
+        if (!message && !action.amend) throw new Error(t('git.writeMessage'))
         if (status.changes.some((change) => change.area === 'conflict')) throw new Error(t('git.resolveFirst'))
-        if (!status.changes.some((change) => change.area === 'staged')) throw new Error(t('git.nothingStaged'))
-        await git(dir, ['commit', '--file=-'], { input: message, timeoutMs: 120_000 })
-        const head = await git(dir, ['rev-parse', '--short', 'HEAD'], { timeoutMs: 5_000 }).catch(() => '')
-        return head.trim() ? t('git.committedAs', head.trim()) : t('git.committed')
+        const staged = status.changes.some((change) => change.area === 'staged')
+        if (!staged && !action.amend) throw new Error(t('git.nothingStaged'))
+        if (action.amend) {
+          if (status.unborn) throw new Error(t('git.nothingToAmend'))
+          // a pushed commit amended could only go back with a force push, which this panel never does
+          if (await onARemote(dir, 'HEAD')) throw new Error(t('git.amendPushed'))
+        }
+        const args = ['commit', ...(action.amend ? ['--amend'] : [])]
+        args.push(...(message ? ['--file=-'] : ['--no-edit']))
+        await git(dir, args, { ...(message ? { input: message } : {}), timeoutMs: 120_000 })
+        const head = (await git(dir, ['rev-parse', '--short', 'HEAD'], { timeoutMs: 5_000 }).catch(() => '')).trim()
+        const done = action.amend ? t('git.amended', head) : head ? t('git.committedAs', head) : t('git.committed')
+        if (!action.push) return done
+        const pushed = await push(dir, await readStatus(dir))
+        return `${done} ${pushed}`
       }
-      case 'push': {
-        if (!status.branch) throw new Error(t('git.detachedPush'))
-        const target = await pushTarget(dir, status.branch)
-        if (!target) throw new Error(t('git.noPushRemote'))
-        // an explicit refspec without `+`: never a force push, whatever the remote's push config says
-        const args = ['push', ...(target.setUpstream ? ['--set-upstream'] : []), target.remote]
-        args.push(`refs/heads/${status.branch}:${target.ref}`)
-        await git(dir, args, { timeoutMs: 120_000 })
-        return target.setUpstream
-          ? t('git.published', status.branch, target.remote)
-          : t('git.pushed', status.branch, target.remote)
-      }
+      case 'push':
+        return push(dir, status)
       case 'pull': {
         if (!status.branch) throw new Error(t('git.detachedPull'))
         if (!status.upstream) throw new Error(t('git.noUpstream', status.branch))
@@ -222,11 +223,128 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
         await git(dir, ['pull', '--ff-only', '--no-rebase'], { timeoutMs: 120_000 })
         return t('git.pulled', status.upstream)
       }
+      case 'sync': {
+        if (!status.branch) throw new Error(t('git.detachedPush'))
+        // a branch without upstream has nothing to pull: syncing it publishes it
+        if (!status.upstream) return push(dir, status)
+        await git(dir, ['pull', '--ff-only', '--no-rebase'], { timeoutMs: 120_000 })
+        const after = await readStatus(dir)
+        if (after.ahead === 0) return t('git.pulled', status.upstream)
+        await push(dir, after)
+        return t('git.synced', status.upstream)
+      }
       case 'fetch':
         await git(dir, ['fetch', '--quiet'], { timeoutMs: 120_000 })
         return t('git.fetched')
+      case 'stash': {
+        if (status.changes.length === 0) throw new Error(t('git.nothingToStash'))
+        const message = action.message.trim() || t('git.stashDefault', status.branch ?? status.head ?? 'HEAD')
+        // no pathspec here, and `--literal-pathspecs` would make Git leave the untracked files behind
+        await run(
+          'git',
+          ['--no-optional-locks', '-C', dir, 'stash', 'push', '--include-untracked', '--message', message],
+          {
+            timeoutMs: 60_000,
+            reason: gitReason
+          }
+        )
+        return t('git.stashed', status.changes.length)
+      }
+      case 'stashPop':
+      case 'stashDrop': {
+        // the stash list is the repository's, shared by every worktree: an entry is named by its commit, never its place
+        const entry = (await listStashes(dir)).find((each) => each.oid === action.oid)
+        if (!entry) throw new Error(t('git.noSuchStash'))
+        await git(dir, ['stash', action.kind === 'stashPop' ? 'pop' : 'drop', entry.ref])
+        return action.kind === 'stashPop' ? t('git.stashApplied') : t('git.stashDropped')
+      }
+      case 'createBranch': {
+        const name = await branchName(dir, action.name)
+        await git(dir, ['switch', '--create', name])
+        return t('git.branchCreated', name)
+      }
+      case 'switchBranch': {
+        const branches = await listBranches(dir)
+        if (!branches.some((branch) => branch.name === action.name)) throw new Error(t('git.noSuchBranch', action.name))
+        if (status.changes.some((change) => change.area === 'conflict')) throw new Error(t('git.resolveFirst'))
+        await git(dir, ['switch', '--no-guess', action.name])
+        return t('git.switched', action.name)
+      }
     }
   })
+}
+
+/** Pushes the branch where it belongs; a new branch is published with its upstream, nothing is ever forced. */
+async function push(dir: string, status: Status): Promise<string> {
+  if (!status.branch) throw new Error(t('git.detachedPush'))
+  const target = await pushTarget(dir, status.branch)
+  if (!target) throw new Error(t('git.noPushRemote'))
+  // an explicit refspec without `+`: never a force push, whatever the remote's push config says
+  const args = ['push', ...(target.setUpstream ? ['--set-upstream'] : []), target.remote]
+  args.push(`refs/heads/${status.branch}:${target.ref}`)
+  await git(dir, args, { timeoutMs: 120_000 })
+  return target.setUpstream
+    ? t('git.published', status.branch, target.remote)
+    : t('git.pushed', status.branch, target.remote)
+}
+
+/** Whether any remote-tracking branch holds the commit, as the last fetch saw it. */
+export async function onARemote(dir: string, rev: string): Promise<boolean> {
+  const out = await git(dir, ['branch', '--remotes', '--contains', rev, '--format=%(refname)'], { timeoutMs: 15_000 })
+  return out.trim() !== ''
+}
+
+/** A new branch's name as Git would take it; one that already exists or reads as an option is refused. */
+export async function branchName(dir: string, raw: string): Promise<string> {
+  const name = raw.trim()
+  if (!name || name.startsWith('-')) throw new Error(t('git.badBranchName', name))
+  const valid = await git(dir, ['check-ref-format', '--branch', name], { timeoutMs: 5_000 }).then(
+    (out) => out.trim(),
+    () => null
+  )
+  if (!valid) throw new Error(t('git.badBranchName', name))
+  if ((await listBranches(dir)).some((branch) => branch.name === valid)) throw new Error(t('git.branchExists', valid))
+  return valid
+}
+
+/** The repository's local branches, the newest commit first, with whether a worktree has one checked out. */
+export async function listBranches(dir: string): Promise<LocalBranch[]> {
+  const out = await git(
+    dir,
+    ['for-each-ref', '--sort=-committerdate', '--format=%(refname:short)%1f%(HEAD)%1f%(worktreepath)', 'refs/heads/'],
+    { timeoutMs: 10_000 }
+  )
+  return parseBranches(out)
+}
+
+export function parseBranches(out: string): LocalBranch[] {
+  return out
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => {
+      const [name = '', head = '', worktree = ''] = line.split('\x1f')
+      return { name, current: head === '*', checkedOutAt: worktree || null }
+    })
+    .filter((branch) => branch.name)
+}
+
+/** The repository's stashes: every worktree shares them. */
+export async function listStashes(dir: string): Promise<(StashEntry & { ref: string })[]> {
+  const out = await git(dir, ['stash', 'list', '-z', '--format=%H%x1f%gd%x1f%gs%x1f%cI'], { timeoutMs: 10_000 })
+  return parseStashes(out)
+}
+
+export function parseStashes(out: string): (StashEntry & { ref: string })[] {
+  return out
+    .split('\0')
+    .map((record) => record.replace(/^\r?\n/, ''))
+    .filter((record) => record.includes('\x1f'))
+    .map((record) => {
+      const [oid = '', ref = '', subject = '', date = ''] = record.split('\x1f')
+      // `On <branch>: <message>` or `WIP on <branch>: <commit>`
+      const on = /^(?:WIP on|On) ([^:]+): ?(.*)$/.exec(subject)
+      return { oid, ref, branch: on ? on[1]! : null, message: on ? on[2]! : subject, date }
+    })
 }
 
 /** One change's diff: staged against HEAD, unstaged against the index, untracked against nothing. */
@@ -247,8 +365,19 @@ export async function diffOf(
 }
 
 /** What the panel shows of a folder, with where a branch without upstream would be published. */
-export async function workingTree(dir: string, botProject: string | null): Promise<WorkingTree> {
+export async function workingTree(dir: string, project: string | null): Promise<WorkingTree> {
   const status = await readStatus(dir)
-  const target = status.branch && !status.upstream ? await pushTarget(dir, status.branch) : null
-  return { status: 'ready', dir, botProject, pushRemote: target?.remote ?? null, checkedAt: Date.now(), ...status }
+  const [target, stashes] = await Promise.all([
+    status.branch && !status.upstream ? pushTarget(dir, status.branch) : null,
+    listStashes(dir).catch(() => [])
+  ])
+  return {
+    status: 'ready',
+    dir,
+    project,
+    pushRemote: target?.remote ?? null,
+    checkedAt: Date.now(),
+    ...status,
+    stashes: stashes.map(({ ref: _ref, ...entry }) => entry)
+  }
 }

@@ -7,6 +7,8 @@ import {
   loadChanges,
   loadList,
   loadQuestions,
+  restoreView,
+  saveView,
   scanMentions,
   setState,
   setWorkspace,
@@ -171,9 +173,17 @@ function Body() {
   return html`<p class="empty">${t('app.loadingPullRequest')}</p>`
 }
 
+/** The panel opens on the tab it was left on. */
+function useSavedView(): void {
+  const { view } = useAppState()
+  useEffect(() => void restoreView().then(saveView), [])
+  useEffect(() => saveView(), [view.kind])
+}
+
 export function App() {
   usePolling()
   useChangesPolling()
+  useSavedView()
   return html`<main>
     <${Body} />
     <${Lightbox} />
