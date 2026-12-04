@@ -166,6 +166,29 @@ export const ICONS = {
     ],
     ['path', { d: 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3' }],
     ['path', { d: 'M12 17h.01' }]
+  ],
+  plus: [
+    ['path', { d: 'M5 12h14' }],
+    ['path', { d: 'M12 5v14' }]
+  ],
+  minus: [['path', { d: 'M5 12h14' }]],
+  undo2: [
+    ['path', { d: 'M9 14 4 9l5-5' }],
+    ['path', { d: 'M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11' }]
+  ],
+  arrowUp: [
+    ['path', { d: 'm5 12 7-7 7 7' }],
+    ['path', { d: 'M12 19V5' }]
+  ],
+  arrowDown: [
+    ['path', { d: 'M12 5v14' }],
+    ['path', { d: 'm19 12-7 7-7-7' }]
+  ],
+  gitBranch: [
+    ['line', { x1: '6', x2: '6', y1: '3', y2: '15' }],
+    ['circle', { cx: '18', cy: '6', r: '3' }],
+    ['circle', { cx: '6', cy: '18', r: '3' }],
+    ['path', { d: 'M18 9a9 9 0 0 1-9 9' }]
   ]
 } satisfies Record<string, [string, Record<string, string>][]>
 

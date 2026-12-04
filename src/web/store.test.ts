@@ -13,8 +13,23 @@ let answer: (name: string) => Promise<unknown> = offline
     }
   }
 }
-const { askedKeys, check, getState, isRemoving, openLightbox, removeWorkspace, sameWorkspace, setState, setWorkspace } =
-  await import('./store')
+const {
+  actOnChanges,
+  askedKeys,
+  changeCount,
+  check,
+  getState,
+  isRemoving,
+  loadChanges,
+  openLightbox,
+  removeWorkspace,
+  sameWorkspace,
+  setCommitMessage,
+  setState,
+  setWorkspace,
+  showChanges,
+  toggleChange
+} = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
   id: null,
@@ -137,4 +152,61 @@ test('a picked PR whose cached page predates its probe is fetched again', async 
 test('a picked PR whose cached page is current is fetched once', async () => {
   assert.equal(await pick('same', 'same'), 1)
   assert.equal(getState().pr?.title, 'same')
+})
+
+const tree = (paths: string[]) => ({
+  status: 'ready',
+  dir: '/repo',
+  botProject: null,
+  branch: 'feat/x',
+  head: 'abc1234',
+  upstream: null,
+  ahead: 0,
+  behind: 0,
+  unborn: false,
+  pushRemote: 'origin',
+  changes: paths.map((path) => ({ area: 'unstaged', path, from: null, status: 'M' })),
+  truncated: false,
+  checkedAt: 0
+})
+
+test('the Changes view follows the focus to another workspace and forgets the last one', async () => {
+  answer = (name) => (name === 'changes.get' ? Promise.resolve(tree(['a.ts', 'b.ts'])) : offline())
+  setWorkspace(main('term_changes_a'))
+  showChanges()
+  await loadChanges()
+  assert.equal(changeCount(), 2)
+  toggleChange('unstaged', 'a.ts')
+  assert.deepEqual(getState().openChanges, ['unstaged:a.ts'])
+  setCommitMessage('wip')
+  setWorkspace(main('term_changes_b'))
+  assert.equal(getState().view.kind, 'changes')
+  assert.deepEqual([getState().changes, getState().openChanges, getState().commitMessage], [null, [], ''])
+  answer = offline
+})
+
+test('a diff whose change was committed meanwhile closes with the next read', async () => {
+  answer = (name) => (name === 'changes.get' ? Promise.resolve(tree(['a.ts'])) : offline())
+  setWorkspace(main('term_changes_c'))
+  await loadChanges()
+  toggleChange('unstaged', 'a.ts')
+  answer = (name) => (name === 'changes.get' ? Promise.resolve(tree([])) : offline())
+  await loadChanges()
+  assert.deepEqual([getState().openChanges, changeCount()], [[], 0])
+  answer = offline
+})
+
+test('a refused Git write shows why and leaves the commit message', async () => {
+  answer = (name) =>
+    name === 'changes.action'
+      ? Promise.reject(new Error('Push rejected: [rejected] main -> main (fetch first)'))
+      : name === 'changes.get'
+        ? Promise.resolve(tree([]))
+        : offline()
+  setWorkspace(main('term_changes_d'))
+  setCommitMessage('keep me')
+  assert.equal(await actOnChanges('Pushing', { kind: 'push' }), false)
+  assert.equal(getState().notice?.text, 'Push rejected: [rejected] main -> main (fetch first)')
+  assert.deepEqual([getState().commitMessage, getState().busy], ['keep me', null])
+  answer = offline
 })

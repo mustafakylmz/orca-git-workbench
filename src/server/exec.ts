@@ -29,9 +29,11 @@ const EXTENSIONS = WINDOWS
  * Orca runs this worker with ELECTRON_RUN_AS_NODE, which would make an Electron app it starts run
  * as plain Node. Windows names variables in any case, so PATH replaces `Path` instead of joining it.
  */
-const ENV = Object.fromEntries(
-  Object.entries(process.env).filter(([name]) => !/^(path|electron_run_as_node)$/i.test(name))
-)
+const ENV = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(path|electron_run_as_node)$/i.test(name))),
+  // nobody can answer a terminal prompt from a worker: a push that needs credentials fails instead of hanging
+  GIT_TERMINAL_PROMPT: '0'
+}
 
 const samePath = (a: string, b: string) =>
   WINDOWS ? resolve(a).toLowerCase() === resolve(b).toLowerCase() : resolve(a) === resolve(b)
@@ -82,7 +84,30 @@ export class CommandError extends Error {
   }
 }
 
-export type RunOptions = { cwd?: string; input?: string; timeoutMs?: number }
+/**
+ * Why Git refused: its `fatal:` or `error:` line, or the rejected ref of a push, rather than the
+ * `To <remote>` line or progress a push prints first.
+ */
+export function gitReason(stderr: string): string | null {
+  const lines = stderr
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+  const rejected = lines.find((line) => /^! \[(rejected|remote rejected)\]/.test(line))
+  if (rejected) return rejected.replace(/^! /, 'Push rejected: ')
+  const said = lines.find((line) => /^(fatal|error):/.test(line))
+  return said ? said.replace(/^(fatal|error):\s*/, '') : stderrReason(stderr)
+}
+
+export type RunOptions = {
+  cwd?: string
+  input?: string
+  timeoutMs?: number
+  /** Exit codes that still mean success, as 1 does for `git diff --no-index` when the files differ. */
+  okExitCodes?: number[]
+  /** Picks the line of stderr that says why; `stderrReason` by default. */
+  reason?: (stderr: string) => string | null
+}
 
 /** Runs a CLI and rejects with the stderr line that says why, so the panel can show it. */
 export function run(command: string, args: string[], options: RunOptions = {}): Promise<string> {
@@ -95,12 +120,13 @@ export function run(command: string, args: string[], options: RunOptions = {}): 
       (error, stdout, stderr) => {
         if (!error) return resolve(stdout)
         const code = (error as NodeJS.ErrnoException).code
+        if (typeof code === 'number' && options.okExitCodes?.includes(code)) return resolve(stdout)
         const cause =
           code === 'ENOENT'
             ? `${command} is not installed or not on the PATH`
             : error.killed
               ? `${command} timed out after ${timeout} ms`
-              : (stderrReason(stderr) ?? error.message)
+              : ((options.reason ?? stderrReason)(stderr) ?? error.message)
         reject(new CommandError(cause, code === 'ENOENT'))
       }
     )

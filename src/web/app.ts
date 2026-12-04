@@ -3,6 +3,7 @@ import {
   check,
   currentRepo,
   getState,
+  loadChanges,
   loadList,
   loadQuestions,
   scanMentions,
@@ -10,6 +11,7 @@ import {
   showsList,
   useAppState
 } from './store'
+import { ChangesView } from './views/changes'
 import { IssueView } from './views/issue'
 import { Lightbox } from './views/lightbox'
 import { ListView } from './views/list'
@@ -107,10 +109,43 @@ function usePolling(): void {
   }, [])
 }
 
+/** Git status is a local read: every few seconds while the Changes view shows, slower for the tab's count. */
+const CHANGES_SHOWN_MS = 3_000
+const CHANGES_COUNT_MS = 20_000
+
+/**
+ * Orca offers plugins no file watcher, so the working tree is read again on a timer, on a switch
+ * of workspace and when the panel comes back into view; a hidden panel reads nothing.
+ */
+function useChangesPolling(): void {
+  const { workspace, view } = useAppState()
+  const shown = view.kind === 'changes'
+  useEffect(() => {
+    if (!workspace) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let stopped = false
+    const tick = async () => {
+      if (!document.hidden) await loadChanges()
+      if (!stopped) timer = setTimeout(() => void tick(), shown ? CHANGES_SHOWN_MS : CHANGES_COUNT_MS)
+    }
+    void tick()
+    const onVisible = () => {
+      if (!document.hidden) void loadChanges()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [workspace, shown])
+}
+
 function Body() {
   const state = useAppState()
   const { view, pr, issue, probe, probeError, loadError, workspace } = state
   if (view.kind === 'list') return html`<${ListView} />`
+  if (view.kind === 'changes') return html`<${ChangesView} />`
   if (view.kind === 'issue') {
     if (issue) return html`<${IssueView} issue=${issue} />`
     if (loadError)
@@ -131,6 +166,7 @@ function Body() {
 
 export function App() {
   usePolling()
+  useChangesPolling()
   return html`<main>
     <${Body} />
     <${Lightbox} />

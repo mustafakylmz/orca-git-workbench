@@ -112,6 +112,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--ring); outline-
 }
 .icon-btn:hover:not(:disabled) { background: var(--muted); color: var(--fg); }
 .icon-btn.asked, .icon-btn.asked:hover:not(:disabled) { color: var(--asked); }
+.icon-btn.danger:hover:not(:disabled) { color: var(--destructive); }
 select, textarea {
   width: 100%; background: var(--track); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 6px 8px; font-size: 12px;

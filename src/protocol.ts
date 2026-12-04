@@ -247,6 +247,51 @@ export type ListKind = 'pr' | 'issue'
 
 export type RepoPulls = { open: number; closed: number; items: InboxItem[]; viewAllUrl: string }
 
+/** Where a file's change sits, as Git's own status groups it. */
+export type ChangeArea = 'conflict' | 'staged' | 'unstaged' | 'untracked'
+
+/**
+ * One row of the working tree's changes. A file staged and then edited again has a row in both
+ * areas, as Orca's Source Control shows it. `status` is Git's letter: M, A, D, R, C, T, U or ?.
+ */
+export type WorkingChange = { area: ChangeArea; path: string; from: string | null; status: string }
+
+/** The focused workspace's working tree: its branch, how far it is from its upstream, and its changes. */
+export type WorkingTree = {
+  status: 'ready'
+  /** The folder the changes are read in, as the workspace or the bot's project names it. */
+  dir: string
+  /** Set when the workspace is a bot's home: the changes are its project's, said so on screen. */
+  botProject: string | null
+  /** Null on a detached HEAD. */
+  branch: string | null
+  /** The short commit a detached HEAD points at, or null before the first commit. */
+  head: string | null
+  upstream: string | null
+  ahead: number
+  behind: number
+  /** The branch has no commit yet: unstaging then removes files from the index. */
+  unborn: boolean
+  /** The remote a branch without upstream is pushed to, when there is one. */
+  pushRemote: string | null
+  changes: WorkingChange[]
+  /** More changes than the panel lists: the rest are left out. */
+  truncated: boolean
+  checkedAt: number
+}
+
+export type WorkingTreeAnswer = WorkingTree | { status: 'none'; reason: string }
+
+export type ChangeAction =
+  | { kind: 'stage'; paths: string[] }
+  | { kind: 'unstage'; paths: string[] }
+  /** Throws away unstaged edits of tracked files and deletes untracked ones; never touches what is staged. */
+  | { kind: 'discard'; paths: string[] }
+  | { kind: 'commit'; message: string }
+  | { kind: 'push' }
+  | { kind: 'pull' }
+  | { kind: 'fetch' }
+
 type PrRef = { repo: string; number: number }
 
 declare module 'orca' {
@@ -286,6 +331,15 @@ declare module 'orca' {
     'inbox.get': { input: { force: boolean }; output: Inbox }
     /** Reveals the worktree already on the PR's branch, or creates one that checks it out. */
     'inbox.open': { input: { repo: string; number: number }; output: { message: string } }
+    /** The focused workspace's branch and uncommitted changes, read with `git status`. */
+    'changes.get': { input: { workspace: WorkspaceRef }; output: WorkingTreeAnswer }
+    /** One change's diff; null when Git has no text diff for it (a binary file). */
+    'changes.diff': {
+      input: { workspace: WorkspaceRef; area: ChangeArea; path: string }
+      output: { patch: string | null; truncated: boolean }
+    }
+    /** Stages, unstages, discards, commits, pushes, pulls or fetches in the workspace's own folder. */
+    'changes.action': { input: { workspace: WorkspaceRef; action: ChangeAction }; output: { message: string } }
   }
   interface PluginPanelEvents {
     /** An agent asked a question, or one was answered: the panel reads its worktree's again. */

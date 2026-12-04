@@ -3,6 +3,8 @@
 import type {
   Action,
   AgentQuestion,
+  ChangeAction,
+  ChangeArea,
   ChangedFile,
   FixTarget,
   Inbox,
@@ -14,6 +16,7 @@ import type {
   PullRequest,
   PullState,
   RepoPulls,
+  WorkingTreeAnswer,
   WorkspaceRef
 } from '../protocol'
 import { errorText, type Tone } from '../ui/format'
@@ -25,6 +28,11 @@ export type View =
   | { kind: 'list' }
   | { kind: 'pr'; repo: string; number: number }
   | { kind: 'issue'; repo: string; number: number }
+  /** The focused workspace's uncommitted changes, as Orca's Source Control shows them. */
+  | { kind: 'changes' }
+
+/** A change's diff as the panel holds it, by `area:path`. */
+export type ChangeDiff = { patch: string | null; truncated: boolean } | { error: string } | 'loading'
 
 export type Agent = { terminalId: string; label: string }
 
@@ -78,6 +86,14 @@ export type State = {
   agent: { key: string; terminalId: string; asking: boolean } | null
   /** The images of the page in reading order, and the one shown full size. */
   lightbox: { urls: string[]; index: number } | null
+  /** The focused workspace's working tree, read again while the Changes view is on screen. */
+  changes: WorkingTreeAnswer | null
+  changesError: string | null
+  /** The diffs of the changes opened in the Changes view, by `area:path`. */
+  changeDiffs: Record<string, ChangeDiff>
+  /** The changes opened in the Changes view, by `area:path`: their diffs are read again with the status. */
+  openChanges: string[]
+  commitMessage: string
 }
 
 let state: State = {
@@ -107,7 +123,12 @@ let state: State = {
   mentionsReadAt: 0,
   questions: [],
   agent: null,
-  lightbox: null
+  lightbox: null,
+  changes: null,
+  changesError: null,
+  changeDiffs: {},
+  openChanges: [],
+  commitMessage: ''
 }
 
 const listeners = new Set<() => void>()
@@ -326,8 +347,11 @@ export function setWorkspace(next: WorkspaceRef | null): boolean {
   if (moved) {
     resetPullRequest()
     setState({ mentions: [], mentionsReadAt: Date.now(), questions: [] })
+    setState({ changes: null, changesError: null, changeDiffs: {}, openChanges: [], commitMessage: '' })
     const visit = next ? visits.find((each) => sameWorkspace(each.ref, next)) : undefined
-    setState({ view: { kind: 'workspace' }, probe: visit?.probe ?? null, probeError: null })
+    // the Changes view follows the focus: it is what one watches while switching between agents
+    const view: View = state.view.kind === 'changes' ? state.view : { kind: 'workspace' }
+    setState({ view, probe: visit?.probe ?? null, probeError: null })
     if (visit?.pr && visit.probe.status === 'found') {
       setState({ pr: visit.pr, checkedAt: visit.checkedAt })
       loadedKey = keyOf(visit.pr)
@@ -739,4 +763,103 @@ export async function openAgent(terminalId: string): Promise<void> {
   } catch (error) {
     setState({ agent: null, notice: { tone: 'danger', text: `Could not open the agent: ${errorText(error)}` } })
   }
+}
+
+export const changeKey = (area: ChangeArea, path: string) => `${area}:${path}`
+
+/** Opens the Changes view and reads the working tree at once. */
+export function showChanges(): void {
+  setState({ view: { kind: 'changes' }, notice: null })
+  void loadChanges()
+}
+
+/** Reads the focused workspace's working tree, and the diffs open on screen with it. */
+export async function loadChanges(): Promise<void> {
+  const workspace = state.workspace
+  if (!workspace) return
+  try {
+    const answer = await request('changes.get', { workspace }, { timeoutMs: 30_000 })
+    if (state.workspace !== workspace) return
+    const listed = new Set(answer.status === 'ready' ? answer.changes.map((c) => changeKey(c.area, c.path)) : [])
+    // a change committed, staged or discarded meanwhile closes: its diff no longer exists
+    const open = state.openChanges.filter((key) => listed.has(key))
+    setState({ changes: answer, changesError: null, openChanges: open })
+    if (state.view.kind === 'changes') for (const key of open) void loadChangeDiff(key, true)
+  } catch (error) {
+    if (state.workspace === workspace) setState({ changesError: errorText(error) })
+  }
+}
+
+async function loadChangeDiff(key: string, quiet = false): Promise<void> {
+  const workspace = state.workspace
+  if (!workspace) return
+  const at = key.indexOf(':')
+  const area = key.slice(0, at) as ChangeArea
+  const path = key.slice(at + 1)
+  if (!quiet || !state.changeDiffs[key]) setState((s) => ({ changeDiffs: { ...s.changeDiffs, [key]: 'loading' } }))
+  try {
+    const diff = await request('changes.diff', { workspace, area, path }, { timeoutMs: 30_000 })
+    if (state.workspace === workspace) setState((s) => ({ changeDiffs: { ...s.changeDiffs, [key]: diff } }))
+  } catch (error) {
+    if (state.workspace === workspace)
+      setState((s) => ({ changeDiffs: { ...s.changeDiffs, [key]: { error: errorText(error) } } }))
+  }
+}
+
+/** Opens or closes a change's diff below its row. */
+export function toggleChange(area: ChangeArea, path: string): void {
+  const key = changeKey(area, path)
+  if (state.openChanges.includes(key))
+    return setState({ openChanges: state.openChanges.filter((each) => each !== key) })
+  setState({ openChanges: [...state.openChanges, key] })
+  void loadChangeDiff(key)
+}
+
+export function setCommitMessage(commitMessage: string): void {
+  setState({ commitMessage })
+}
+
+/** Runs one Git write in the workspace's folder, then reads the working tree again to show the result. */
+export async function actOnChanges(label: string, action: ChangeAction): Promise<boolean> {
+  const workspace = state.workspace
+  if (!workspace || state.busy) return false
+  setState({ busy: label, notice: null })
+  try {
+    const remote = action.kind === 'push' || action.kind === 'pull' || action.kind === 'fetch'
+    const { message } = await request(
+      'changes.action',
+      { workspace, action },
+      { timeoutMs: remote || action.kind === 'commit' ? 150_000 : 60_000 }
+    )
+    if (action.kind === 'commit') setState({ commitMessage: '' })
+    if (message) setState({ notice: { tone: 'success', text: message } })
+    await loadChanges()
+    // what reached GitHub changes the branch's pull request: the probe reads it again
+    if (action.kind === 'push') void check(true)
+    return true
+  } catch (error) {
+    setState({ notice: { tone: 'danger', text: errorText(error) } })
+    await loadChanges()
+    return false
+  } finally {
+    setState({ busy: null })
+  }
+}
+
+/** Opens a changed file in Orca's editor; a bot's project is no workspace of its own, so it has none. */
+export async function openChangedFile(path: string): Promise<void> {
+  const workspace = state.workspace
+  if (!workspace) return
+  try {
+    await request('file.open', { workspace, path, line: null })
+  } catch (error) {
+    setState({ notice: { tone: 'danger', text: errorText(error) } })
+  }
+}
+
+/** How many files the working tree has changed, for the Changes tab's count. */
+export function changeCount(): number {
+  const changes = state.changes
+  if (changes?.status !== 'ready') return 0
+  return new Set(changes.changes.map((change) => change.path)).size
 }

@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "github-pull-requests",
   "name": "Pull Requests for GitHub",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Approve or request changes from Orca, send all unresolved review threads to an agent at once without resolving them, and read the description in place. Plus checks, files and merge.",
   "author": {
     "name": "ablause",

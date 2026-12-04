@@ -1,19 +1,22 @@
 // A repository's pull requests or issues in Orca's list style, the kind picked on top as GitHub's
 // repository tabs do, then Open and Closed. With no repository to show, what involves you everywhere.
-import type { Inbox, InboxItem, InboxSection, LinkedItem } from '../../protocol'
+import type { Inbox, InboxItem, InboxSection, LinkedItem, ListKind } from '../../protocol'
 import { describeLinked, describeRow, stateOf } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
 import { issueIcon, prIcon, QuestionTag } from './pull-request'
 import {
   askedKeys,
+  changeCount,
   currentRepo,
   getState,
   loadList,
   openExternal,
   setListKind,
   setListState,
+  showChanges,
   showIssue,
+  showList,
   showPullRequest,
   showWorkspace,
   mentionedKeys,
@@ -233,6 +236,44 @@ function mentionCount(kind: 'pr' | 'issue') {
   }`
 }
 
+/**
+ * Pull requests and issues, as GitHub's repository tabs, then the focused workspace's uncommitted
+ * changes, as Orca's Source Control: one row of tabs leads to each.
+ */
+export function KindTabs({ active }: { active: ListKind | 'changes' }) {
+  const { workspace } = useAppState()
+  const repo = currentRepo()
+  const count = changeCount()
+  return html`<div class="tabs" role="group" aria-label=${repo ? `What to show for ${repo}` : 'What to show'}>
+    ${(
+      [
+        ['pr', 'Pull requests', 'gitPullRequest'],
+        ['issue', 'Issues', 'circleDot']
+      ] as const
+    ).map(
+      ([value, label, icon]) =>
+        html`<button
+          aria-pressed=${active === value}
+          class=${active === value ? 'tab active' : 'tab'}
+          onClick=${() => (active === 'changes' ? showList(value) : setListKind(value))}
+        >
+          <${Icon} name=${icon} size=${14} />${label}${repo ? mentionCount(value) : null}
+        </button>`
+    )}
+    ${
+      workspace
+        ? html`<button
+            aria-pressed=${active === 'changes'}
+            class=${active === 'changes' ? 'tab active' : 'tab'}
+            onClick=${showChanges}
+          >
+            <${Icon} name="fileDiff" size=${14} />Changes${count > 0 ? html`<span class="tag">${count}</span>` : null}
+          </button>`
+        : null
+    }
+  </div>`
+}
+
 function Repository({ repo }: { repo: string }) {
   const { listState, listKind, listError } = useAppState()
   // only this repository's rows, from the cache while they refetch
@@ -241,23 +282,7 @@ function Repository({ repo }: { repo: string }) {
   const own = workspacePullRequest()
   const noun = listKind === 'pr' ? 'pull requests' : 'issues'
   return html`<div class="stack">
-    <div class="tabs" role="group" aria-label=${`What to list in ${repo}`}>
-      ${(
-        [
-          ['pr', 'Pull requests', 'gitPullRequest'],
-          ['issue', 'Issues', 'circleDot']
-        ] as const
-      ).map(
-        ([value, label, icon]) =>
-          html`<button
-            aria-pressed=${listKind === value}
-            class=${listKind === value ? 'tab active' : 'tab'}
-            onClick=${() => setListKind(value)}
-          >
-            <${Icon} name=${icon} size=${14} />${label}${mentionCount(value)}
-          </button>`
-      )}
-    </div>
+    <${KindTabs} active=${listKind} />
     <div class="state-tabs" role="group" aria-label=${`Open or closed ${noun}`}>
       ${(['open', 'closed'] as const).map(
         (value) =>

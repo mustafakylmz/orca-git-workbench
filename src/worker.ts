@@ -1,8 +1,9 @@
 // The plugin's worker: every GitHub call goes through `gh` with the signed-in account, from the
 // focused workspace's folder. Orca transpiles this file when it loads: no build step.
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { Probe, ProbeTarget, WorkspaceRef } from './protocol.ts'
+import type { Probe, ProbeTarget, WorkingTreeAnswer, WorkspaceRef } from './protocol.ts'
 import { runAction } from './server/actions.ts'
+import { diffOf, runChangeAction, workingTree } from './server/changes.ts'
 import { fixPrompt } from './server/fix.ts'
 import { fetchImage } from './server/images.ts'
 import { inbox, slugOf } from './server/inbox.ts'
@@ -224,4 +225,40 @@ export default function activate(orca: OrcaWorkerApi): void {
     message: await runIssueAction(repo, number, action)
   }))
   orca.panels.handle('inbox.open', ({ repo, number }) => dashboard.open(repo, number))
+
+  /**
+   * The folder whose changes the panel shows and writes to: the workspace's own, or for a bot's
+   * home its first project's checkout, said so on screen. Nothing else is ever acted on.
+   */
+  async function changesDir(workspace: WorkspaceRef): Promise<{ dir: string; botProject: string | null } | null> {
+    const dir = await resolveWorkspaceDir(workspace)
+    if (dir) return { dir, botProject: null }
+    const [project] = await workspaces.botProjects(workspace)
+    return project ? { dir: project.path, botProject: project.name } : null
+  }
+  async function inChangesDir(workspace: WorkspaceRef): Promise<{ dir: string; botProject: string | null }> {
+    const found = await changesDir(workspace)
+    if (!found) throw new Error('Could not find this workspace folder.')
+    return found
+  }
+  orca.panels.handle('changes.get', async ({ workspace }): Promise<WorkingTreeAnswer> => {
+    const found = await changesDir(workspace)
+    if (!found) {
+      const reason = workspace.branch
+        ? 'Could not find this workspace folder.'
+        : 'This workspace has no Git repository.'
+      return { status: 'none', reason }
+    }
+    try {
+      return await workingTree(found.dir, found.botProject)
+    } catch (error) {
+      return { status: 'none', reason: error instanceof Error ? error.message : String(error) }
+    }
+  })
+  orca.panels.handle('changes.diff', async ({ workspace, area, path }) =>
+    diffOf((await inChangesDir(workspace)).dir, area, path)
+  )
+  orca.panels.handle('changes.action', async ({ workspace, action }) => ({
+    message: await runChangeAction((await inChangesDir(workspace)).dir, action)
+  }))
 }

@@ -31,6 +31,7 @@ import { Icon, type IconName } from '../icon'
 import {
   act,
   askedKeys,
+  changeCount,
   check,
   editFix,
   findAgent,
@@ -50,6 +51,7 @@ import {
   removeWorkspace,
   sendFix,
   setState,
+  showChanges,
   showIssue,
   showList,
   showPullRequest,
@@ -433,6 +435,7 @@ function Header({ pr }: { pr: PullRequest }) {
     void findAgent(pr)
   }, [pr.repo, pr.number, pr.headRefName, questions, workspace])
   const working = agent && agent.key === `${pr.repo}#${pr.number}` ? agent : null
+  const changes = changeCount()
   return html`<div class="topbar">
       <button class="btn ghost sm back" onClick=${() => showList('pr')}>
         <${Icon} name="chevronLeft" size=${14} />Pull requests<${NewMentions} />
@@ -460,6 +463,18 @@ function Header({ pr }: { pr: PullRequest }) {
                 <${Icon} name="gitPullRequest" />
               </button>`
             : null
+      }
+      ${
+        view.kind === 'workspace'
+          ? html`<button
+              class="icon-btn"
+              title=${changes > 0 ? `${plural(changes, 'uncommitted file')}: show the changes` : 'Show the changes'}
+              aria-label="Show the changes"
+              onClick=${showChanges}
+            >
+              <${Icon} name="fileDiff" />${changes > 0 ? html`<span class="pill accent">${changes}</span>` : null}
+            </button>`
+          : null
       }
       <button class="icon-btn" title="Refresh" aria-label="Refresh" onClick=${() => check(true)}>
         <${Icon} name="refreshCw" class=${refreshing ? 'spin' : ''} />
@@ -558,7 +573,7 @@ export function Reactions({ subjectId, reactions }: { subjectId: string; reactio
   </div>`
 }
 
-function Diff({ patch, tail }: { patch: string; tail?: number }) {
+export function Diff({ patch, tail }: { patch: string; tail?: number }) {
   const lines = patch.split('\n')
   return html`<pre class="diff">
 ${(tail ? lines.slice(-tail) : lines).map((line) => {
