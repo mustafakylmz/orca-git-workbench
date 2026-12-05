@@ -6,7 +6,7 @@ Your workspace's Git in one [Orca](https://orca.dev) panel: the files you change
 
 It reads GitHub through the GitHub CLI you already signed in to, and your checkout through `git`: there is no token to create.
 
-Version 1.3.1, for Orca 1.4.260 or newer, in English and Turkish.
+Version 1.4.0, for Orca 1.4.260 or newer, in every language Orca's own interface comes in: English, Simplified and Traditional Chinese, Korean, Japanese, Spanish, French, Portuguese, Russian, Turkish and German.
 
 | Changes                                           | Pull request                                          | List                                    |
 | ------------------------------------------------- | ----------------------------------------------------- | --------------------------------------- |
@@ -52,9 +52,28 @@ A bot's chats all run in its home folder, which has no branch, so the panel show
 
 [docs/bots.md](docs/bots.md) has the full audit, situation by situation.
 
-### English and Turkish
+### Orca's languages
 
-The panel speaks Orca's language: when Orca runs in Turkish, every button, tab, notice and error the plugin writes is in Turkish, otherwise in English. It reads the language again as it refreshes, so no reinstall is needed. What comes from GitHub and Git themselves (titles, comments, a refusal's reason) stays as they wrote it, and so does the message Fix with agent drafts for the agent.
+The panel speaks Orca's language: every button, tab, notice and error the plugin writes follows the language set in Orca, in the eleven languages Orca's own interface ships. It reads the language again as it refreshes, so no reinstall is needed.
+
+| Language            | Orca's code | Also matched       |
+| ------------------- | ----------- | ------------------ |
+| English             | `en`        | any other language |
+| Simplified Chinese  | `zh`        | `zh-CN`, `zh-Hans` |
+| Traditional Chinese | `zh-Hant`   | `zh-TW`, `zh-HK`   |
+| Korean              | `ko`        |                    |
+| Japanese            | `ja`        |                    |
+| Spanish             | `es`        | `es-419`, `es-ES`  |
+| French              | `fr`        |                    |
+| Portuguese (Brazil) | `pt`        | `pt-BR`, `pt-PT`   |
+| Russian             | `ru`        |                    |
+| Turkish             | `tr`        |                    |
+| German              | `de`        |                    |
+
+- **Words developers use.** Each language keeps Git's terms the way its developers and Orca's own translation say them: commit, push and pull stay as they are in Turkish, Spanish and Portuguese, German says "vormerken" for staging like Orca, Japanese writes コミット and プッシュ, Chinese 提交 and 推送, and a pull request is a PR where Orca says so.
+- **Plurals, numbers and times.** Counts take the language's plural forms (Russian's three included), numbers its digit grouping (1.234 in German), relative times and the rate limit's clock its own wording ("vor 3 Stunden", "3 時間前"), names are joined its way ("a, b and c", "a、b、c"), and French gets its space before a colon or question mark.
+- **Always something to read.** A message a language lacks falls back to English on its own, and so does a language Orca does not ship. None of Orca's languages is written right to left, so the panel stays left to right.
+- What comes from GitHub and Git themselves (titles, comments, a refusal's reason) stays as they wrote it, and so does the message Fix with agent drafts for the agent.
 
 ## Türkçe
 
@@ -62,7 +81,7 @@ Değişiklikler sekmesinin başlığı gösterilen proje ve branch'i yazar (`crm
 
 Orca botlarında panel üstte botu adlandırır ve botun işlerinin ve item'larının bağladığı tüm pull request'leri (başka repolardakiler dahil) **CRM botunun pull request'leri** gibi bir bölümde listeler. Değişiklikler seçicisi botun worker'larının çalıştığı worktree'leri de (her projeden) worker'ın durumu ve sohbetiyle gösterir; birden çok reposu olan botta repolar arasında geçiş çipleri çıkar. **Ajanla düzelt** botun pull request'lerinde de çalışır: o pull request'in worktree'sindeki worker'a yapıştırır ya da **Bota devret** ile mesajı, pull request'i bağlayan item'ın sohbetine (yoksa Home sohbetine) devir olarak gönderir. Orca 1.4.285 eklentilere hangi sohbetin açık olduğunu söylemediği için botun tüm sohbetleri aynı görünür; Orca bunu söylemeye başladığında (`activeAgent`) panel her sohbeti kendi pull request'leri, reposu ve worker'ıyla gösterir. Altta **Giden** (henüz push edilmemiş), **Gelen** (henüz pull edilmemiş) ve **Son commit'ler** listelenir; her commit dosyalarına, her dosya diff'ine açılır. Commit kutusundaki ışıltı butonu stage'deki değişikliklerden Claude Code ya da Codex ile commit mesajı yazar; Commit & Push, amend, Sync, stash ve branch değiştirme de buradadır.
 
-Git Workbench, Orca Türkçe çalışırken panelin tamamını Türkçe gösterir: sekmeler, butonlar, boş durumlar, bildirimler ve eklentinin kendi yazdığı hata mesajları. Geliştiricilerin Türkçede de kullandığı Git terimleri (commit, push, pull, branch, stage, merge, pull request, issue) olduğu gibi kalır. Orca'nın dili değişince yeniden kurmak gerekmez; panel bir sonraki yenilemede yeni dile geçer. GitHub'dan ve Git'ten gelen içerik (başlıklar, yorumlar, Git'in ret gerekçesi) yazıldığı gibi kalır; **Ajanla düzelt** (Fix with agent) butonunun ajana hazırladığı mesaj da İngilizce kalır.
+Git Workbench, Orca'nın arayüzünün geldiği on bir dilin hepsinde çalışır. Orca Türkçe çalışırken panelin tamamını Türkçe gösterir: sekmeler, butonlar, boş durumlar, bildirimler ve eklentinin kendi yazdığı hata mesajları. Geliştiricilerin Türkçede de kullandığı Git terimleri (commit, push, pull, branch, stage, merge, pull request, issue) olduğu gibi kalır. Orca'nın dili değişince yeniden kurmak gerekmez; panel bir sonraki yenilemede yeni dile geçer. GitHub'dan ve Git'ten gelen içerik (başlıklar, yorumlar, Git'in ret gerekçesi) yazıldığı gibi kalır; **Ajanla düzelt** (Fix with agent) butonunun ajana hazırladığı mesaj da İngilizce kalır.
 
 ## Install
 
@@ -119,11 +138,11 @@ npm test
 orca plugin dev watch .
 ```
 
-`npm ci` writes no symlinks (see `.npmrc`): Orca refuses a plugin folder that holds one, and `orca plugin dev watch .` loads this folder as it is.
+Each language is a table in `src/locales`, checked against `src/locales/en.ts` by the compiler (every key, the same arguments) and by `src/i18n.test.ts` (no argument dropped, every closed choice written). `npm ci` writes no symlinks (see `.npmrc`): Orca refuses a plugin folder that holds one, and `orca plugin dev watch .` loads this folder as it is.
 
 ## Credits
 
-Git Workbench started as a fork of [Pull Requests for GitHub](https://github.com/ablause/orca-github-pull-requests) by [ablause](https://github.com/ablause), which built the pull request, review, issue and Fix with agent panel. This plugin adds the Changes tab (stage, commit, push and pull), Orca bots, Turkish, and Windows support.
+Git Workbench started as a fork of [Pull Requests for GitHub](https://github.com/ablause/orca-github-pull-requests) by [ablause](https://github.com/ablause), which built the pull request, review, issue and Fix with agent panel. This plugin adds the Changes tab (stage, commit, push and pull), Orca bots, every language Orca ships, and Windows support.
 
 ## License
 

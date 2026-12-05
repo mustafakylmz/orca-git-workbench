@@ -1,7 +1,7 @@
 // One issue in the panel, drawn like the pull request view without what only a PR has (merge
 // state, checks, files): its header, the pull requests that close it, then its conversation.
 import type { Issue } from '../../protocol'
-import { t } from '../../i18n'
+import { names, t } from '../../i18n'
 import { freshness } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
 import { Icon } from '../icon'
@@ -26,7 +26,7 @@ function Labels({ issue }: { issue: Issue }) {
     )}
     ${
       issue.assignees.length > 0
-        ? html`<span class="xxs muted">${t('issue.assignedTo', issue.assignees.map((a) => a.login).join(', '))}</span>`
+        ? html`<span class="xxs muted">${t('issue.assignedTo', names(issue.assignees.map((a) => a.login)))}</span>`
         : null
     }
   </div>`

@@ -14,7 +14,7 @@ import type {
   Thread,
   TimelineEntry
 } from '../../protocol'
-import { around, t } from '../../i18n'
+import { around, names, parts, t } from '../../i18n'
 import { ago, checkLook, freshness, methodLabel, reactionLabel, reviewVerb, stateOf, type Tone } from '../../ui/format'
 import { html, useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/preact.mjs'
 import { HtmlBody, imageSources } from '../html-body'
@@ -71,9 +71,11 @@ const CHECK_ICON: Record<Check['status'], IconName> = {
 
 /** Built as one string: htm drops the space a line break leaves between an expression and text. */
 const checksText = (failing: number, running: number, passed: number) =>
-  [failing ? t('pr.checksFailing', failing) : '', running ? t('pr.running', running) : '', t('pr.passed', passed)]
-    .filter(Boolean)
-    .join(', ')
+  parts([
+    failing ? t('pr.checksFailing', failing) : '',
+    running ? t('pr.running', running) : '',
+    t('pr.passed', passed)
+  ])
 
 /** A sentence with a branch name drawn as a chip, wherever the language puts it. */
 function withRef(key: 'pr.conflictsWith' | 'pr.behind' | 'pr.noConflicts', ref: string) {
@@ -257,11 +259,7 @@ function StatusCard({ pr }: { pr: PullRequest }) {
   const running = pr.checks.filter((c) => c.status === 'pending' || c.status === 'queued').length
   const passed = pr.checks.filter((c) => c.status === 'success').length
   const unresolved = pr.threads.filter((t) => !t.isResolved).length
-  const reviewers = (state: string) =>
-    pr.reviewers
-      .filter((r) => r.state === state)
-      .map((r) => r.name)
-      .join(', ')
+  const reviewers = (state: string) => names(pr.reviewers.filter((r) => r.state === state).map((r) => r.name))
   const canMerge = MERGEABLE.has(pr.mergeStateStatus)
   const expandable = pr.state === 'OPEN'
 
@@ -781,7 +779,7 @@ export function Entry({ entry, issue = false }: { entry: TimelineEntry; issue?: 
             : 'messageSquareText'
       const hasBody = Boolean(entry.body) || entry.reactions.length > 0 || entry.threads.length > 0
       return html`<div class="card">
-        <${CardHead} actor=${entry.author} detail=${`${reviewVerb(entry.state)}, ${ago(entry.createdAt)}`}>
+        <${CardHead} actor=${entry.author} detail=${parts([reviewVerb(entry.state), ago(entry.createdAt)])}>
           <${Icon} name=${icon} size=${14} class=${`tone-${tone}`} />
         <//>
         ${
@@ -811,7 +809,7 @@ export function Entry({ entry, issue = false }: { entry: TimelineEntry; issue?: 
                   >`
               : null
           }
-          ${`, ${ago(entry.createdAt)}`}
+          ${`${t('common.separator')}${ago(entry.createdAt)}`}
         </span>
       </div>`
     }
@@ -1071,7 +1069,7 @@ function Commits({ pr }: { pr: PullRequest }) {
           <${Icon} name="gitCommitHorizontal" size=${14} class="muted" />
           <span class="body">
             <span class="primary">${commit.message}</span>
-            <span class="secondary">${commit.author.login}, ${ago(commit.date)}</span>
+            <span class="secondary">${parts([commit.author.login, ago(commit.date)])}</span>
           </span>
           <code class="side">${commit.short}</code>
         </button>`

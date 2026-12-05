@@ -1,4 +1,4 @@
-import { t } from '../i18n'
+import { parts as joined, t } from '../i18n'
 import type { CheckStatus, InboxItem, LinkedItem, MergeMethod, PullRequest } from '../protocol'
 
 export type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'done'
@@ -93,7 +93,7 @@ export function rowTone(item: InboxItem): Tone {
 /** A row for what an agent named: where it lives and how it stands, all GitHub was asked about it. */
 export function describeLinked(item: LinkedItem): string {
   const state = item.kind === 'pr' ? rowStateOf(item) : item.state === 'OPEN' ? t('row.open') : t('row.closed')
-  return `${item.repo.split('/')[1] ?? item.repo}#${item.number}, ${state}`
+  return joined([`${item.repo.split('/')[1] ?? item.repo}#${item.number}`, state])
 }
 
 /** What decides the next move comes first: the row is narrow and its end gets cut. */
@@ -107,5 +107,5 @@ export function describeRow(item: InboxItem, showRepo: boolean, now = Date.now()
   if (item.isDraft) parts.push(t('row.draft'))
   parts.push(t('row.by', item.author), ago(item.updatedAt, now))
   if (item.comments) parts.push(t('count.comments', item.comments))
-  return parts.join(', ')
+  return joined(parts)
 }

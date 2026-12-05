@@ -1,7 +1,7 @@
 // A repository's pull requests or issues in Orca's list style, the kind picked on top as GitHub's
 // repository tabs do, then Open and Closed. With no repository to show, what involves you everywhere.
 import type { Inbox, InboxItem, InboxSection, LinkedItem, ListKind } from '../../protocol'
-import { t } from '../../i18n'
+import { parts, t } from '../../i18n'
 import { describeLinked, describeRow, rowStateOf } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
@@ -197,7 +197,7 @@ function ThisBranch() {
       <${Icon} name=${icon.name} size=${16} class=${`tone-${icon.tone}`} />
       <span class="body">
         <span class="primary">${loaded?.title ?? t('list.pullRequestNumber', own.number)}</span>
-        <span class="secondary">#${own.number}${loaded ? `, ${rowStateOf(loaded)}` : ''}</span>
+        <span class="secondary">${parts([`#${own.number}`, loaded ? rowStateOf(loaded) : null])}</span>
       </span>
       <span class="side"
         ><span class="tag">${t('common.thisBranch')}</span
@@ -294,7 +294,13 @@ function Repository({ repo }: { repo: string }) {
         (value) =>
           html`<button aria-pressed=${listState === value} onClick=${() => setListState(value)}>
             <${Icon} name=${value === 'open' ? 'circleDot' : 'check'} size=${14} />
-            ${data ? `${value === 'open' ? data.open : data.closed} ` : ''}${value === 'open' ? t('state.open') : t('state.closed')}
+            ${
+              data
+                ? t('list.stateCount', value, value === 'open' ? data.open : data.closed, listKind)
+                : value === 'open'
+                  ? t('state.open')
+                  : t('state.closed')
+            }
           </button>`
       )}
     </div>

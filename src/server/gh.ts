@@ -1,4 +1,4 @@
-import { t } from '../i18n.ts'
+import { t, timeOfDay } from '../i18n.ts'
 import { CommandError, run, type RunOptions } from './exec.ts'
 
 export class GhError extends Error {
@@ -50,10 +50,8 @@ async function resetAt(): Promise<number> {
   return Date.now() + 60_000
 }
 
-const clock = (at: number) => new Date(at).toTimeString().slice(0, 5)
-
 function blocked(): GhError {
-  const error = new GhError(t('gh.rateLimited', clock(blockedUntil)))
+  const error = new GhError(t('gh.rateLimited', timeOfDay(blockedUntil)))
   error.rateLimited = true
   return error
 }
