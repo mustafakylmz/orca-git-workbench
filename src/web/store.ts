@@ -78,7 +78,8 @@ export type State = {
   busy: string | null
   /** Orca focuses another workspace before a removal answers, so it is tied to its workspace, not the panel. */
   removing: WorkspaceRef[]
-  notice: { tone: Tone; text: string } | null
+  /** `undoCommit`: the notice of a commit just made, with the button that takes it back. */
+  notice: { tone: Tone; text: string; undoCommit?: boolean } | null
   files: { list: ChangedFile[]; truncated: boolean } | { error: string } | null
   patches: Record<string, string | null | 'loading'>
   fix: FixDraft | null
@@ -983,6 +984,8 @@ export async function openAgent(terminalId: string): Promise<void> {
 /** Forgets what the Changes tab showed of a folder, when another one is shown. */
 function resetFolder(): void {
   setState({
+    // the Undo of a commit belongs to the folder it was made in
+    ...(state.notice?.undoCommit ? { notice: null } : {}),
     changes: null,
     changesError: null,
     diffs: {},
@@ -1121,7 +1124,7 @@ export async function switchTo(name: string, stash = false): Promise<void> {
   const known = menu && menu !== 'loading' && !('error' in menu) ? menu.branches.find((b) => b.name === name) : null
   if (known?.current) return setState({ branchMenu: null })
   if (known?.checkedOutAt) return showWorktreeOf(name, known.checkedOutAt)
-  setState({ busy: t('busy.switching'), switchNotice: null, branchMenu: null })
+  setState({ busy: t('busy.switching'), switchNotice: null, branchMenu: null, notice: null })
   try {
     const outcome = await request('changes.switchBranch', { ...scope, name, stash }, { timeoutMs: 90_000 })
     if (outcome.status === 'elsewhere') return showWorktreeOf(name, outcome.dir)
@@ -1536,7 +1539,9 @@ export async function actOnChanges(label: string, action: ChangeAction): Promise
       setState({ commitMessage: '', generatedBy: null, amend: false })
     }
     if (action.kind === 'createBranch') setState({ branchMenu: null, branches: null })
-    if (message) setState({ notice: { tone: 'success', text: message } })
+    // a commit that stayed on this machine can still be taken back in one click
+    const undoable = action.kind === 'commit' && !action.push && !action.amend
+    if (message) setState({ notice: { tone: 'success', text: message, ...(undoable ? { undoCommit: true } : {}) } })
     // a commit, pull or branch switch moves where the other branches stand
     if (['commit', 'pull', 'sync', 'createBranch'].includes(action.kind)) branchesAt = 0
     await loadChanges()
@@ -1547,6 +1552,32 @@ export async function actOnChanges(label: string, action: ChangeAction): Promise
     return true
   } catch (error) {
     setState({ notice: { tone: 'danger', text: errorText(error) } })
+    await loadChanges()
+    return false
+  } finally {
+    setState({ busy: null })
+  }
+}
+
+/**
+ * Takes the last commit back: its files return as staged changes and its message to the commit box,
+ * unless a new one is being written there. The worker refuses once the commit is pushed.
+ */
+export async function undoLastCommit(): Promise<boolean> {
+  const scope = scopeOf()
+  if (!scope || state.busy) return false
+  setState({ busy: t('busy.undoingCommit'), notice: null, menu: null })
+  try {
+    const { message, draft } = await request('changes.undoCommit', scope, { timeoutMs: 60_000 })
+    if (!stillOn(scope)) return true
+    if (state.commitMessage.trim() === '') setCommitMessage(draft)
+    setState({ notice: { tone: 'success', text: message } })
+    branchesAt = 0
+    await loadChanges()
+    void loadTargets()
+    return true
+  } catch (error) {
+    if (stillOn(scope)) setState({ notice: { tone: 'danger', text: errorText(error) } })
     await loadChanges()
     return false
   } finally {
@@ -1635,4 +1666,41 @@ export function primaryAction(tree: WorkingTree, amend: boolean): PrimaryAction 
   if (tree.upstream && tree.ahead > 0) return { kind: 'push', count: tree.ahead }
   if (tree.upstream && tree.behind > 0) return { kind: 'pull', count: tree.behind }
   return { kind: 'none' }
+}
+
+/**
+ * What a clean worktree says comes next, in plain words: everything is committed, and whether the
+ * commits still have to be published, pushed, pulled or both.
+ */
+export function cleanHint(tree: WorkingTree): string {
+  if (tree.unborn || !tree.branch) return t('changes.noneHint')
+  if (!tree.upstream)
+    return tree.pushRemote ? t('changes.cleanUnpublished', tree.branch, tree.pushRemote) : t('changes.noneHint')
+  if (tree.ahead > 0 && tree.behind > 0) return t('changes.cleanDiverged', tree.ahead, tree.behind, tree.upstream)
+  if (tree.ahead > 0) return t('changes.cleanAhead', tree.ahead, tree.upstream)
+  if (tree.behind > 0) return t('changes.cleanBehind', tree.behind, tree.upstream)
+  return t('changes.cleanSynced', tree.upstream)
+}
+
+/** What the commit box's main button is about to do, said in plain words for its tooltip. */
+export function primaryExplain(action: PrimaryAction, tree: WorkingTree): string {
+  const branch = tree.branch ?? tree.head ?? 'HEAD'
+  switch (action.kind) {
+    case 'commit':
+      return t('changes.explainCommit', action.count, branch)
+    case 'amend':
+      return t('changes.explainAmend')
+    case 'stageAll':
+      return t('changes.explainStageAll', action.count)
+    case 'push':
+      return t('changes.explainPush', action.count, tree.upstream ?? '')
+    case 'publish':
+      return t('changes.explainPublish', branch, action.remote)
+    case 'pull':
+      return t('changes.explainPull', action.count, tree.upstream ?? '')
+    case 'sync':
+      return t('changes.explainSync', tree.upstream ?? '')
+    case 'none':
+      return t('changes.explainNone')
+  }
 }

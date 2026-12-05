@@ -10,16 +10,19 @@ import { html, useState } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
 import {
   actOnChanges,
+  cleanHint,
   generateCommitMessage,
   openChange,
   primaryAction,
   type PrimaryAction,
+  primaryExplain,
   setAmend,
   setCommitMessage,
   type StagePlan,
   stagePlan,
   toggleMenu,
   toggleSection,
+  undoLastCommit,
   undoLastMerge,
   useAppState
 } from '../store'
@@ -331,6 +334,7 @@ function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
     <${SectionHead}
       id=${area}
       title=${t(`changes.section.${area}`)}
+      hint=${t(`changes.hint.${area}`)}
       count=${files.length > 0 || nested === 0 ? files.length : null}
       note=${nested > 0 ? t('changes.nestedCount', nested) : null}
       totals=${totals(files)}
@@ -438,6 +442,7 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
       kind: 'item',
       icon: 'check',
       label: t('changes.commit'),
+      hint: t('changes.commitTitle'),
       run: () => commit(false),
       disabled: !canCommit
     },
@@ -452,8 +457,17 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
     {
       kind: 'item',
       label: t('changes.amend'),
+      hint: t('changes.amendTitle'),
       checked: amend,
       run: () => setAmend(!amend),
+      disabled: tree.unborn
+    },
+    {
+      kind: 'item',
+      icon: 'undo2',
+      label: t('changes.undoCommit'),
+      hint: t('changes.undoCommitTitle'),
+      run: () => void undoLastCommit(),
       disabled: tree.unborn
     },
     { kind: 'separator' },
@@ -491,6 +505,7 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
       kind: 'item',
       icon: 'refreshCw',
       label: t('changes.fetch'),
+      hint: t('changes.fetchTitle'),
       run: () => void actOnChanges(t('busy.fetching'), { kind: 'fetch' })
     },
     { kind: 'separator' },
@@ -498,6 +513,7 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
       kind: 'item',
       icon: 'archive',
       label: t('changes.stash'),
+      hint: t('changes.stashTitle'),
       run: () => void actOnChanges(t('busy.stashing'), { kind: 'stash', message: '' }),
       disabled: tree.changes.length === 0
     }
@@ -531,7 +547,7 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
     </div>
     ${generatedBy ? html`<p class="xxs muted" style="margin:0">${t('changes.generated', generatedBy)}</p>` : null}
     <div class="split">
-      <button class="btn primary grow" disabled=${!enabled} onClick=${run} title=${primaryLabel(action, null)}>
+      <button class="btn primary grow" disabled=${!enabled} onClick=${run} title=${primaryExplain(action, tree)}>
         <${Icon} name=${PRIMARY_ICON[action.kind]} size=${14} />
         <span class="truncate">${primaryLabel(action, busy)}</span>
       </button>
@@ -729,7 +745,7 @@ function Tree({ tree }: { tree: WorkingTree }) {
         groups.length === 0
           ? html`<div class="empty-state">
               <div class="empty-title">${t('changes.none')}</div>
-              <div class="xs muted">${t('changes.noneHint')}</div>
+              <div class="xs muted">${cleanHint(tree)}</div>
             </div>`
           : groups.map((group) => html`<${Group} key=${group.area} ...${group} />`)
       }
@@ -742,10 +758,26 @@ function Tree({ tree }: { tree: WorkingTree }) {
 
 /** The Changes view: what the picked worktree has not committed, pushed or pulled yet. */
 export function ChangesView() {
-  const { changes, changesError, workspace, notice } = useAppState()
+  const { changes, changesError, workspace, notice, busy } = useAppState()
   return html`<div class="stack" style="padding-top:8px">
     <${KindTabs} active="changes" />
-    ${notice ? html`<p class=${`notice ${notice.tone}`} role="status">${notice.text}</p>` : null}
+    ${
+      notice?.undoCommit
+        ? html`<div class=${`notice ${notice.tone} row wrap`} role="status">
+            <span class="grow">${notice.text}</span>
+            <button
+              class="btn sm outline"
+              title=${t('changes.undoCommitTitle')}
+              disabled=${busy !== null}
+              onClick=${() => void undoLastCommit()}
+            >
+              <${Icon} name="undo2" size=${14} />${t('changes.undo')}
+            </button>
+          </div>`
+        : notice
+          ? html`<p class=${`notice ${notice.tone}`} role="status">${notice.text}</p>`
+          : null
+    }
     ${changesError ? html`<p class="notice danger">${t('changes.couldNotRead', changesError)}</p>` : null}
     ${
       !workspace

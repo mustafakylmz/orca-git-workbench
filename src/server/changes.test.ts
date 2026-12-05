@@ -15,9 +15,11 @@ import {
   readStatus,
   runChangeAction,
   switchBranch,
-  switchRefusal
+  switchRefusal,
+  undoCommit
 } from './changes.ts'
-import { gitReason, run } from './exec.ts'
+import { explainGit, gitReason, run } from './exec.ts'
+import { t } from '../i18n.ts'
 
 const record = (...fields: string[]) => fields.join('\0') + '\0'
 
@@ -65,12 +67,34 @@ test("git's refusal is the line that says why, not the push's first line", () =>
     "error: failed to push some refs to 'github.com:me/repo.git'",
     'hint: Updates were rejected because the remote contains work that you do not'
   ].join('\n')
-  assert.equal(gitReason(rejected), 'Push rejected: [rejected]        main -> main (fetch first)')
+  assert.equal(
+    gitReason(rejected),
+    `${t('git.explainBehind')} (Push rejected: [rejected]        main -> main (fetch first))`
+  )
   assert.equal(
     gitReason("fatal: 'nowhere' does not appear to be a git repository\nfatal: Could not read"),
     "'nowhere' does not appear to be a git repository"
   )
-  assert.equal(gitReason('Author identity unknown\n*** Please tell me who you are.'), 'Author identity unknown')
+  assert.equal(
+    gitReason('Author identity unknown\n*** Please tell me who you are.'),
+    `${t('git.explainIdentity')} (Author identity unknown)`
+  )
+})
+
+test("git's common refusals are said in plain words, with what to do next", () => {
+  assert.equal(explainGit('fatal: Not possible to fast-forward, aborting.'), t('git.explainDiverged'))
+  assert.equal(explainGit("fatal: Unable to create 'C:/work/.git/index.lock': File exists."), t('git.explainLocked'))
+  assert.equal(
+    explainGit('error: Your local changes to the following files would be overwritten by merge:'),
+    t('git.explainLocalChanges')
+  )
+  assert.equal(explainGit("fatal: Authentication failed for 'https://github.com/me/repo.git/'"), t('git.explainAuth'))
+  assert.equal(explainGit('git@github.com: Permission denied (publickey).'), t('git.explainAuth'))
+  assert.equal(
+    explainGit("fatal: unable to access 'https://github.com/me/repo.git/': Could not resolve host: github.com"),
+    t('git.explainOffline')
+  )
+  assert.equal(explainGit('fatal: invalid reference: x'), null)
 })
 
 async function repo(): Promise<string> {
@@ -241,6 +265,34 @@ test('commit & push, amend and sync: a pushed commit is never amended, nothing i
   assert.equal((await readStatus(dir)).behind, 1)
   assert.equal(await runChangeAction(dir, { kind: 'sync' }), 'Pulled origin/main')
   assert.deepEqual([(await readStatus(dir)).ahead, (await readStatus(dir)).behind], [0, 0])
+})
+
+test('the last commit is undone back into staged changes and its message, never once pushed', async () => {
+  const remote = await mkdtemp(join(tmpdir(), 'orca-gh-remote-'))
+  await run('git', ['-C', remote, 'init', '-q', '--bare', '-b', 'main'])
+  const dir = await repo()
+  // the first commit has nothing to go back to
+  await assert.rejects(undoCommit(dir), /first commit/)
+  await run('git', ['-C', dir, 'remote', 'add', 'origin', remote])
+  await runChangeAction(dir, { kind: 'push' })
+
+  await writeFile(join(dir, 'tracked.txt'), 'two\n')
+  await runChangeAction(dir, { kind: 'stage', paths: ['tracked.txt'] })
+  await runChangeAction(dir, { kind: 'commit', message: 'second\n\nwith a body' })
+  const undone = await undoCommit(dir)
+  assert.match(undone.message, /^Undid the commit/)
+  assert.equal(undone.draft, 'second\n\nwith a body')
+  const after = await readStatus(dir)
+  assert.equal(after.ahead, 0)
+  assert.deepEqual(
+    after.changes.map((change) => [change.area, change.path]),
+    [['staged', 'tracked.txt']]
+  )
+  assert.equal(await readFile(join(dir, 'tracked.txt'), 'utf8'), 'two\n')
+
+  // once pushed, undoing it would need a force push
+  await runChangeAction(dir, { kind: 'commit', message: 'second', push: true })
+  await assert.rejects(undoCommit(dir), /force push/)
 })
 
 test('stashes are named by their commit, and branches are created and switched by name', async () => {

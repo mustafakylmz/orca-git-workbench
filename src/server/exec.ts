@@ -92,6 +92,38 @@ export class CommandError extends Error {
  * `To <remote>` line or progress a push prints first.
  */
 export function gitReason(stderr: string): string | null {
+  const reason = rawGitReason(stderr)
+  const plain = explainGit(stderr)
+  return plain && reason ? `${plain} (${reason})` : (plain ?? reason)
+}
+
+/** Git's common refusals said in plain words, with what to do next; null when Git's own words must do. */
+export function explainGit(stderr: string): string | null {
+  if (/\(fetch first\)|\(non-fast-forward\)|tip of your current branch is behind/.test(stderr))
+    return t('git.explainBehind')
+  if (/Not possible to fast-forward|Diverging branches can't be fast-forwarded|have diverged/.test(stderr))
+    return t('git.explainDiverged')
+  if (/index\.lock'?: File exists|Unable to create '[^']*index\.lock'/.test(stderr)) return t('git.explainLocked')
+  if (/would be overwritten by (merge|checkout|switch)|untracked working tree files would be/.test(stderr))
+    return t('git.explainLocalChanges')
+  if (/Please tell me who you are|empty ident name|unable to auto-detect email address/.test(stderr))
+    return t('git.explainIdentity')
+  if (
+    /Authentication failed|could not read Username|could not read Password|Permission denied \(publickey|terminal prompts disabled|Repository not found/.test(
+      stderr
+    )
+  )
+    return t('git.explainAuth')
+  if (
+    /Could not resolve host|Failed to connect to|Connection timed out|Could not read from remote repository/.test(
+      stderr
+    )
+  )
+    return t('git.explainOffline')
+  return null
+}
+
+function rawGitReason(stderr: string): string | null {
   const lines = stderr
     .split('\n')
     .map((line) => line.trim())

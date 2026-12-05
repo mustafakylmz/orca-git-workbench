@@ -641,5 +641,68 @@ export const fr: Messages = {
     `${name} est extraite dans un autre worktree (${dir}) que la liste de ce projet ne montre pas. Ouvrez-le dans Orca pour travailler sur ${name}.`,
   'picker.blockedByChanges': (name, files) =>
     `Basculer sur ${name} écraserait des modifications non commitées (${files}). Rien n'a changé. Remisez-les et basculez, ou annulez.`,
-  'picker.stashAndSwitch': 'Remiser et basculer'
+  'picker.stashAndSwitch': 'Remiser et basculer',
+  'busy.undoingCommit': 'Annulation du commit',
+  'changes.hint.conflict':
+    'Fichiers modifiés au même endroit des deux côtés. Ouvrez chacun, gardez ce qui est juste, puis marquez-le comme résolu.',
+  'changes.hint.staged':
+    'Ce que votre prochain commit enregistrera. Retirez un fichier du stage pour le laisser de côté.',
+  'changes.hint.unstaged':
+    'Modifications de fichiers que Git suit déjà. Stagez-les pour les mettre dans le prochain commit.',
+  'changes.hint.untracked':
+    'Nouveaux fichiers que Git ne suit pas encore. Stagez-les pour les ajouter au prochain commit.',
+  'changes.explainCommit': (n, branch) =>
+    `Enregistre ${P(n, '# fichier stagé', '# fichiers stagés')} comme nouveau commit sur ${branch}. Il reste sur cet ordinateur jusqu’au push.`,
+  'changes.explainAmend':
+    'Réécrit le dernier commit avec ce qui est stagé et le nouveau message. Seul un commit pas encore poussé peut être modifié.',
+  'changes.explainStageAll': (n) =>
+    `Stage ${P(n, '# fichier', '# fichiers')} : les marque pour le prochain commit. Rien n’est encore commité.`,
+  'changes.explainPush': (n, upstream) =>
+    `Envoie ${P(n, '# commit', '# commits')} vers ${upstream}, où les autres peuvent les voir. Jamais forcé.`,
+  'changes.explainPublish': (branch, remote) =>
+    `Met ${branch} sur ${remote} pour la première fois, pour que les autres la voient et qu’une pull request puisse être ouverte.`,
+  'changes.explainPull': (n, upstream) =>
+    `Récupère ${P(n, '# nouveau commit', '# nouveaux commits')} de ${upstream}. Fast-forward uniquement : votre travail n’est jamais fusionné ni réécrit.`,
+  'changes.explainSync': (upstream) =>
+    `Récupère les nouveaux commits de ${upstream} (fast-forward uniquement), puis pousse les vôtres.`,
+  'changes.explainNone': 'Rien à faire : tout est commité et poussé.',
+  'changes.commitTitle': 'Enregistrer ce qui est stagé comme nouveau commit sur cet ordinateur',
+  'changes.amendTitle': 'Le prochain commit remplace le dernier au lieu d’en ajouter un nouveau',
+  'changes.fetchTitle': 'Chercher de nouveaux commits sur le remote sans modifier vos fichiers',
+  'changes.stashTitle':
+    'Mettre toutes les modifications de côté et laisser le worktree propre ; les reprendre depuis Stashs',
+  'changes.undoCommit': 'Annuler le dernier commit',
+  'changes.undoCommitTitle':
+    'Reprendre le dernier commit : ses fichiers redeviennent stagés et son message revient dans la zone. Impossible une fois poussé.',
+  'changes.undo': 'Annuler',
+  'changes.cleanUnpublished': (branch, remote) =>
+    `Tout est commité. ${branch} n’est pas encore sur ${remote} : Publier l’y met.`,
+  'changes.cleanDiverged': (ahead, behind, upstream) =>
+    `Tout est commité. ${P(ahead, '# commit', '# commits')} à pousser, et ${upstream} a ${P(behind, '# nouveau commit', '# nouveaux commits')} : Synchroniser les récupère, puis pousse les vôtres.`,
+  'changes.cleanAhead': (n, upstream) =>
+    `Tout est commité. ${P(n, '# commit n’est', '# commits ne sont')} pas encore sur ${upstream} : Push les envoie.`,
+  'changes.cleanBehind': (n, upstream) =>
+    `Tout est commité. ${upstream} a ${P(n, '# nouveau commit', '# nouveaux commits')} : Pull les récupère.`,
+  'changes.cleanSynced': (upstream) =>
+    `Tout est commité et identique à ${upstream}. Ce que vous modifiez dans ce worktree apparaît ici.`,
+  'git.nothingToUndo': 'Il n’y a encore aucun commit à annuler.',
+  'git.undoFirstCommit': 'C’est le premier commit du dépôt : il n’y a rien avant lui où revenir.',
+  'git.undoMergeCommit':
+    'Le dernier commit est une fusion : utilisez Annuler la fusion, ou annulez-le dans un terminal.',
+  'git.undoPushed':
+    'Le dernier commit est déjà poussé : l’annuler demanderait un force push, que ce panneau ne fait jamais.',
+  'git.commitUndone': (head) => `Commit ${head} annulé : ses modifications sont de nouveau stagées.`,
+  'git.explainBehind':
+    'Le remote a des commits que vous n’avez pas encore. Faites d’abord un pull (ou Synchroniser), puis poussez à nouveau.',
+  'git.explainDiverged':
+    'Votre branche et le remote ont tous deux avancé : un pull en fast-forward est impossible. Fusionnez ou rebasez dans un terminal, ou demandez-le à un agent.',
+  'git.explainLocked':
+    'Une autre commande Git utilise ce dépôt. Attendez qu’elle finisse et réessayez ; si aucune ne tourne, supprimez .git/index.lock.',
+  'git.explainLocalChanges':
+    'Cela écraserait des fichiers que vous avez modifiés. Commitez ou stashez vos modifications d’abord, puis réessayez.',
+  'git.explainIdentity':
+    'Git ne connaît pas encore votre nom et votre e-mail. Définissez-les une fois dans un terminal avec git config --global user.name et git config --global user.email.',
+  'git.explainAuth':
+    'Git n’a pas pu se connecter au remote. Vérifiez votre accès (pour GitHub : gh auth login, ou une clé SSH) et réessayez.',
+  'git.explainOffline': 'Le remote est injoignable. Vérifiez votre connexion et réessayez.'
 }

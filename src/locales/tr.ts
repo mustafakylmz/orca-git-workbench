@@ -617,5 +617,63 @@ export const tr: Messages = {
     `${name} başka bir worktree'de açık (${dir}) ve bu proje listesinde görünmüyor. ${name} üzerinde çalışmak için onu Orca'da açın.`,
   'picker.blockedByChanges': (name, files) =>
     `${name} branch'ine geçmek commit edilmemiş değişikliklerin (${files}) üzerine yazar. Hiçbir şey değiştirilmedi. Stash'leyip geçin ya da vazgeçin.`,
-  'picker.stashAndSwitch': "Stash'le ve geç"
+  'picker.stashAndSwitch': "Stash'le ve geç",
+  'busy.undoingCommit': 'Commit geri alınıyor',
+  'changes.hint.conflict':
+    'İki tarafın da aynı yeri değiştirdiği dosyalar. Her birini açın, doğru olanı bırakın, sonra çözüldü olarak işaretleyin.',
+  'changes.hint.staged': "Bir sonraki commit'in kaydedeceği şeyler. Dışarıda bırakmak için dosyayı unstage edin.",
+  'changes.hint.unstaged':
+    "Git'in zaten izlediği dosyalardaki değişiklikler. Bir sonraki commit'e girmeleri için stage edin.",
+  'changes.hint.untracked': "Git'in henüz izlemediği yeni dosyalar. Bir sonraki commit'e eklemek için stage edin.",
+  'changes.explainCommit': (n, branch) =>
+    `Stage'deki ${N(n)} dosyayı ${branch} üzerinde yeni bir commit olarak kaydeder. Push edene kadar bu bilgisayarda kalır.`,
+  'changes.explainAmend':
+    "Son commit'i stage'dekiler ve yeni mesajla yeniden yazar. Yalnızca henüz push edilmemiş bir commit değiştirilebilir.",
+  'changes.explainStageAll': (n) =>
+    `${N(n)} dosyayı stage'e alır: bir sonraki commit'e girecek diye işaretler. Henüz hiçbir şey commit edilmez.`,
+  'changes.explainPush': (n, upstream) =>
+    `${N(n)} commit'i ${upstream} üzerine gönderir; başkaları orada görebilir. Asla zorlanmaz (force yok).`,
+  'changes.explainPublish': (branch, remote) =>
+    `${branch} branch'ini ilk kez ${remote} üzerine koyar; böylece başkaları görebilir ve pull request açılabilir.`,
+  'changes.explainPull': (n, upstream) =>
+    `${upstream} üzerindeki ${N(n)} yeni commit'i getirir. Yalnızca fast-forward: işiniz asla merge edilmez ya da yeniden yazılmaz.`,
+  'changes.explainSync': (upstream) =>
+    `${upstream} üzerindeki yeni commit'leri pull eder (yalnızca fast-forward), sonra sizinkileri push eder.`,
+  'changes.explainNone': 'Yapılacak bir şey yok: her şey commit ve push edildi.',
+  'changes.commitTitle': "Stage'dekileri bu bilgisayarda yeni bir commit olarak kaydet",
+  'changes.amendTitle': 'Bir sonraki commit yenisini eklemek yerine sonuncunun yerini alır',
+  'changes.fetchTitle': "Dosyalarınızı değiştirmeden remote'ta yeni commit var mı bak",
+  'changes.stashTitle': "Tüm değişiklikleri kenara koy ve worktree'yi temiz bırak; Stash'ler bölümünden geri getir",
+  'changes.undoCommit': "Son commit'i geri al",
+  'changes.undoCommitTitle':
+    "Son commit'i geri al: dosyaları stage'li değişiklik olarak, mesajı kutuya döner. Push edildikten sonra mümkün değil.",
+  'changes.undo': 'Geri al',
+  'changes.cleanUnpublished': (branch, remote) =>
+    `Her şey commit edildi. ${branch} henüz ${remote} üzerinde değil: Yayınla onu oraya koyar.`,
+  'changes.cleanDiverged': (ahead, behind, upstream) =>
+    `Her şey commit edildi. Push edilecek ${N(ahead)} commit var ve ${upstream} üzerinde ${N(behind)} yeni commit var: Senkronize et onları getirir, sonra sizinkileri push eder.`,
+  'changes.cleanAhead': (n, upstream) =>
+    `Her şey commit edildi. ${N(n)} commit henüz ${upstream} üzerinde değil: Push onları gönderir.`,
+  'changes.cleanBehind': (n, upstream) =>
+    `Her şey commit edildi. ${upstream} üzerinde ${N(n)} yeni commit var: Pull onları getirir.`,
+  'changes.cleanSynced': (upstream) =>
+    `Her şey commit edildi ve ${upstream} ile aynı. Bu worktree'de yaptığın değişiklikler burada görünür.`,
+  'git.nothingToUndo': 'Henüz geri alınacak bir commit yok.',
+  'git.undoFirstCommit': "Bu, deponun ilk commit'i: öncesinde dönülecek bir şey yok.",
+  'git.undoMergeCommit': "Son commit bir merge: Merge'ü geri al'ı kullanın ya da bir terminalde geri alın.",
+  'git.undoPushed': 'Son commit zaten push edildi: geri almak force push gerektirir, bu panel bunu asla yapmaz.',
+  'git.commitUndone': (head) => `${head} commit'i geri alındı: değişiklikleri yeniden stage'de.`,
+  'git.explainBehind':
+    "Remote'ta sizde olmayan commit'ler var. Önce pull (ya da Senkronize et) yapın, sonra yeniden push edin.",
+  'git.explainDiverged':
+    "Branch'iniz ve remote ikisi de ilerlemiş, bu yüzden fast-forward pull mümkün değil. Bir terminalde merge ya da rebase yapın veya bir agent'tan isteyin.",
+  'git.explainLocked':
+    'Bu depoyu başka bir Git komutu kullanıyor. Bitmesini bekleyip yeniden deneyin; çalışan yoksa .git/index.lock dosyasını silin.',
+  'git.explainLocalChanges':
+    "Bu, değiştirdiğiniz dosyaların üzerine yazar. Önce değişikliklerinizi commit edin ya da stash'leyin, sonra yeniden deneyin.",
+  'git.explainIdentity':
+    'Git henüz adınızı ve e-postanızı bilmiyor. Bir terminalde bir kez git config --global user.name ve git config --global user.email ile ayarlayın.',
+  'git.explainAuth':
+    "Git remote'a giriş yapamadı. Erişiminizi kontrol edin (GitHub için: gh auth login ya da bir SSH anahtarı) ve yeniden deneyin.",
+  'git.explainOffline': "Remote'a ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin."
 }

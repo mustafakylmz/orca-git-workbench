@@ -613,5 +613,59 @@ export const ko: Messages = {
     `${name}은(는) 이 프로젝트 목록에 없는 다른 워크트리(${dir})에 체크아웃되어 있습니다. ${name}에서 작업하려면 Orca에서 여세요.`,
   'picker.blockedByChanges': (name, files) =>
     `${name}(으)로 전환하면 커밋하지 않은 변경 사항(${files})을 덮어씁니다. 아무것도 바뀌지 않았습니다. 스태시하고 전환하거나 취소하세요.`,
-  'picker.stashAndSwitch': '스태시 후 전환'
+  'picker.stashAndSwitch': '스태시 후 전환',
+  'busy.undoingCommit': '커밋을 되돌리는 중',
+  'changes.hint.conflict': '양쪽이 같은 곳을 변경한 파일입니다. 각각 열어 올바른 내용을 남긴 뒤 해결됨으로 표시하세요.',
+  'changes.hint.staged': '다음 커밋에 저장될 내용입니다. 빼려면 파일의 스테이징을 해제하세요.',
+  'changes.hint.unstaged': 'Git이 이미 추적하는 파일의 변경입니다. 다음 커밋에 넣으려면 스테이징하세요.',
+  'changes.hint.untracked': 'Git이 아직 추적하지 않는 새 파일입니다. 다음 커밋에 추가하려면 스테이징하세요.',
+  'changes.explainCommit': (n, branch) =>
+    `스테이징된 파일 ${N(n)}개를 ${branch}에 새 커밋으로 저장합니다. 푸시하기 전까지는 이 컴퓨터에만 있습니다.`,
+  'changes.explainAmend':
+    '스테이징된 내용과 새 메시지로 마지막 커밋을 다시 씁니다. 아직 푸시하지 않은 커밋만 수정할 수 있습니다.',
+  'changes.explainStageAll': (n) =>
+    `파일 ${N(n)}개를 스테이징해 다음 커밋에 들어가도록 표시합니다. 아직 아무것도 커밋되지 않습니다.`,
+  'changes.explainPush': (n, upstream) =>
+    `커밋 ${N(n)}개를 ${upstream}(으)로 보내 다른 사람이 볼 수 있게 합니다. 강제 푸시는 하지 않습니다.`,
+  'changes.explainPublish': (branch, remote) =>
+    `${branch}을(를) 처음으로 ${remote}에 올려 다른 사람이 보고 풀 리퀘스트를 열 수 있게 합니다.`,
+  'changes.explainPull': (n, upstream) =>
+    `${upstream}에서 새 커밋 ${N(n)}개를 가져옵니다. fast-forward만: 작업이 병합되거나 다시 쓰이지 않습니다.`,
+  'changes.explainSync': (upstream) => `${upstream}의 새 커밋을 풀(fast-forward만)한 다음 내 커밋을 푸시합니다.`,
+  'changes.explainNone': '할 일이 없습니다: 모두 커밋되고 푸시되었습니다.',
+  'changes.commitTitle': '스테이징된 내용을 이 컴퓨터에 새 커밋으로 저장',
+  'changes.amendTitle': '다음 커밋이 새로 추가되지 않고 마지막 커밋을 대체합니다',
+  'changes.fetchTitle': '파일을 바꾸지 않고 원격의 새 커밋을 확인',
+  'changes.stashTitle': '모든 변경을 따로 보관하고 worktree를 깨끗하게 둡니다. 스태시에서 되돌릴 수 있습니다',
+  'changes.undoCommit': '마지막 커밋 되돌리기',
+  'changes.undoCommitTitle':
+    '마지막 커밋을 되돌립니다: 파일은 스테이징된 변경으로, 메시지는 입력란으로 돌아갑니다. 푸시 후에는 할 수 없습니다.',
+  'changes.undo': '되돌리기',
+  'changes.cleanUnpublished': (branch, remote) =>
+    `모두 커밋되었습니다. ${branch}은(는) 아직 ${remote}에 없습니다: 게시하면 그곳에 올립니다.`,
+  'changes.cleanDiverged': (ahead, behind, upstream) =>
+    `모두 커밋되었습니다. 푸시할 커밋 ${N(ahead)}개가 있고 ${upstream}에 새 커밋 ${N(behind)}개가 있습니다: 동기화가 가져온 뒤 내 커밋을 푸시합니다.`,
+  'changes.cleanAhead': (n, upstream) =>
+    `모두 커밋되었습니다. 커밋 ${N(n)}개가 아직 ${upstream}에 없습니다: 푸시하면 보냅니다.`,
+  'changes.cleanBehind': (n, upstream) =>
+    `모두 커밋되었습니다. ${upstream}에 새 커밋 ${N(n)}개가 있습니다: 풀하면 가져옵니다.`,
+  'changes.cleanSynced': (upstream) =>
+    `모두 커밋되었고 ${upstream}과(와) 같습니다. 이 worktree에서 변경한 내용이 여기에 표시됩니다.`,
+  'git.nothingToUndo': '아직 되돌릴 커밋이 없습니다.',
+  'git.undoFirstCommit': '저장소의 첫 커밋입니다: 그 이전으로 돌아갈 곳이 없습니다.',
+  'git.undoMergeCommit': '마지막 커밋은 병합입니다: 병합 취소를 사용하거나 터미널에서 되돌리세요.',
+  'git.undoPushed': '마지막 커밋은 이미 푸시되었습니다: 되돌리려면 강제 푸시가 필요한데, 이 패널은 절대 하지 않습니다.',
+  'git.commitUndone': (head) => `커밋 ${head}을(를) 되돌렸습니다: 변경 내용이 다시 스테이징되었습니다.`,
+  'git.explainBehind': '원격에 아직 내게 없는 커밋이 있습니다. 먼저 풀(또는 동기화)한 다음 다시 푸시하세요.',
+  'git.explainDiverged':
+    '브랜치와 원격이 모두 앞으로 나아가 fast-forward 풀을 할 수 없습니다. 터미널에서 병합하거나 리베이스하거나, 에이전트에게 요청하세요.',
+  'git.explainLocked':
+    '다른 Git 명령이 이 저장소를 사용 중입니다. 끝날 때까지 기다렸다가 다시 시도하세요. 실행 중인 것이 없다면 .git/index.lock을 삭제하세요.',
+  'git.explainLocalChanges':
+    '변경한 파일을 덮어쓰게 됩니다. 먼저 변경 내용을 커밋하거나 스태시한 다음 다시 시도하세요.',
+  'git.explainIdentity':
+    'Git이 아직 이름과 이메일을 모릅니다. 터미널에서 git config --global user.name 및 git config --global user.email로 한 번 설정하세요.',
+  'git.explainAuth':
+    'Git이 원격에 로그인하지 못했습니다. 접근 권한(GitHub: gh auth login 또는 SSH 키)을 확인하고 다시 시도하세요.',
+  'git.explainOffline': '원격에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.'
 }

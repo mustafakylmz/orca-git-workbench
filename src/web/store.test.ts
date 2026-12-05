@@ -35,6 +35,8 @@ const {
   setWorkspace,
   showChanges,
   primaryAction,
+  primaryExplain,
+  cleanHint,
   joinPages,
   toggleSection,
   matchesQuery,
@@ -277,6 +279,19 @@ test("the commit box's main button does what comes next, as Orca's Source Contro
     remote: 'origin'
   })
   assert.deepEqual(primaryAction(base, false), { kind: 'none' })
+})
+
+test('a clean worktree says what comes next, and the main button says what it will do', () => {
+  const base = { ...tree([]), branch: 'main', upstream: 'origin/main', changes: [] } as unknown as Parameters<
+    typeof cleanHint
+  >[0]
+  assert.match(cleanHint(base), /matches origin\/main/)
+  assert.match(cleanHint({ ...base, ahead: 2 }), /2 commits are not on origin\/main yet: Push/)
+  assert.match(cleanHint({ ...base, behind: 1 }), /origin\/main has 1 new commit: Pull/)
+  assert.match(cleanHint({ ...base, ahead: 1, behind: 3 }), /Sync/)
+  assert.match(cleanHint({ ...base, upstream: null, pushRemote: 'origin' }), /main is not on origin yet: Publish/)
+  assert.match(primaryExplain({ kind: 'commit', count: 3 }, base), /3 staged files as a new commit on main/)
+  assert.match(primaryExplain({ kind: 'push', count: 1 }, base), /1 commit to origin\/main/)
 })
 
 test('a diff shown in place grows a page at a time', () => {

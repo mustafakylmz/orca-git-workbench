@@ -24,6 +24,7 @@ import {
   listBranches,
   readStatus,
   runChangeAction,
+  undoCommit,
   switchBranch,
   workingTree
 } from './server/changes.ts'
@@ -475,6 +476,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (action.kind === 'commit') await writeDraft(candidate, { message: '', generatedBy: null })
     return { message }
   })
+  orca.panels.handle('changes.undoCommit', async (scope) => undoCommit((await inChangesDir(scope)).dir))
   orca.panels.handle('changes.switchBranch', async ({ name, stash, ...scope }) =>
     switchBranch((await inChangesDir(scope)).dir, name, stash === true)
   )

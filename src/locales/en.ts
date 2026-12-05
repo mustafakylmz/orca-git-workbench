@@ -642,7 +642,64 @@ export const en = {
     `${name} is checked out in another worktree (${dir}), which this project's list does not show. Open it in Orca to work on ${name}.`,
   'picker.blockedByChanges': (name: string, files: string) =>
     `Switching to ${name} would overwrite uncommitted changes (${files}). Nothing was changed. Stash them and switch, or cancel.`,
-  'picker.stashAndSwitch': 'Stash and switch'
+  'picker.stashAndSwitch': 'Stash and switch',
+  'busy.undoingCommit': 'Undoing the commit',
+  'changes.hint.conflict':
+    'Files both sides changed in the same place. Open each one, keep what is right, then mark it resolved.',
+  'changes.hint.staged': 'What your next commit will save. Unstage a file to leave it out.',
+  'changes.hint.unstaged': 'Edits to files Git already tracks. Stage them to put them in the next commit.',
+  'changes.hint.untracked': 'New files Git does not follow yet. Stage them to add them in the next commit.',
+  'changes.explainCommit': (n: number, branch: string) =>
+    `Saves ${s(n, 'staged file', 'staged files')} as a new commit on ${branch}. It stays on this computer until you push.`,
+  'changes.explainAmend':
+    'Rewrites the last commit with what is staged and the new message. Only a commit not pushed yet can be amended.',
+  'changes.explainStageAll': (n: number) =>
+    `Stages ${s(n, 'file', 'files')}: marks them to go into the next commit. Nothing is committed yet.`,
+  'changes.explainPush': (n: number, upstream: string) =>
+    `Sends ${s(n, 'commit', 'commits')} to ${upstream}, where others can see them. Never forced.`,
+  'changes.explainPublish': (branch: string, remote: string) =>
+    `Puts ${branch} on ${remote} for the first time, so others can see it and a pull request can be opened.`,
+  'changes.explainPull': (n: number, upstream: string) =>
+    `Brings in ${s(n, 'new commit', 'new commits')} from ${upstream}. Fast-forward only: your work is never merged or rewritten.`,
+  'changes.explainSync': (upstream: string) =>
+    `Pulls the new commits from ${upstream} (fast-forward only), then pushes yours.`,
+  'changes.explainNone': 'Nothing to do: everything is committed and pushed.',
+  'changes.commitTitle': 'Save what is staged as a new commit on this computer',
+  'changes.amendTitle': 'The next commit replaces the last one instead of adding a new one',
+  'changes.fetchTitle': 'Check the remote for new commits without changing your files',
+  'changes.stashTitle': 'Put every change aside and leave the worktree clean; bring them back from Stashes',
+  'changes.undoCommit': 'Undo last commit',
+  'changes.undoCommitTitle':
+    'Take the last commit back: its files return as staged changes and its message to the box. Not possible once pushed.',
+  'changes.undo': 'Undo',
+  'changes.cleanUnpublished': (branch: string, remote: string) =>
+    `Everything is committed. ${branch} is not on ${remote} yet: Publish puts it there.`,
+  'changes.cleanDiverged': (ahead: number, behind: number, upstream: string) =>
+    `Everything is committed. ${s(ahead, 'commit', 'commits')} to push, and ${upstream} has ${s(behind, 'new commit', 'new commits')}: Sync brings them in, then pushes yours.`,
+  'changes.cleanAhead': (n: number, upstream: string) =>
+    `Everything is committed. ${s(n, 'commit is', 'commits are')} not on ${upstream} yet: Push sends them.`,
+  'changes.cleanBehind': (n: number, upstream: string) =>
+    `Everything is committed. ${upstream} has ${s(n, 'new commit', 'new commits')}: Pull brings them in.`,
+  'changes.cleanSynced': (upstream: string) =>
+    `Everything is committed and matches ${upstream}. What you change in this worktree shows up here.`,
+  'git.nothingToUndo': 'There is no commit to undo yet.',
+  'git.undoFirstCommit': "This is the repository's first commit: there is nothing before it to go back to.",
+  'git.undoMergeCommit': 'The last commit is a merge: use Undo merge, or undo it in a terminal.',
+  'git.undoPushed':
+    'The last commit is already pushed: undoing it would need a force push, which this panel never does.',
+  'git.commitUndone': (head: string) => `Undid the commit ${head}: its changes are staged again.`,
+  'git.explainBehind': 'The remote has commits you do not have yet. Pull (or Sync) first, then push again.',
+  'git.explainDiverged':
+    'Your branch and the remote have both moved on, so a fast-forward pull is not possible. Merge or rebase in a terminal, or ask an agent to.',
+  'git.explainLocked':
+    'Another Git command is using this repository. Wait for it to finish and try again; if none is running, delete .git/index.lock.',
+  'git.explainLocalChanges':
+    'This would overwrite files you changed. Commit or stash your changes first, then try again.',
+  'git.explainIdentity':
+    'Git does not know your name and email yet. Set them once in a terminal with git config --global user.name and git config --global user.email.',
+  'git.explainAuth':
+    'Git could not sign in to the remote. Check your access (for GitHub: gh auth login, or an SSH key) and try again.',
+  'git.explainOffline': 'The remote could not be reached. Check your connection and try again.'
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

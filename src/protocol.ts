@@ -595,6 +595,8 @@ declare module 'orca' {
     'changes.openDiff': { input: ChangesScope & { area: ChangeArea; path: string }; output: { opened: boolean } }
     /** Stages, unstages, discards, commits, pushes, pulls, stashes or creates a branch in the picked folder. */
     'changes.action': { input: ChangesScope & { action: ChangeAction }; output: { message: string } }
+    /** Takes the last commit back into staged changes; `draft` is its message, for the commit box. Never once pushed. */
+    'changes.undoCommit': { input: ChangesScope; output: { message: string; draft: string } }
     /** Switches the picked folder to a local branch, stashing its changes first only when `stash` asks. */
     'changes.switchBranch': { input: ChangesScope & { name: string; stash?: boolean }; output: SwitchOutcome }
     /** The outgoing, incoming and recent commits of the picked folder's branch. */

@@ -627,5 +627,66 @@ export const de: Messages = {
     `${name} ist in einem anderen Worktree ausgecheckt (${dir}), den die Liste dieses Projekts nicht zeigt. Öffne ihn in Orca, um an ${name} zu arbeiten.`,
   'picker.blockedByChanges': (name, files) =>
     `Der Wechsel zu ${name} würde nicht committete Änderungen überschreiben (${files}). Es wurde nichts geändert. Stashen und wechseln oder abbrechen.`,
-  'picker.stashAndSwitch': 'Stashen und wechseln'
+  'picker.stashAndSwitch': 'Stashen und wechseln',
+  'busy.undoingCommit': 'Commit wird rückgängig gemacht',
+  'changes.hint.conflict':
+    'Dateien, die beide Seiten an derselben Stelle geändert haben. Öffnen Sie jede, behalten Sie das Richtige und markieren Sie sie dann als gelöst.',
+  'changes.hint.staged': 'Was Ihr nächster Commit speichert. Nehmen Sie eine Datei aus dem Stage, um sie wegzulassen.',
+  'changes.hint.unstaged':
+    'Änderungen an Dateien, die Git schon verfolgt. Stagen Sie sie, damit sie in den nächsten Commit kommen.',
+  'changes.hint.untracked':
+    'Neue Dateien, die Git noch nicht verfolgt. Stagen Sie sie, um sie im nächsten Commit hinzuzufügen.',
+  'changes.explainCommit': (n, branch) =>
+    `Speichert ${P(n, '# vorgemerkte Datei', '# vorgemerkte Dateien')} als neuen Commit auf ${branch}. Er bleibt auf diesem Computer, bis Sie pushen.`,
+  'changes.explainAmend':
+    'Schreibt den letzten Commit mit dem Vorgemerkten und der neuen Nachricht neu. Nur ein noch nicht gepushter Commit kann geändert werden.',
+  'changes.explainStageAll': (n) =>
+    `Merkt ${P(n, '# Datei', '# Dateien')} für den nächsten Commit vor. Noch wird nichts committet.`,
+  'changes.explainPush': (n, upstream) =>
+    `Sendet ${P(n, '# Commit', '# Commits')} an ${upstream}, wo andere sie sehen. Nie erzwungen.`,
+  'changes.explainPublish': (branch, remote) =>
+    `Legt ${branch} zum ersten Mal auf ${remote} ab, damit andere ihn sehen und ein Pull Request geöffnet werden kann.`,
+  'changes.explainPull': (n, upstream) =>
+    `Holt ${P(n, '# neuen Commit', '# neue Commits')} von ${upstream}. Nur Fast-Forward: Ihre Arbeit wird nie gemergt oder umgeschrieben.`,
+  'changes.explainSync': (upstream) =>
+    `Pullt die neuen Commits von ${upstream} (nur Fast-Forward) und pusht dann Ihre.`,
+  'changes.explainNone': 'Nichts zu tun: alles ist committet und gepusht.',
+  'changes.commitTitle': 'Das Vorgemerkte als neuen Commit auf diesem Computer speichern',
+  'changes.amendTitle': 'Der nächste Commit ersetzt den letzten, statt einen neuen hinzuzufügen',
+  'changes.fetchTitle': 'Auf dem Remote nach neuen Commits sehen, ohne Ihre Dateien zu ändern',
+  'changes.stashTitle': 'Alle Änderungen beiseitelegen und den Worktree sauber lassen; unter Stashes zurückholen',
+  'changes.undoCommit': 'Letzten Commit rückgängig machen',
+  'changes.undoCommitTitle':
+    'Den letzten Commit zurücknehmen: seine Dateien werden wieder vorgemerkt, seine Nachricht kommt ins Feld. Nach dem Push nicht mehr möglich.',
+  'changes.undo': 'Rückgängig',
+  'changes.cleanUnpublished': (branch, remote) =>
+    `Alles ist committet. ${branch} ist noch nicht auf ${remote}: Veröffentlichen legt ihn dort ab.`,
+  'changes.cleanDiverged': (ahead, behind, upstream) =>
+    `Alles ist committet. ${P(ahead, '# Commit', '# Commits')} zum Pushen, und ${upstream} hat ${P(behind, '# neuen Commit', '# neue Commits')}: Synchronisieren holt sie und pusht dann Ihre.`,
+  'changes.cleanAhead': (n, upstream) =>
+    `Alles ist committet. ${P(n, '# Commit ist', '# Commits sind')} noch nicht auf ${upstream}: Pushen sendet sie.`,
+  'changes.cleanBehind': (n, upstream) =>
+    `Alles ist committet. ${upstream} hat ${P(n, '# neuen Commit', '# neue Commits')}: Pullen holt sie.`,
+  'changes.cleanSynced': (upstream) =>
+    `Alles ist committet und entspricht ${upstream}. Was Sie in diesem Worktree ändern, erscheint hier.`,
+  'git.nothingToUndo': 'Es gibt noch keinen Commit zum Rückgängigmachen.',
+  'git.undoFirstCommit': 'Das ist der erste Commit des Repositorys: davor gibt es nichts, wohin man zurückkann.',
+  'git.undoMergeCommit':
+    'Der letzte Commit ist ein Merge: nutzen Sie Merge rückgängig oder machen Sie ihn im Terminal rückgängig.',
+  'git.undoPushed':
+    'Der letzte Commit ist schon gepusht: ihn rückgängig zu machen bräuchte einen Force-Push, den dieses Panel nie macht.',
+  'git.commitUndone': (head) => `Commit ${head} rückgängig gemacht: seine Änderungen sind wieder vorgemerkt.`,
+  'git.explainBehind':
+    'Der Remote hat Commits, die Sie noch nicht haben. Erst pullen (oder Synchronisieren), dann erneut pushen.',
+  'git.explainDiverged':
+    'Ihr Branch und der Remote sind beide weitergegangen, ein Fast-Forward-Pull ist nicht möglich. Mergen oder rebasen Sie im Terminal oder bitten Sie einen Agent darum.',
+  'git.explainLocked':
+    'Ein anderer Git-Befehl nutzt dieses Repository. Warten Sie, bis er fertig ist, und versuchen Sie es erneut; läuft keiner, löschen Sie .git/index.lock.',
+  'git.explainLocalChanges':
+    'Das würde Dateien überschreiben, die Sie geändert haben. Committen oder stashen Sie Ihre Änderungen zuerst, dann versuchen Sie es erneut.',
+  'git.explainIdentity':
+    'Git kennt Ihren Namen und Ihre E-Mail noch nicht. Legen Sie sie einmal im Terminal fest, mit git config --global user.name und git config --global user.email.',
+  'git.explainAuth':
+    'Git konnte sich nicht beim Remote anmelden. Prüfen Sie Ihren Zugang (für GitHub: gh auth login oder ein SSH-Schlüssel) und versuchen Sie es erneut.',
+  'git.explainOffline': 'Der Remote war nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.'
 }

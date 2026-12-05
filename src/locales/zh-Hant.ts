@@ -603,5 +603,48 @@ export const zhHant: Messages = {
     `${name} 已在另一個工作樹 (${dir}) 中簽出，但此專案清單中沒有它。請在 Orca 中開啟它以處理 ${name}。`,
   'picker.blockedByChanges': (name, files) =>
     `切換到 ${name} 會覆寫未提交的變更 (${files})。未做任何變更。請存放後切換，或取消。`,
-  'picker.stashAndSwitch': '存放並切換'
+  'picker.stashAndSwitch': '存放並切換',
+  'busy.undoingCommit': '正在復原提交',
+  'changes.hint.conflict': '雙方在同一處都做了修改的檔案。逐一開啟，保留正確的內容，然後標記為已解決。',
+  'changes.hint.staged': '下一次提交將儲存的內容。取消暫存某個檔案即可將其排除。',
+  'changes.hint.unstaged': 'Git 已追蹤的檔案中的修改。暫存它們，才會進入下一次提交。',
+  'changes.hint.untracked': 'Git 尚未追蹤的新檔案。暫存它們，即可在下一次提交中加入。',
+  'changes.explainCommit': (n, branch) =>
+    `將 ${N(n)} 個已暫存的檔案儲存為 ${branch} 上的新提交。推送之前它只在這台電腦上。`,
+  'changes.explainAmend': '用已暫存的內容和新訊息改寫上一次提交。只能修改尚未推送的提交。',
+  'changes.explainStageAll': (n) => `暫存 ${N(n)} 個檔案：標記它們進入下一次提交。此時尚未提交任何內容。`,
+  'changes.explainPush': (n, upstream) => `將 ${N(n)} 個提交傳送到 ${upstream}，其他人可以在那裡看到。從不強制推送。`,
+  'changes.explainPublish': (branch, remote) =>
+    `首次將 ${branch} 放到 ${remote} 上，讓其他人可以看到並可以開啟拉取請求。`,
+  'changes.explainPull': (n, upstream) => `從 ${upstream} 拉取 ${N(n)} 個新提交。僅快轉：你的工作絕不會被合併或改寫。`,
+  'changes.explainSync': (upstream) => `先從 ${upstream} 拉取新提交（僅快轉），再推送你的提交。`,
+  'changes.explainNone': '無事可做：所有內容都已提交並推送。',
+  'changes.commitTitle': '將已暫存的內容在這台電腦上儲存為新提交',
+  'changes.amendTitle': '下一次提交將取代上一次提交，而不是新增一個',
+  'changes.fetchTitle': '檢查遠端是否有新提交，不改動你的檔案',
+  'changes.stashTitle': '把所有修改放到一邊，讓 worktree 保持乾淨；可從 擱置中取回',
+  'changes.undoCommit': '復原上一次提交',
+  'changes.undoCommitTitle': '收回上一次提交：其檔案恢復為已暫存的修改，訊息回到輸入框。推送後無法復原。',
+  'changes.undo': '復原',
+  'changes.cleanUnpublished': (branch, remote) => `所有內容都已提交。${branch} 還不在 ${remote} 上：發佈會把它放上去。`,
+  'changes.cleanDiverged': (ahead, behind, upstream) =>
+    `所有內容都已提交。有 ${N(ahead)} 個提交待推送，${upstream} 上有 ${N(behind)} 個新提交：同步會先拉取，再推送你的提交。`,
+  'changes.cleanAhead': (n, upstream) => `所有內容都已提交。有 ${N(n)} 個提交還不在 ${upstream} 上：推送會傳送它們。`,
+  'changes.cleanBehind': (n, upstream) => `所有內容都已提交。${upstream} 上有 ${N(n)} 個新提交：拉取會把它們取回。`,
+  'changes.cleanSynced': (upstream) =>
+    `所有內容都已提交，並與 ${upstream} 一致。你在這個 worktree 中的變更會顯示在這裡。`,
+  'git.nothingToUndo': '還沒有可復原的提交。',
+  'git.undoFirstCommit': '這是儲存庫的第一個提交：之前沒有可以回到的地方。',
+  'git.undoMergeCommit': '上一次提交是合併：請使用「復原合併」，或在終端機中復原。',
+  'git.undoPushed': '上一次提交已推送：復原它需要強制推送，而本面板從不這樣做。',
+  'git.commitUndone': (head) => `已復原提交 ${head}：其修改重新處於暫存狀態。`,
+  'git.explainBehind': '遠端有你還沒有的提交。請先拉取（或同步），再重新推送。',
+  'git.explainDiverged': '你的分支和遠端都已前進，無法快轉拉取。請在終端機中合併或重定基底，或者請代理來做。',
+  'git.explainLocked':
+    '另一個 Git 命令正在使用這個儲存庫。等它結束後重試；如果沒有在執行的命令，請刪除 .git/index.lock。',
+  'git.explainLocalChanges': '這會覆寫你修改過的檔案。請先提交或儲藏你的修改，然後重試。',
+  'git.explainIdentity':
+    'Git 還不知道你的姓名和電子郵件。請在終端機中用 git config --global user.name 和 git config --global user.email 設定一次。',
+  'git.explainAuth': 'Git 無法登入遠端。請檢查你的存取權限（GitHub：gh auth login 或 SSH 金鑰）後重試。',
+  'git.explainOffline': '無法連線到遠端。請檢查網路連線後重試。'
 }

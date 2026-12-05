@@ -618,5 +618,63 @@ export const ja: Messages = {
     `${name} は別のワークツリー (${dir}) でチェックアウトされていますが、このプロジェクトの一覧にはありません。${name} で作業するには Orca で開いてください。`,
   'picker.blockedByChanges': (name, files) =>
     `${name} に切り替えると未コミットの変更 (${files}) が上書きされます。何も変更していません。スタッシュして切り替えるか、キャンセルしてください。`,
-  'picker.stashAndSwitch': 'スタッシュして切り替え'
+  'picker.stashAndSwitch': 'スタッシュして切り替え',
+  'busy.undoingCommit': 'コミットを取り消しています',
+  'changes.hint.conflict':
+    '双方が同じ箇所を変更したファイルです。それぞれを開いて正しい内容を残し、解決済みにしてください。',
+  'changes.hint.staged': '次のコミットに保存される内容です。除外するにはファイルのステージを解除します。',
+  'changes.hint.unstaged': 'Git が既に追跡しているファイルへの変更です。次のコミットに含めるにはステージします。',
+  'changes.hint.untracked': 'Git がまだ追跡していない新しいファイルです。次のコミットに追加するにはステージします。',
+  'changes.explainCommit': (n, branch) =>
+    `ステージ済みの ${N(n)} 件を ${branch} の新しいコミットとして保存します。プッシュするまでこのコンピューターに残ります。`,
+  'changes.explainAmend':
+    'ステージした内容と新しいメッセージで直前のコミットを書き換えます。まだプッシュしていないコミットだけが対象です。',
+  'changes.explainStageAll': (n) =>
+    `${N(n)} 件のファイルをステージし、次のコミットに含める印を付けます。まだ何もコミットされません。`,
+  'changes.explainPush': (n, upstream) =>
+    `${N(n)} 件のコミットを ${upstream} に送り、他の人が見られるようにします。強制はしません。`,
+  'changes.explainPublish': (branch, remote) =>
+    `${branch} を初めて ${remote} に置き、他の人が見てプルリクエストを開けるようにします。`,
+  'changes.explainPull': (n, upstream) =>
+    `${upstream} から ${N(n)} 件の新しいコミットを取り込みます。fast-forward のみ: あなたの作業がマージや書き換えをされることはありません。`,
+  'changes.explainSync': (upstream) =>
+    `${upstream} の新しいコミットをプルし (fast-forward のみ)、その後あなたのコミットをプッシュします。`,
+  'changes.explainNone': 'やることはありません: すべてコミット済みでプッシュ済みです。',
+  'changes.commitTitle': 'ステージした内容をこのコンピューターに新しいコミットとして保存します',
+  'changes.amendTitle': '次のコミットは新しく追加せず、直前のコミットを置き換えます',
+  'changes.fetchTitle': 'ファイルを変更せずにリモートの新しいコミットを確認します',
+  'changes.stashTitle': 'すべての変更を退避して worktree をきれいにします。スタッシュから戻せます',
+  'changes.undoCommit': '直前のコミットを取り消す',
+  'changes.undoCommitTitle':
+    '直前のコミットを取り消します: ファイルはステージ済みの変更に、メッセージは入力欄に戻ります。プッシュ後はできません。',
+  'changes.undo': '取り消す',
+  'changes.cleanUnpublished': (branch, remote) =>
+    `すべてコミット済みです。${branch} はまだ ${remote} にありません: 公開するとそこに置かれます。`,
+  'changes.cleanDiverged': (ahead, behind, upstream) =>
+    `すべてコミット済みです。プッシュするコミットが ${N(ahead)} 件、${upstream} に新しいコミットが ${N(behind)} 件あります: 同期で取り込んでからあなたのコミットをプッシュします。`,
+  'changes.cleanAhead': (n, upstream) =>
+    `すべてコミット済みです。${N(n)} 件のコミットがまだ ${upstream} にありません: プッシュで送ります。`,
+  'changes.cleanBehind': (n, upstream) =>
+    `すべてコミット済みです。${upstream} に新しいコミットが ${N(n)} 件あります: プルで取り込みます。`,
+  'changes.cleanSynced': (upstream) =>
+    `すべてコミット済みで ${upstream} と一致しています。この worktree で変更した内容がここに表示されます。`,
+  'git.nothingToUndo': '取り消せるコミットはまだありません。',
+  'git.undoFirstCommit': 'これはリポジトリの最初のコミットです: それより前に戻る先はありません。',
+  'git.undoMergeCommit': '直前のコミットはマージです: 「マージを取り消す」を使うか、ターミナルで取り消してください。',
+  'git.undoPushed':
+    '直前のコミットは既にプッシュ済みです: 取り消すには強制プッシュが必要ですが、このパネルは決して行いません。',
+  'git.commitUndone': (head) => `コミット ${head} を取り消しました: 変更は再びステージされています。`,
+  'git.explainBehind':
+    'リモートにまだ手元にないコミットがあります。先にプル (または同期) してから、もう一度プッシュしてください。',
+  'git.explainDiverged':
+    'ブランチとリモートの両方が先に進んだため、fast-forward のプルはできません。ターミナルでマージかリベースをするか、エージェントに頼んでください。',
+  'git.explainLocked':
+    '別の Git コマンドがこのリポジトリを使用中です。終わるのを待って再試行してください。何も動いていなければ .git/index.lock を削除してください。',
+  'git.explainLocalChanges':
+    '変更したファイルが上書きされてしまいます。先に変更をコミットするかスタッシュしてから、再試行してください。',
+  'git.explainIdentity':
+    'Git はまだあなたの名前とメールを知りません。ターミナルで一度 git config --global user.name と git config --global user.email を設定してください。',
+  'git.explainAuth':
+    'Git がリモートにサインインできませんでした。アクセス権 (GitHub なら gh auth login か SSH キー) を確認して再試行してください。',
+  'git.explainOffline': 'リモートに接続できませんでした。接続を確認して再試行してください。'
 }

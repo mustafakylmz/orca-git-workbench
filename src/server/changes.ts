@@ -283,6 +283,30 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
   })
 }
 
+/**
+ * Takes the last commit back: its changes return as staged changes and its message is answered, for
+ * the commit box. Refused once the commit is on a remote (undoing it would need a force push), for a
+ * merge commit and for the repository's first commit.
+ */
+export function undoCommit(dir: string): Promise<{ message: string; draft: string }> {
+  return inTurn(dir, async () => {
+    const status = await readStatus(dir)
+    if (status.unborn) throw new Error(t('git.nothingToUndo'))
+    if (status.changes.some((change) => change.area === 'conflict')) throw new Error(t('git.resolveFirst'))
+    const parents = (await git(dir, ['rev-list', '--parents', '--max-count=1', 'HEAD'], { timeoutMs: 5_000 }))
+      .trim()
+      .split(' ')
+    if (parents.length < 2) throw new Error(t('git.undoFirstCommit'))
+    if (parents.length > 2) throw new Error(t('git.undoMergeCommit'))
+    if (await onARemote(dir, 'HEAD')) throw new Error(t('git.undoPushed'))
+    const draft = (await git(dir, ['log', '--max-count=1', '--format=%B', 'HEAD'], { timeoutMs: 5_000 })).trim()
+    const head = (await git(dir, ['rev-parse', '--short', 'HEAD'], { timeoutMs: 5_000 })).trim()
+    // --soft keeps the index and the files as they are: only the branch steps back one commit
+    await git(dir, ['reset', '--soft', 'HEAD~1'])
+    return { message: t('git.commitUndone', head), draft }
+  })
+}
+
 /** What Git's refusal to switch says: the files local changes would lose, or the worktree that has the branch. */
 export function switchRefusal(stderr: string): { files: string[] } | { worktree: string } | null {
   const used = /is already (?:used by worktree|checked out) at '([^']+)'/.exec(stderr)

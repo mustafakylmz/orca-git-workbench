@@ -627,5 +627,64 @@ export const es: Messages = {
     `${name} tiene checkout en otro worktree (${dir}) que la lista de este proyecto no muestra. Ábrelo en Orca para trabajar en ${name}.`,
   'picker.blockedByChanges': (name, files) =>
     `Cambiar a ${name} sobrescribiría cambios sin commit (${files}). No se cambió nada. Guárdalos en el stash y cambia, o cancela.`,
-  'picker.stashAndSwitch': 'Stash y cambiar'
+  'picker.stashAndSwitch': 'Stash y cambiar',
+  'busy.undoingCommit': 'Deshaciendo el commit',
+  'changes.hint.conflict':
+    'Archivos que ambos lados cambiaron en el mismo sitio. Abre cada uno, deja lo correcto y luego márcalo como resuelto.',
+  'changes.hint.staged': 'Lo que guardará tu próximo commit. Saca un archivo del stage para dejarlo fuera.',
+  'changes.hint.unstaged':
+    'Cambios en archivos que Git ya sigue. Agrégalos al stage para incluirlos en el próximo commit.',
+  'changes.hint.untracked':
+    'Archivos nuevos que Git aún no sigue. Agrégalos al stage para añadirlos en el próximo commit.',
+  'changes.explainCommit': (n, branch) =>
+    `Guarda ${P(n, '# archivo en el stage', '# archivos en el stage')} como un commit nuevo en ${branch}. Se queda en este equipo hasta que hagas push.`,
+  'changes.explainAmend':
+    'Reescribe el último commit con lo que está en el stage y el mensaje nuevo. Solo se puede modificar un commit que aún no tiene push.',
+  'changes.explainStageAll': (n) =>
+    `Agrega ${P(n, '# archivo', '# archivos')} al stage: los marca para el próximo commit. Todavía no se hace commit de nada.`,
+  'changes.explainPush': (n, upstream) =>
+    `Envía ${P(n, '# commit', '# commits')} a ${upstream}, donde otros pueden verlos. Nunca forzado.`,
+  'changes.explainPublish': (branch, remote) =>
+    `Sube ${branch} a ${remote} por primera vez, para que otros lo vean y se pueda abrir un pull request.`,
+  'changes.explainPull': (n, upstream) =>
+    `Trae ${P(n, '# commit nuevo', '# commits nuevos')} de ${upstream}. Solo fast-forward: tu trabajo nunca se mergea ni se reescribe.`,
+  'changes.explainSync': (upstream) =>
+    `Hace pull de los commits nuevos de ${upstream} (solo fast-forward) y luego push de los tuyos.`,
+  'changes.explainNone': 'Nada que hacer: todo tiene commit y push.',
+  'changes.commitTitle': 'Guardar lo que está en el stage como un commit nuevo en este equipo',
+  'changes.amendTitle': 'El próximo commit reemplaza al último en vez de añadir uno nuevo',
+  'changes.fetchTitle': 'Buscar commits nuevos en el remoto sin cambiar tus archivos',
+  'changes.stashTitle': 'Apartar todos los cambios y dejar el worktree limpio; recupéralos desde Stashes',
+  'changes.undoCommit': 'Deshacer el último commit',
+  'changes.undoCommitTitle':
+    'Retirar el último commit: sus archivos vuelven al stage y su mensaje a la caja. No es posible después del push.',
+  'changes.undo': 'Deshacer',
+  'changes.cleanUnpublished': (branch, remote) =>
+    `Todo tiene commit. ${branch} aún no está en ${remote}: Publicar lo sube allí.`,
+  'changes.cleanDiverged': (ahead, behind, upstream) =>
+    `Todo tiene commit. ${P(ahead, '# commit', '# commits')} para hacer push, y ${upstream} tiene ${P(behind, '# commit nuevo', '# commits nuevos')}: Sincronizar los trae y luego envía los tuyos.`,
+  'changes.cleanAhead': (n, upstream) =>
+    `Todo tiene commit. ${P(n, '# commit aún no está', '# commits aún no están')} en ${upstream}: Push los envía.`,
+  'changes.cleanBehind': (n, upstream) =>
+    `Todo tiene commit. ${upstream} tiene ${P(n, '# commit nuevo', '# commits nuevos')}: Pull los trae.`,
+  'changes.cleanSynced': (upstream) =>
+    `Todo tiene commit y coincide con ${upstream}. Lo que cambies en este worktree aparece aquí.`,
+  'git.nothingToUndo': 'Aún no hay ningún commit que deshacer.',
+  'git.undoFirstCommit': 'Es el primer commit del repositorio: no hay nada antes al que volver.',
+  'git.undoMergeCommit': 'El último commit es un merge: usa Deshacer merge o deshazlo en una terminal.',
+  'git.undoPushed': 'El último commit ya tiene push: deshacerlo requeriría un force push, que este panel nunca hace.',
+  'git.commitUndone': (head) => `Commit ${head} deshecho: sus cambios vuelven a estar en el stage.`,
+  'git.explainBehind':
+    'El remoto tiene commits que tú aún no tienes. Haz pull (o Sincronizar) primero y luego vuelve a hacer push.',
+  'git.explainDiverged':
+    'Tu rama y el remoto han avanzado los dos, así que no es posible un pull fast-forward. Haz merge o rebase en una terminal, o pídeselo a un agente.',
+  'git.explainLocked':
+    'Otro comando de Git está usando este repositorio. Espera a que termine y vuelve a intentarlo; si no hay ninguno en marcha, borra .git/index.lock.',
+  'git.explainLocalChanges':
+    'Esto sobrescribiría archivos que cambiaste. Haz commit o stash de tus cambios primero y vuelve a intentarlo.',
+  'git.explainIdentity':
+    'Git aún no conoce tu nombre ni tu correo. Configúralos una vez en una terminal con git config --global user.name y git config --global user.email.',
+  'git.explainAuth':
+    'Git no pudo iniciar sesión en el remoto. Revisa tu acceso (para GitHub: gh auth login o una clave SSH) y vuelve a intentarlo.',
+  'git.explainOffline': 'No se pudo llegar al remoto. Revisa tu conexión y vuelve a intentarlo.'
 }
