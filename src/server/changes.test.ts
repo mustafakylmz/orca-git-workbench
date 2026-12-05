@@ -12,7 +12,9 @@ import {
   parseStashes,
   parseStatus,
   readStatus,
-  runChangeAction
+  runChangeAction,
+  switchBranch,
+  switchRefusal
 } from './changes.ts'
 import { gitReason, run } from './exec.ts'
 
@@ -219,8 +221,8 @@ test('stashes are named by their commit, and branches are created and switched b
     'Created feat/x and switched to it'
   )
   assert.equal((await readStatus(dir)).branch, 'feat/x')
-  await assert.rejects(runChangeAction(dir, { kind: 'switchBranch', name: 'nope' }), /no local branch/)
-  assert.equal(await runChangeAction(dir, { kind: 'switchBranch', name: 'main' }), 'Switched to main')
+  await assert.rejects(switchBranch(dir, 'nope'), /no local branch/)
+  assert.deepEqual(await switchBranch(dir, 'main'), { status: 'switched', message: 'Switched to main' })
   const branches = await listBranches(dir)
   assert.deepEqual(branches.map((branch) => [branch.name, branch.current]).sort(), [
     ['feat/x', false],
@@ -243,4 +245,75 @@ test('branch and stash lists are read from their formats', () => {
       ['def', 'stash@{1}', 'feat', '1234567 msg']
     ]
   )
+})
+
+test("git's refusal to switch names the files it would overwrite, or the worktree that has the branch", () => {
+  assert.deepEqual(switchRefusal("fatal: 'main' is already used by worktree at 'C:/work/crm'\n"), {
+    worktree: 'C:/work/crm'
+  })
+  assert.deepEqual(switchRefusal("fatal: 'main' is already checked out at '/work/crm'\n"), { worktree: '/work/crm' })
+  const dirty = [
+    'error: Your local changes to the following files would be overwritten by checkout:',
+    '\ttracked.txt',
+    '\tsrc/a b.ts',
+    'Please commit your changes or stash them before you switch branches.',
+    'error: The following untracked working tree files would be overwritten by checkout:',
+    '\tnew.txt',
+    'Aborting'
+  ].join('\n')
+  assert.deepEqual(switchRefusal(dirty), { files: ['tracked.txt', 'src/a b.ts', 'new.txt'] })
+  assert.equal(switchRefusal('fatal: invalid reference: x\n'), null)
+})
+
+test('a switch reaches any branch: one in another worktree shows that worktree, changes in the way are kept', async () => {
+  const dir = await repo()
+  const git = (cwd: string, ...args: string[]) => run('git', ['-C', cwd, ...args])
+  await git(dir, 'branch', 'feat')
+  await git(dir, 'branch', 'side')
+  const other = join(dir, '..', `${dir.split(/[\\/]/).pop()}-wt`)
+  await git(dir, 'worktree', 'add', '-q', other, 'feat')
+
+  // main is the one shown, feat is in the other worktree: Git refuses a second checkout of either
+  assert.deepEqual(await switchBranch(dir, 'main'), { status: 'current' })
+  const elsewhere = await switchBranch(dir, 'feat')
+  assert.equal(elsewhere.status, 'elsewhere')
+  assert.equal(
+    elsewhere.status === 'elsewhere' && elsewhere.dir.replace(/\\/g, '/').toLowerCase(),
+    other.replace(/\\/g, '/').toLowerCase()
+  )
+  const back = await switchBranch(other, 'main')
+  assert.equal(back.status, 'elsewhere')
+  assert.equal((await readStatus(other)).branch, 'feat')
+
+  // side changes tracked.txt: an edit of it stops the switch, and nothing moves
+  await git(dir, 'switch', '-q', 'side')
+  await writeFile(join(dir, 'tracked.txt'), 'side\n')
+  await git(dir, 'commit', '-qam', 'side')
+  await git(dir, 'switch', '-q', 'main')
+  await writeFile(join(dir, 'tracked.txt'), 'mine\n')
+  await writeFile(join(dir, 'loose.txt'), 'untracked\n')
+  assert.deepEqual(await switchBranch(dir, 'side'), { status: 'blocked', files: ['tracked.txt'] })
+  assert.equal((await readStatus(dir)).branch, 'main')
+  assert.equal(await readFile(join(dir, 'tracked.txt'), 'utf8'), 'mine\n')
+
+  // stashing first switches, and the work waits in the stash list, untracked file included
+  const stashed = await switchBranch(dir, 'side', true)
+  assert.deepEqual(stashed, {
+    status: 'switched',
+    message: 'Switched to side; the changes on main are stashed, apply them from Stashes'
+  })
+  assert.equal((await readStatus(dir)).branch, 'side')
+  assert.deepEqual((await readStatus(dir)).changes, [])
+  const [entry] = await listStashes(dir)
+  assert.equal(entry!.message, 'Git Workbench: main, before switching to side')
+  await git(dir, 'switch', '-q', 'main')
+  await git(dir, 'stash', 'pop', '-q')
+  assert.equal(await readFile(join(dir, 'tracked.txt'), 'utf8'), 'mine\n')
+  assert.equal(await readFile(join(dir, 'loose.txt'), 'utf8'), 'untracked\n')
+
+  // changes Git can carry along do not stop a switch
+  await git(dir, 'checkout', '-q', '--', 'tracked.txt')
+  assert.deepEqual(await switchBranch(dir, 'side'), { status: 'switched', message: 'Switched to side' })
+  assert.ok(existsSync(join(dir, 'loose.txt')))
+  await git(dir, 'worktree', 'remove', '--force', other)
 })

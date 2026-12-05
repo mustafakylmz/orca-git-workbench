@@ -196,7 +196,6 @@ export const de: Messages = {
   'changes.readingBranches': 'Branches werden gelesen...',
   'changes.newBranch': 'Name des neuen Branches',
   'changes.createBranch': 'Erstellen und wechseln',
-  'changes.checkedOutElsewhere': (path) => `ausgecheckt in ${path}`,
   'commits.outgoing': 'Ausgehend',
   'commits.outgoingTitle': (against) =>
     against
@@ -403,6 +402,11 @@ export const de: Messages = {
   'git.branchCreated': (name) => `${name} erstellt und dorthin gewechselt`,
   'git.noSuchBranch': (name) => `Es gibt keinen lokalen Branch namens ${name}.`,
   'git.switched': (name) => `Zu ${name} gewechselt`,
+  'git.switchedStashed': (name, from) =>
+    `Zu ${name} gewechselt; die Änderungen auf ${from} sind gestasht, unter Stashes wiederherstellbar`,
+  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, vor dem Wechsel zu ${to}`,
+  'git.switchFailed': (name, reason) => `Wechsel zu ${name} nicht möglich: ${reason}`,
+  'git.stashKept': 'Deine Änderungen liegen weiterhin in der Stash-Liste.',
   'git.noSuchCommit': (oid) => `${oid} ist kein Commit dieses Repositorys.`,
   'ai.noAgent': 'Installiere Claude Code oder Codex, um Commit-Nachrichten mit KI zu schreiben.',
   'ai.empty': (agent) => `${agent} hat keine Nachricht geschrieben.`,
@@ -586,5 +590,13 @@ export const de: Messages = {
 
   'picker.filter': 'Filtern...',
   'picker.noMatch': 'Nichts passt',
-  'picker.createBranch': (name) => `Branch erstellen: ${name}`
+  'picker.createBranch': (name) => `Branch erstellen: ${name}`,
+  'picker.openInWorktree': (where) => `im Worktree ${where} öffnen`,
+  'picker.showingWorktree': (name, where) =>
+    `${name} ist im Worktree ${where} ausgecheckt, daher wird jetzt dieser Worktree angezeigt.`,
+  'picker.elsewhereNotListed': (name, dir) =>
+    `${name} ist in einem anderen Worktree ausgecheckt (${dir}), den die Liste dieses Projekts nicht zeigt. Öffne ihn in Orca, um an ${name} zu arbeiten.`,
+  'picker.blockedByChanges': (name, files) =>
+    `Der Wechsel zu ${name} würde nicht committete Änderungen überschreiben (${files}). Es wurde nichts geändert. Stashen und wechseln oder abbrechen.`,
+  'picker.stashAndSwitch': 'Stashen und wechseln'
 }

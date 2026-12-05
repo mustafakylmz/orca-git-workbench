@@ -196,7 +196,6 @@ export const pt: Messages = {
   'changes.readingBranches': 'Lendo as branches...',
   'changes.newBranch': 'Nome da nova branch',
   'changes.createBranch': 'Criar e trocar',
-  'changes.checkedOutElsewhere': (path) => `em checkout em ${path}`,
   'commits.outgoing': 'Saindo',
   'commits.outgoingTitle': (against) =>
     against
@@ -415,6 +414,11 @@ export const pt: Messages = {
   'git.branchCreated': (name) => `${name} criada, e você está nela`,
   'git.noSuchBranch': (name) => `Não há nenhuma branch local chamada ${name}.`,
   'git.switched': (name) => `Trocado para ${name}`,
+  'git.switchedStashed': (name, from) =>
+    `Trocado para ${name}; as alterações de ${from} estão no stash, recupere-as em Stashes`,
+  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, antes de trocar para ${to}`,
+  'git.switchFailed': (name, reason) => `Não foi possível trocar para ${name}: ${reason}`,
+  'git.stashKept': 'Suas alterações continuam na lista de stash.',
   'git.noSuchCommit': (oid) => `${oid} não é um commit deste repositório.`,
   'ai.noAgent': 'Instale o Claude Code ou o Codex para escrever mensagens de commit com IA.',
   'ai.empty': (agent) => `${agent} não escreveu nenhuma mensagem.`,
@@ -596,5 +600,13 @@ export const pt: Messages = {
 
   'picker.filter': 'Filtrar...',
   'picker.noMatch': 'Nada corresponde',
-  'picker.createBranch': (name) => `Criar branch: ${name}`
+  'picker.createBranch': (name) => `Criar branch: ${name}`,
+  'picker.openInWorktree': (where) => `abrir no worktree ${where}`,
+  'picker.showingWorktree': (name, where) =>
+    `${name} está em checkout no worktree ${where}, então esse worktree é mostrado agora.`,
+  'picker.elsewhereNotListed': (name, dir) =>
+    `${name} está em checkout em outro worktree (${dir}) que a lista deste projeto não mostra. Abra-o no Orca para trabalhar em ${name}.`,
+  'picker.blockedByChanges': (name, files) =>
+    `Trocar para ${name} sobrescreveria alterações sem commit (${files}). Nada foi alterado. Guarde-as no stash e troque, ou cancele.`,
+  'picker.stashAndSwitch': 'Stash e trocar'
 }

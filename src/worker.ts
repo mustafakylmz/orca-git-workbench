@@ -18,7 +18,7 @@ import type {
 } from './protocol.ts'
 import { setLang, t } from './i18n.ts'
 import { runAction } from './server/actions.ts'
-import { diffOf, listBranches, readStatus, runChangeAction, workingTree } from './server/changes.ts'
+import { diffOf, listBranches, readStatus, runChangeAction, switchBranch, workingTree } from './server/changes.ts'
 import { generateCommitMessage } from './server/commit-message.ts'
 import { branchCommits, commitFileDiff, commitFiles } from './server/history.ts'
 import {
@@ -465,6 +465,9 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (action.kind === 'commit') await writeDraft(candidate, { message: '', generatedBy: null })
     return { message }
   })
+  orca.panels.handle('changes.switchBranch', async ({ name, stash, ...scope }) =>
+    switchBranch((await inChangesDir(scope)).dir, name, stash === true)
+  )
   orca.panels.handle('changes.commits', async (scope) => {
     const { dir } = await inChangesDir(scope)
     return branchCommits(dir, await readStatus(dir))

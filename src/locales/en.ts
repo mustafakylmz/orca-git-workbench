@@ -200,7 +200,6 @@ export const en = {
   'changes.readingBranches': 'Reading the branches...',
   'changes.newBranch': 'New branch name',
   'changes.createBranch': 'Create and switch',
-  'changes.checkedOutElsewhere': (path: string) => `checked out in ${path}`,
   'commits.outgoing': 'Outgoing',
   'commits.outgoingTitle': (against: string | null) =>
     against ? `Commits on this branch not pushed to ${against} yet` : 'Commits on no remote yet',
@@ -413,6 +412,11 @@ export const en = {
   'git.branchCreated': (name: string) => `Created ${name} and switched to it`,
   'git.noSuchBranch': (name: string) => `There is no local branch named ${name}.`,
   'git.switched': (name: string) => `Switched to ${name}`,
+  'git.switchedStashed': (name: string, from: string) =>
+    `Switched to ${name}; the changes on ${from} are stashed, apply them from Stashes`,
+  'git.stashBeforeSwitch': (from: string, to: string) => `Git Workbench: ${from}, before switching to ${to}`,
+  'git.switchFailed': (name: string, reason: string) => `Could not switch to ${name}: ${reason}`,
+  'git.stashKept': 'Your changes are still in the stash list.',
   'git.noSuchCommit': (oid: string) => `${oid} is not a commit of this repository.`,
   'ai.noAgent': 'Install Claude Code or Codex to write commit messages with AI.',
   'ai.empty': (agent: string) => `${agent} wrote no message.`,
@@ -600,7 +604,15 @@ export const en = {
 
   'picker.filter': 'Filter...',
   'picker.noMatch': 'Nothing matches',
-  'picker.createBranch': (name: string) => `Create branch: ${name}`
+  'picker.createBranch': (name: string) => `Create branch: ${name}`,
+  'picker.openInWorktree': (where: string) => `open in worktree ${where}`,
+  'picker.showingWorktree': (name: string, where: string) =>
+    `${name} is checked out in worktree ${where}, so that worktree is shown now.`,
+  'picker.elsewhereNotListed': (name: string, dir: string) =>
+    `${name} is checked out in another worktree (${dir}), which this project's list does not show. Open it in Orca to work on ${name}.`,
+  'picker.blockedByChanges': (name: string, files: string) =>
+    `Switching to ${name} would overwrite uncommitted changes (${files}). Nothing was changed. Stash them and switch, or cancel.`,
+  'picker.stashAndSwitch': 'Stash and switch'
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

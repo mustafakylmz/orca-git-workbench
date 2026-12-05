@@ -190,7 +190,6 @@ export const tr: Messages = {
   'changes.readingBranches': "Branch'ler okunuyor...",
   'changes.newBranch': 'Yeni branch adı',
   'changes.createBranch': 'Oluştur ve geç',
-  'changes.checkedOutElsewhere': (path) => `${path} içinde açık`,
   'commits.outgoing': 'Giden',
   'commits.outgoingTitle': (against) =>
     against
@@ -397,6 +396,11 @@ export const tr: Messages = {
   'git.branchCreated': (name) => `${name} oluşturuldu ve ona geçildi`,
   'git.noSuchBranch': (name) => `${name} adında yerel bir branch yok.`,
   'git.switched': (name) => `${name} branch'ine geçildi`,
+  'git.switchedStashed': (name, from) =>
+    `${name} branch'ine geçildi; ${from} üzerindeki değişiklikler stash'lendi, Stash'ler bölümünden geri alabilirsiniz`,
+  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, ${to} branch'ine geçmeden önce`,
+  'git.switchFailed': (name, reason) => `${name} branch'ine geçilemedi: ${reason}`,
+  'git.stashKept': 'Değişiklikleriniz hâlâ stash listesinde.',
   'git.noSuchCommit': (oid) => `${oid} bu deponun bir commit'i değil.`,
   'ai.noAgent': 'Yapay zekâyla commit mesajı yazmak için Claude Code ya da Codex kur.',
   'ai.empty': (agent) => `${agent} bir mesaj yazmadı.`,
@@ -576,5 +580,13 @@ export const tr: Messages = {
 
   'picker.filter': 'Filtrele...',
   'picker.noMatch': 'Eşleşen yok',
-  'picker.createBranch': (name) => `Branch oluştur: ${name}`
+  'picker.createBranch': (name) => `Branch oluştur: ${name}`,
+  'picker.openInWorktree': (where) => `${where} worktree'sinde aç`,
+  'picker.showingWorktree': (name, where) =>
+    `${name}, ${where} worktree'sinde açık; bu yüzden artık o worktree gösteriliyor.`,
+  'picker.elsewhereNotListed': (name, dir) =>
+    `${name} başka bir worktree'de açık (${dir}) ve bu proje listesinde görünmüyor. ${name} üzerinde çalışmak için onu Orca'da açın.`,
+  'picker.blockedByChanges': (name, files) =>
+    `${name} branch'ine geçmek commit edilmemiş değişikliklerin (${files}) üzerine yazar. Hiçbir şey değiştirilmedi. Stash'leyip geçin ya da vazgeçin.`,
+  'picker.stashAndSwitch': "Stash'le ve geç"
 }

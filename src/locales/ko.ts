@@ -191,7 +191,6 @@ export const ko: Messages = {
   'changes.readingBranches': '브랜치 읽는 중...',
   'changes.newBranch': '새 브랜치 이름',
   'changes.createBranch': '만들고 전환',
-  'changes.checkedOutElsewhere': (path) => `${path}에 체크아웃됨`,
   'commits.outgoing': '나가는 커밋',
   'commits.outgoingTitle': (against) =>
     against ? `이 브랜치에 있지만 아직 ${against}에 푸시하지 않은 커밋` : '아직 어떤 원격에도 없는 커밋',
@@ -394,6 +393,11 @@ export const ko: Messages = {
   'git.branchCreated': (name) => `${name}을(를) 만들고 전환했습니다`,
   'git.noSuchBranch': (name) => `${name}(이)라는 로컬 브랜치가 없습니다.`,
   'git.switched': (name) => `${name}(으)로 전환했습니다`,
+  'git.switchedStashed': (name, from) =>
+    `${name}(으)로 전환했습니다. ${from}의 변경 사항은 스태시했으며 Stashes에서 되돌릴 수 있습니다`,
+  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, ${to}(으)로 전환하기 전`,
+  'git.switchFailed': (name, reason) => `${name}(으)로 전환하지 못했습니다: ${reason}`,
+  'git.stashKept': '변경 사항은 스태시 목록에 그대로 있습니다.',
   'git.noSuchCommit': (oid) => `${oid}은(는) 이 저장소의 커밋이 아닙니다.`,
   'ai.noAgent': 'AI로 커밋 메시지를 작성하려면 Claude Code 또는 Codex를 설치하세요.',
   'ai.empty': (agent) => `${agent}이(가) 메시지를 작성하지 않았습니다.`,
@@ -571,5 +575,13 @@ export const ko: Messages = {
 
   'picker.filter': '필터...',
   'picker.noMatch': '일치하는 항목 없음',
-  'picker.createBranch': (name) => `브랜치 만들기: ${name}`
+  'picker.createBranch': (name) => `브랜치 만들기: ${name}`,
+  'picker.openInWorktree': (where) => `워크트리 ${where}에서 열기`,
+  'picker.showingWorktree': (name, where) =>
+    `${name}은(는) 워크트리 ${where}에 체크아웃되어 있어 이제 그 워크트리를 표시합니다.`,
+  'picker.elsewhereNotListed': (name, dir) =>
+    `${name}은(는) 이 프로젝트 목록에 없는 다른 워크트리(${dir})에 체크아웃되어 있습니다. ${name}에서 작업하려면 Orca에서 여세요.`,
+  'picker.blockedByChanges': (name, files) =>
+    `${name}(으)로 전환하면 커밋하지 않은 변경 사항(${files})을 덮어씁니다. 아무것도 바뀌지 않았습니다. 스태시하고 전환하거나 취소하세요.`,
+  'picker.stashAndSwitch': '스태시 후 전환'
 }

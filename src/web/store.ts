@@ -144,6 +144,11 @@ export type State = {
   generatedBy: string | null
   /** The branch menu: closed, reading, or the local branches. */
   branchMenu: null | 'loading' | { branches: LocalBranch[] } | { error: string }
+  /**
+   * What the last branch switch did, under the header on every tab; `stashFor` names the branch a
+   * switch refused for the uncommitted changes, which stashing them would reach.
+   */
+  switchNotice: { tone: Tone; text: string; stashFor?: string } | null
 }
 
 let state: State = {
@@ -200,7 +205,8 @@ let state: State = {
   commitFiles: {},
   amend: false,
   generatedBy: null,
-  branchMenu: null
+  branchMenu: null,
+  switchNotice: null
 }
 
 const listeners = new Set<() => void>()
@@ -464,7 +470,15 @@ export function setWorkspace(next: WorkspaceRef | null): boolean {
       repoPick: null,
       ...(sameHome ? {} : { bot: null })
     })
-    setState({ changeTargets: null, changeDir: null, pickerOpen: false, commitMessage: '', generatedBy: null })
+    setState({
+      changeTargets: null,
+      changeDir: null,
+      pickerOpen: false,
+      commitMessage: '',
+      generatedBy: null,
+      // a branch switch in the focused worktree comes back as another branch of the same workspace: what it did stays
+      ...(sameHome ? {} : { switchNotice: null })
+    })
     resetFolder()
     const visit = next ? visits.find((each) => sameWorkspace(each.ref, next)) : undefined
     // the Changes view follows the focus: it is what one watches while switching between agents
@@ -1068,6 +1082,81 @@ export function stepPick(at: number, count: number, step: number): number {
   return (((at + step) % count) + count) % count
 }
 
+/** Whether two paths name one folder, however Git and Orca spell it: slashes, a trailing one, a drive's case. */
+export function sameDir(a: string, b: string): boolean {
+  const norm = (dir: string) => dir.replace(/\\/g, '/').replace(/\/+$/, '')
+  const [x, y] = [norm(a), norm(b)]
+  return /^[a-z]:\//i.test(x) || /^[a-z]:\//i.test(y) ? x.toLowerCase() === y.toLowerCase() : x === y
+}
+
+/** How the picker names a worktree: its project and workspace, as the repository list shows them. */
+export function worktreeLabel(dir: string, targets: readonly ChangeTarget[]): string {
+  const target = targets.find((each) => sameDir(each.dir, dir))
+  if (!target) return dir
+  return target.name === target.project ? target.project : `${target.project}/${target.name}`
+}
+
+/** Shows the worktree that has `name` checked out, as Git lets a branch be checked out in one only. */
+function showWorktreeOf(name: string, dir: string): void {
+  const targets = state.changeTargets?.targets ?? []
+  const target = targets.find((each) => sameDir(each.dir, dir))
+  setState({ branchMenu: null })
+  if (!target) {
+    setState({ switchNotice: { tone: 'warning', text: t('picker.elsewhereNotListed', name, dir) } })
+    return
+  }
+  pickTarget(target.dir)
+  setState({ switchNotice: { tone: 'neutral', text: t('picker.showingWorktree', name, worktreeLabel(dir, targets)) } })
+}
+
+/**
+ * The branch picker's choice, by click or Enter alike: switches the shown folder to the branch, or
+ * shows the worktree that has it checked out; when the uncommitted changes stop the switch, it asks
+ * before stashing them. Whatever Git says goes under the header, on every tab.
+ */
+export async function switchTo(name: string, stash = false): Promise<void> {
+  const scope = scopeOf()
+  if (!scope || state.busy) return
+  const menu = state.branchMenu
+  const known = menu && menu !== 'loading' && !('error' in menu) ? menu.branches.find((b) => b.name === name) : null
+  if (known?.current) return setState({ branchMenu: null })
+  if (known?.checkedOutAt) return showWorktreeOf(name, known.checkedOutAt)
+  setState({ busy: t('busy.switching'), switchNotice: null, branchMenu: null })
+  try {
+    const outcome = await request('changes.switchBranch', { ...scope, name, stash }, { timeoutMs: 90_000 })
+    if (outcome.status === 'elsewhere') return showWorktreeOf(name, outcome.dir)
+    if (outcome.status === 'blocked') {
+      setState({
+        switchNotice: {
+          tone: 'warning',
+          text: t('picker.blockedByChanges', name, fileList(outcome.files)),
+          stashFor: name
+        }
+      })
+      return
+    }
+    if (outcome.status === 'switched') setState({ switchNotice: { tone: 'success', text: outcome.message } })
+    setState({ branches: null })
+    branchesAt = 0
+  } catch (error) {
+    setState({ switchNotice: { tone: 'danger', text: errorText(error) } })
+  } finally {
+    setState({ busy: null })
+  }
+  await loadChanges()
+  void loadTargets()
+}
+
+/** A few file names, then how many more: a refusal can list hundreds. */
+export function fileList(files: readonly string[], shown = 3): string {
+  const head = files.slice(0, shown).join(', ')
+  return files.length > shown ? `${head} +${files.length - shown}` : head
+}
+
+export function dismissSwitchNotice(): void {
+  setState({ switchNotice: null })
+}
+
 /** Closes both pickers of the header. */
 export function closePickers(): void {
   if (state.pickerOpen || state.branchMenu) setState({ pickerOpen: false, branchMenu: null })
@@ -1446,10 +1535,10 @@ export async function actOnChanges(label: string, action: ChangeAction): Promise
       clearTimeout(draftTimer)
       setState({ commitMessage: '', generatedBy: null, amend: false })
     }
-    if (action.kind === 'switchBranch' || action.kind === 'createBranch') setState({ branchMenu: null, branches: null })
+    if (action.kind === 'createBranch') setState({ branchMenu: null, branches: null })
     if (message) setState({ notice: { tone: 'success', text: message } })
     // a commit, pull or branch switch moves where the other branches stand
-    if (['commit', 'pull', 'sync', 'switchBranch', 'createBranch'].includes(action.kind)) branchesAt = 0
+    if (['commit', 'pull', 'sync', 'createBranch'].includes(action.kind)) branchesAt = 0
     await loadChanges()
     // a new branch or commit changes the picker's line for this folder
     void loadTargets()

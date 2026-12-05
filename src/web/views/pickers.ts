@@ -11,15 +11,18 @@ import {
   actOnChanges,
   closePickers,
   currentRepo,
+  dismissSwitchNotice,
   loadChanges,
   loadList,
   matchesQuery,
   newBranchName,
   pickTarget,
   stepPick,
+  switchTo,
   toggleBranchMenu,
   togglePicker,
-  useAppState
+  useAppState,
+  worktreeLabel
 } from '../store'
 
 /** A list this long or longer gets a search field. */
@@ -83,8 +86,11 @@ function PickList({
       // without a search field the focus walks the rows themselves
       if (!searching) ref.current?.querySelectorAll<HTMLButtonElement>('.list-row:not(:disabled)')[next]?.focus()
     } else if (event.key === 'Enter' && searching) {
+      // a row with the focus (reached with Tab) takes Enter as its own click
+      if (event.target instanceof HTMLElement && event.target.closest('.list-row')) return
       event.preventDefault()
-      const pick = usable[active] ?? (usable.length === 1 ? usable[0] : undefined)
+      // nothing walked to yet: the first row that matches what was typed, as a click on it
+      const pick = usable[active] ?? (usable.length === 1 || query.trim() ? usable[0] : undefined)
       pick?.run()
     }
   }
@@ -173,22 +179,33 @@ function RepoList() {
   />`
 }
 
-/** The local branches to switch to; a name that is no branch yet can be created from HEAD. */
+/**
+ * The local branches to switch to; a name that is no branch yet can be created from HEAD. A branch
+ * another worktree has checked out (Git allows one only) opens that worktree instead.
+ */
 function BranchList() {
-  const { branchMenu, busy } = useAppState()
+  const { branchMenu, busy, changeTargets } = useAppState()
   if (!branchMenu) return null
   const ready = branchMenu !== 'loading' && !('error' in branchMenu) ? branchMenu.branches : null
+  const targets = changeTargets?.targets ?? []
   const picks: Pick[] | null = ready
-    ? ready.map((branch) => ({
-        key: branch.name,
-        primary: branch.name,
-        secondary:
-          branch.checkedOutAt && !branch.current ? t('changes.checkedOutElsewhere', branch.checkedOutAt) : undefined,
-        icon: branch.current ? ('check' as const) : ('gitBranch' as const),
-        current: branch.current,
-        disabled: busy !== null || branch.current || branch.checkedOutAt !== null,
-        run: () => void actOnChanges(t('busy.switching'), { kind: 'switchBranch', name: branch.name })
-      }))
+    ? ready.map((branch) => {
+        const elsewhere = branch.checkedOutAt && !branch.current ? worktreeLabel(branch.checkedOutAt, targets) : null
+        return {
+          key: branch.name,
+          primary: branch.name,
+          secondary: elsewhere ? t('picker.openInWorktree', elsewhere) : undefined,
+          side: elsewhere ? html`<${Icon} name="files" size=${12} class="muted" />` : undefined,
+          icon: branch.current ? ('check' as const) : ('gitBranch' as const),
+          current: branch.current,
+          disabled: busy !== null,
+          title: elsewhere
+            ? `${branch.name}
+${t('picker.openInWorktree', branch.checkedOutAt ?? '')}`
+            : branch.name,
+          run: () => void switchTo(branch.name)
+        }
+      })
     : null
   const create = (query: string): Pick[] => {
     const name = ready ? newBranchName(query, ready) : null
@@ -216,6 +233,34 @@ function BranchList() {
         : html`<p class="notice danger" style="margin:4px">${'error' in branchMenu ? branchMenu.error : ''}</p>`
     }
   />`
+}
+
+/** What the last branch switch did, under the header on every tab, with the choice a refusal leaves. */
+export function SwitchNotice() {
+  const { switchNotice, busy } = useAppState()
+  if (!switchNotice) return null
+  const { tone, text, stashFor } = switchNotice
+  return html`<div
+    class=${`notice ${tone} row wrap switch-notice`}
+    role=${tone === 'danger' || stashFor ? 'alert' : 'status'}
+  >
+    <span class="grow">${text}</span>
+    ${
+      stashFor
+        ? html`<button class="btn sm primary" disabled=${busy !== null} onClick=${() => void switchTo(stashFor, true)}>
+              ${t('picker.stashAndSwitch')}
+            </button>
+            <button class="btn sm outline" onClick=${dismissSwitchNotice}>${t('common.cancel')}</button>`
+        : html`<button
+            class="icon-btn"
+            aria-label=${t('common.close')}
+            title=${t('common.close')}
+            onClick=${dismissSwitchNotice}
+          >
+            <${Icon} name="x" size=${12} />
+          </button>`
+    }
+  </div>`
 }
 
 /** Where the branch stands against its upstream, for the branch button's title. */

@@ -196,7 +196,6 @@ export const es: Messages = {
   'changes.readingBranches': 'Leyendo las ramas...',
   'changes.newBranch': 'Nombre de la nueva rama',
   'changes.createBranch': 'Crear y cambiar',
-  'changes.checkedOutElsewhere': (path) => `con checkout en ${path}`,
   'commits.outgoing': 'Salientes',
   'commits.outgoingTitle': (against) =>
     against ? `Commits de esta rama que aún no están en ${against}` : 'Commits que aún no están en ningún remoto',
@@ -405,6 +404,11 @@ export const es: Messages = {
   'git.branchCreated': (name) => `Se creó ${name} y se cambió a ella`,
   'git.noSuchBranch': (name) => `No hay ninguna rama local llamada ${name}.`,
   'git.switched': (name) => `Cambiado a ${name}`,
+  'git.switchedStashed': (name, from) =>
+    `Cambiado a ${name}; los cambios de ${from} están en el stash, recupéralos desde Stashes`,
+  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, antes de cambiar a ${to}`,
+  'git.switchFailed': (name, reason) => `No se pudo cambiar a ${name}: ${reason}`,
+  'git.stashKept': 'Tus cambios siguen en la lista de stash.',
   'git.noSuchCommit': (oid) => `${oid} no es un commit de este repositorio.`,
   'ai.noAgent': 'Instala Claude Code o Codex para escribir mensajes de commit con IA.',
   'ai.empty': (agent) => `${agent} no escribió ningún mensaje.`,
@@ -586,5 +590,13 @@ export const es: Messages = {
 
   'picker.filter': 'Filtrar...',
   'picker.noMatch': 'No hay coincidencias',
-  'picker.createBranch': (name) => `Crear rama: ${name}`
+  'picker.createBranch': (name) => `Crear rama: ${name}`,
+  'picker.openInWorktree': (where) => `abrir en el worktree ${where}`,
+  'picker.showingWorktree': (name, where) =>
+    `${name} tiene checkout en el worktree ${where}, así que ahora se muestra ese worktree.`,
+  'picker.elsewhereNotListed': (name, dir) =>
+    `${name} tiene checkout en otro worktree (${dir}) que la lista de este proyecto no muestra. Ábrelo en Orca para trabajar en ${name}.`,
+  'picker.blockedByChanges': (name, files) =>
+    `Cambiar a ${name} sobrescribiría cambios sin commit (${files}). No se cambió nada. Guárdalos en el stash y cambia, o cancela.`,
+  'picker.stashAndSwitch': 'Stash y cambiar'
 }

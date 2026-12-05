@@ -190,7 +190,6 @@ export const zh: Messages = {
   'changes.readingBranches': '正在读取分支...',
   'changes.newBranch': '新分支名称',
   'changes.createBranch': '创建并切换',
-  'changes.checkedOutElsewhere': (path) => `已在 ${path} 中检出`,
   'commits.outgoing': '待推送',
   'commits.outgoingTitle': (against) =>
     against ? `此分支上尚未推送到 ${against} 的提交` : '尚不在任何远程仓库中的提交',
@@ -392,6 +391,10 @@ export const zh: Messages = {
   'git.branchCreated': (name) => `已创建 ${name} 并切换过去`,
   'git.noSuchBranch': (name) => `没有名为 ${name} 的本地分支。`,
   'git.switched': (name) => `已切换到 ${name}`,
+  'git.switchedStashed': (name, from) => `已切换到 ${name}；${from} 上的更改已储藏，可在 Stashes 中恢复`,
+  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}，切换到 ${to} 之前`,
+  'git.switchFailed': (name, reason) => `无法切换到 ${name}: ${reason}`,
+  'git.stashKept': '你的更改仍在储藏列表中。',
   'git.noSuchCommit': (oid) => `${oid} 不是此仓库的提交。`,
   'ai.noAgent': '安装 Claude Code 或 Codex 即可用 AI 撰写提交信息。',
   'ai.empty': (agent) => `${agent} 没有写出任何信息。`,
@@ -566,5 +569,12 @@ export const zh: Messages = {
 
   'picker.filter': '筛选...',
   'picker.noMatch': '没有匹配项',
-  'picker.createBranch': (name) => `创建分支: ${name}`
+  'picker.createBranch': (name) => `创建分支: ${name}`,
+  'picker.openInWorktree': (where) => `在工作树 ${where} 中打开`,
+  'picker.showingWorktree': (name, where) => `${name} 已在工作树 ${where} 中检出，因此现在显示该工作树。`,
+  'picker.elsewhereNotListed': (name, dir) =>
+    `${name} 已在另一个工作树 (${dir}) 中检出，但该项目列表中没有它。请在 Orca 中打开它以处理 ${name}。`,
+  'picker.blockedByChanges': (name, files) =>
+    `切换到 ${name} 会覆盖未提交的更改 (${files})。未做任何更改。请储藏后切换，或取消。`,
+  'picker.stashAndSwitch': '储藏并切换'
 }

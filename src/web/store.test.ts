@@ -40,7 +40,12 @@ const {
   togglePicker,
   toggleBranchMenu,
   closePickers,
-  loadTargets
+  loadTargets,
+  sameDir,
+  worktreeLabel,
+  fileList,
+  switchTo,
+  dismissSwitchNotice
 } = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
@@ -394,5 +399,102 @@ test("the header's two pickers start closed, a bot's home included, and opening 
   assert.deepEqual([getState().pickerOpen, getState().branchMenu], [true, null])
   closePickers()
   assert.deepEqual([getState().pickerOpen, getState().branchMenu], [false, null])
+  answer = offline
+})
+
+test('a worktree Git names is found however its path is spelled, and named as the repository list names it', () => {
+  assert.equal(sameDir('C:/Users/me/crm/', 'c:\\Users\\me\\crm'), true)
+  assert.equal(sameDir('/work/crm', '/work/CRM'), false)
+  assert.equal(sameDir('/work/crm/', '/work/crm'), true)
+  const targets = [
+    { dir: 'C:\\work\\crm', project: 'crm', name: 'crm' },
+    { dir: 'C:\\work\\crm\\snakehead', project: 'crm', name: 'snakehead' }
+  ] as unknown as Parameters<typeof worktreeLabel>[1]
+  assert.equal(worktreeLabel('C:/work/crm/snakehead', targets), 'crm/snakehead')
+  assert.equal(worktreeLabel('C:/work/crm', targets), 'crm')
+  assert.equal(worktreeLabel('D:/elsewhere', targets), 'D:/elsewhere')
+  assert.equal(fileList(['a', 'b']), 'a, b')
+  assert.equal(fileList(['a', 'b', 'c', 'd', 'e']), 'a, b, c +2')
+})
+
+test('picking a branch switches, opens the worktree that has it, or asks before stashing; Git errors show', async () => {
+  const target = (dir: string, name: string, branch: string) => ({
+    dir,
+    project: 'crm',
+    branch,
+    name,
+    changes: 0,
+    changedAt: null,
+    focused: false,
+    main: name === 'crm'
+  })
+  const branches = [
+    { name: 'feat', current: true, checkedOutAt: 'C:/work/crm/snakehead' },
+    { name: 'main', current: false, checkedOutAt: 'C:/work/crm' },
+    { name: 'side', current: false, checkedOutAt: null }
+  ]
+  let outcome: () => Promise<unknown> = () => Promise.resolve({ status: 'switched', message: 'Switched to side' })
+  answer = (name) =>
+    name === 'changes.targets'
+      ? Promise.resolve({
+          targets: [target('C:\\work\\crm', 'crm', 'main'), target('C:\\work\\crm\\snakehead', 'snakehead', 'feat')],
+          selected: 'C:\\work\\crm\\snakehead'
+        })
+      : name === 'changes.branches'
+        ? Promise.resolve({ branches })
+        : name === 'changes.switchBranch'
+          ? outcome()
+          : name === 'changes.get'
+            ? Promise.resolve(tree([]))
+            : offline()
+  setWorkspace({ id: 'folder:crm-home', branch: '', displayName: 'CRM bot', terminalIds: [] })
+  await loadTargets()
+  assert.equal(getState().changeDir, 'C:\\work\\crm\\snakehead')
+
+  // main is checked out in the project's own checkout: that worktree is shown, nothing is asked of Git
+  await toggleBranchMenu()
+  sent.length = 0
+  await switchTo('main')
+  assert.equal(getState().changeDir, 'C:\\work\\crm')
+  assert.equal(getState().branchMenu, null)
+  assert.equal(getState().switchNotice?.text, 'main is checked out in worktree crm, so that worktree is shown now.')
+  assert.ok(!sent.some((each) => each.name === 'changes.switchBranch'))
+
+  // a free branch is switched to, and what Git did shows on every tab
+  await switchTo('side')
+  assert.deepEqual(
+    sent.filter((each) => each.name === 'changes.switchBranch').map((each) => each.input),
+    [{ workspace: getState().workspace, dir: 'C:\\work\\crm', name: 'side', stash: false }]
+  )
+  assert.deepEqual(getState().switchNotice, { tone: 'success', text: 'Switched to side' })
+
+  // changes in the way: the switch asks, and only the stash choice stashes
+  outcome = () => Promise.resolve({ status: 'blocked', files: ['a.ts'] })
+  await switchTo('side')
+  assert.equal(getState().switchNotice?.stashFor, 'side')
+  assert.equal(
+    getState().switchNotice?.text,
+    'Switching to side would overwrite uncommitted changes (a.ts). Nothing was changed. Stash them and switch, or cancel.'
+  )
+  outcome = () => Promise.resolve({ status: 'switched', message: 'stashed and switched' })
+  sent.length = 0
+  await switchTo('side', true)
+  assert.equal((sent.find((each) => each.name === 'changes.switchBranch')?.input as { stash: boolean }).stash, true)
+
+  // a Git error is shown, never swallowed, and the panel is free again
+  outcome = () => Promise.reject(new Error('Could not switch to side: index.lock exists'))
+  await switchTo('side')
+  assert.deepEqual(getState().switchNotice, { tone: 'danger', text: 'Could not switch to side: index.lock exists' })
+  assert.equal(getState().busy, null)
+  dismissSwitchNotice()
+  assert.equal(getState().switchNotice, null)
+
+  // the focused worktree switched: Orca names the same workspace with its new branch, and the notice stays
+  setWorkspace({ id: 'wt:snakehead', branch: 'feat', displayName: 'snakehead', terminalIds: ['term_s'] })
+  setState({ switchNotice: { tone: 'success', text: 'Switched to side' } })
+  setWorkspace({ id: 'wt:snakehead', branch: 'side', displayName: 'snakehead', terminalIds: ['term_s'] })
+  assert.equal(getState().switchNotice?.text, 'Switched to side')
+  setWorkspace({ id: 'wt:other', branch: 'main', displayName: 'other', terminalIds: ['term_o'] })
+  assert.equal(getState().switchNotice, null)
   answer = offline
 })

@@ -145,6 +145,8 @@ input:not([type]) { height: 24px; padding: 0 8px; }
 .pick-list { margin: 0; overflow: auto; }
 .list-row.active { background: var(--muted); outline: 1px solid var(--ring); outline-offset: -1px; }
 main.has-pickbar .topbar { top: 36px; }
+.switch-notice { margin: 6px 0 2px; }
+.switch-notice .btn { flex: none; }
 .composer-box { position: relative; }
 .composer-box textarea { padding-right: 30px; }
 .composer-box .ai { position: absolute; top: 4px; right: 4px; }

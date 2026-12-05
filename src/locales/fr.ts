@@ -197,7 +197,6 @@ export const fr: Messages = {
   'changes.readingBranches': 'Lecture des branches...',
   'changes.newBranch': 'Nom de la nouvelle branche',
   'changes.createBranch': 'Créer et basculer',
-  'changes.checkedOutElsewhere': (path) => `extraite dans ${path}`,
   'commits.outgoing': 'Sortants',
   'commits.outgoingTitle': (against) =>
     against
@@ -414,6 +413,11 @@ export const fr: Messages = {
   'git.branchCreated': (name) => `${name} créée, vous êtes dessus`,
   'git.noSuchBranch': (name) => `Aucune branche locale nommée ${name}.`,
   'git.switched': (name) => `Basculé sur ${name}`,
+  'git.switchedStashed': (name, from) =>
+    `Basculé sur ${name}; les modifications de ${from} sont remisées, à réappliquer depuis Stashes`,
+  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, avant de basculer sur ${to}`,
+  'git.switchFailed': (name, reason) => `Impossible de basculer sur ${name}: ${reason}`,
+  'git.stashKept': 'Vos modifications sont toujours dans la liste des remises.',
   'git.noSuchCommit': (oid) => `${oid} n’est pas un commit de ce dépôt.`,
   'ai.noAgent': 'Installez Claude Code ou Codex pour rédiger les messages de commit avec l’IA.',
   'ai.empty': (agent) => `${agent} n’a rédigé aucun message.`,
@@ -599,5 +603,13 @@ export const fr: Messages = {
 
   'picker.filter': 'Filtrer...',
   'picker.noMatch': 'Aucun résultat',
-  'picker.createBranch': (name) => `Créer la branche: ${name}`
+  'picker.createBranch': (name) => `Créer la branche: ${name}`,
+  'picker.openInWorktree': (where) => `ouvrir dans le worktree ${where}`,
+  'picker.showingWorktree': (name, where) =>
+    `${name} est extraite dans le worktree ${where}: ce worktree est maintenant affiché.`,
+  'picker.elsewhereNotListed': (name, dir) =>
+    `${name} est extraite dans un autre worktree (${dir}) que la liste de ce projet ne montre pas. Ouvrez-le dans Orca pour travailler sur ${name}.`,
+  'picker.blockedByChanges': (name, files) =>
+    `Basculer sur ${name} écraserait des modifications non commitées (${files}). Rien n'a changé. Remisez-les et basculez, ou annulez.`,
+  'picker.stashAndSwitch': 'Remiser et basculer'
 }

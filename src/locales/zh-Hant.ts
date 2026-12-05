@@ -190,7 +190,6 @@ export const zhHant: Messages = {
   'changes.readingBranches': '正在讀取分支...',
   'changes.newBranch': '新分支名稱',
   'changes.createBranch': '建立並切換',
-  'changes.checkedOutElsewhere': (path) => `已在 ${path} 中簽出`,
   'commits.outgoing': '待推送',
   'commits.outgoingTitle': (against) => (against ? `此分支上尚未推送到 ${against} 的提交` : '尚未在任何遠端上的提交'),
   'commits.incoming': '待拉取',
@@ -391,6 +390,10 @@ export const zhHant: Messages = {
   'git.branchCreated': (name) => `已建立 ${name} 並切換過去`,
   'git.noSuchBranch': (name) => `沒有名為 ${name} 的本機分支。`,
   'git.switched': (name) => `已切換到 ${name}`,
+  'git.switchedStashed': (name, from) => `已切換到 ${name}；${from} 上的變更已存放，可在 Stashes 中還原`,
+  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}，切換到 ${to} 之前`,
+  'git.switchFailed': (name, reason) => `無法切換到 ${name}: ${reason}`,
+  'git.stashKept': '你的變更仍在存放清單中。',
   'git.noSuchCommit': (oid) => `${oid} 不是此存放庫的提交。`,
   'ai.noAgent': '安裝 Claude Code 或 Codex 即可用 AI 撰寫提交訊息。',
   'ai.empty': (agent) => `${agent} 沒有寫出任何訊息。`,
@@ -565,5 +568,12 @@ export const zhHant: Messages = {
 
   'picker.filter': '篩選...',
   'picker.noMatch': '沒有相符項目',
-  'picker.createBranch': (name) => `建立分支: ${name}`
+  'picker.createBranch': (name) => `建立分支: ${name}`,
+  'picker.openInWorktree': (where) => `在工作樹 ${where} 中開啟`,
+  'picker.showingWorktree': (name, where) => `${name} 已在工作樹 ${where} 中簽出，因此現在顯示該工作樹。`,
+  'picker.elsewhereNotListed': (name, dir) =>
+    `${name} 已在另一個工作樹 (${dir}) 中簽出，但此專案清單中沒有它。請在 Orca 中開啟它以處理 ${name}。`,
+  'picker.blockedByChanges': (name, files) =>
+    `切換到 ${name} 會覆寫未提交的變更 (${files})。未做任何變更。請存放後切換，或取消。`,
+  'picker.stashAndSwitch': '存放並切換'
 }

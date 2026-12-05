@@ -355,6 +355,18 @@ export type StashEntry = { oid: string; branch: string | null; message: string; 
 export type LocalBranch = { name: string; current: boolean; checkedOutAt: string | null }
 
 /**
+ * What a branch switch did: switched; nothing, as the branch is the one shown; nothing, as another
+ * worktree has the branch checked out (Git allows it in one only), the panel shows that worktree
+ * instead; or nothing, as the uncommitted changes would be overwritten, and only stashing them first
+ * switches.
+ */
+export type SwitchOutcome =
+  | { status: 'switched'; message: string }
+  | { status: 'current' }
+  | { status: 'elsewhere'; dir: string }
+  | { status: 'blocked'; files: string[] }
+
+/**
  * A folder the Changes tab can show: one of the project's worktrees, its main checkout included.
  * The picker in the header lists them, the most recently changed first.
  */
@@ -500,7 +512,6 @@ export type ChangeAction =
   | { kind: 'stashPop'; oid: string }
   | { kind: 'stashDrop'; oid: string }
   | { kind: 'createBranch'; name: string }
-  | { kind: 'switchBranch'; name: string }
 
 /**
  * Which folder a Changes request is about: the one picked in the header, or null for the
@@ -570,8 +581,10 @@ declare module 'orca' {
     }
     /** Opens a change's diff in Orca's own diff tab, in the main area; a conflict opens the file. */
     'changes.openDiff': { input: ChangesScope & { area: ChangeArea; path: string }; output: { opened: boolean } }
-    /** Stages, unstages, discards, commits, pushes, pulls, stashes or switches branch in the picked folder. */
+    /** Stages, unstages, discards, commits, pushes, pulls, stashes or creates a branch in the picked folder. */
     'changes.action': { input: ChangesScope & { action: ChangeAction }; output: { message: string } }
+    /** Switches the picked folder to a local branch, stashing its changes first only when `stash` asks. */
+    'changes.switchBranch': { input: ChangesScope & { name: string; stash?: boolean }; output: SwitchOutcome }
     /** The outgoing, incoming and recent commits of the picked folder's branch. */
     'changes.commits': { input: ChangesScope; output: BranchCommits }
     'changes.commitFiles': {

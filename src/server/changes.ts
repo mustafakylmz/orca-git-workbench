@@ -11,6 +11,7 @@ import type {
   LineCounts,
   LocalBranch,
   StashEntry,
+  SwitchOutcome,
   WorkingChange,
   WorkingTree
 } from '../protocol.ts'
@@ -263,15 +264,108 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
         await git(dir, ['switch', '--create', name])
         return t('git.branchCreated', name)
       }
-      case 'switchBranch': {
-        const branches = await listBranches(dir)
-        if (!branches.some((branch) => branch.name === action.name)) throw new Error(t('git.noSuchBranch', action.name))
-        if (status.changes.some((change) => change.area === 'conflict')) throw new Error(t('git.resolveFirst'))
-        await git(dir, ['switch', '--no-guess', action.name])
-        return t('git.switched', action.name)
-      }
     }
   })
+}
+
+/** What Git's refusal to switch says: the files local changes would lose, or the worktree that has the branch. */
+export function switchRefusal(stderr: string): { files: string[] } | { worktree: string } | null {
+  const used = /is already (?:used by worktree|checked out) at '([^']+)'/.exec(stderr)
+  if (used) return { worktree: used[1]! }
+  if (!/would be overwritten by (?:checkout|switch)/.test(stderr)) return null
+  const files: string[] = []
+  let listing = false
+  for (const line of stderr.split(/\r?\n/)) {
+    if (/would be overwritten by/.test(line)) listing = true
+    else if (listing && /^\t/.test(line)) files.push(line.trim())
+    else listing = false
+  }
+  return { files }
+}
+
+const sameDir = (a: string, b: string) => {
+  const norm = (dir: string) => resolve(dir).replace(/[\\/]+$/, '')
+  return process.platform === 'win32' ? norm(a).toLowerCase() === norm(b).toLowerCase() : norm(a) === norm(b)
+}
+
+/**
+ * Switches `dir` to the local branch `name`. Never forced: when Git refuses because the changes
+ * would be overwritten, nothing moves and the outcome says so; with `stash` they are stashed first
+ * (untracked files too), and put back if the switch still fails, so no work is ever lost.
+ */
+export function switchBranch(dir: string, name: string, stash = false): Promise<SwitchOutcome> {
+  return inTurn(dir, async () => {
+    const branch = (await listBranches(dir)).find((each) => each.name === name)
+    if (!branch) throw new Error(t('git.noSuchBranch', name))
+    if (branch.current) return { status: 'current' }
+    if (branch.checkedOutAt && !sameDir(branch.checkedOutAt, dir))
+      return { status: 'elsewhere', dir: branch.checkedOutAt }
+    const status = await readStatus(dir)
+    if (status.changes.some((change) => change.area === 'conflict')) throw new Error(t('git.resolveFirst'))
+    const from = status.branch ?? status.head ?? 'HEAD'
+    let stashed: string | null = null
+    if (stash && status.changes.length > 0) {
+      // without `--literal-pathspecs`, which would make Git leave the untracked files behind
+      const message = t('git.stashBeforeSwitch', from, name)
+      await run(
+        'git',
+        ['--no-optional-locks', '-C', dir, 'stash', 'push', '--include-untracked', '--message', message],
+        {
+          timeoutMs: 60_000,
+          reason: gitReason
+        }
+      )
+      stashed = (await git(dir, ['rev-parse', '--verify', '--quiet', 'refs/stash'], { timeoutMs: 5_000 })).trim()
+    }
+    let stderr = ''
+    try {
+      // Git's own words in English, so the refusal can be read; what the panel shows is translated
+      await run('git', ['--no-optional-locks', '-C', dir, 'switch', '--no-guess', name], {
+        timeoutMs: 60_000,
+        env: { LC_ALL: 'C', LANGUAGE: 'C' },
+        reason: (text) => {
+          stderr = text
+          return gitReason(text)
+        }
+      })
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      // the switch moved nothing: the stash goes back where it came from, or stays listed if it cannot
+      if (stashed && !(await restoreStash(dir, stashed)))
+        throw new Error(`${t('git.switchFailed', name, reason)} ${t('git.stashKept')}`)
+      const refusal = switchRefusal(stderr)
+      if (refusal && 'worktree' in refusal) return { status: 'elsewhere', dir: refusal.worktree }
+      if (refusal && !stashed) {
+        const files =
+          refusal.files.length > 0 ? refusal.files : [...new Set(status.changes.map((change) => change.path))]
+        return { status: 'blocked', files }
+      }
+      throw new Error(t('git.switchFailed', name, reason))
+    }
+    return {
+      status: 'switched',
+      message: stashed ? t('git.switchedStashed', name, from) : t('git.switched', name)
+    }
+  })
+}
+
+/** Pops the stash entry with this commit, with its staged state when Git can; whether it went back. */
+async function restoreStash(dir: string, oid: string): Promise<boolean> {
+  const entry = (await listStashes(dir)).find((each) => each.oid === oid)
+  if (!entry) return false
+  for (const args of [
+    ['stash', 'pop', '--index', entry.ref],
+    ['stash', 'pop', entry.ref]
+  ]) {
+    if (
+      await git(dir, args).then(
+        () => true,
+        () => false
+      )
+    )
+      return true
+  }
+  return false
 }
 
 /** Pushes the branch where it belongs; a new branch is published with its upstream, nothing is ever forced. */

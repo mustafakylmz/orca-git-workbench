@@ -199,7 +199,6 @@ export const ru: Messages = {
   'changes.readingBranches': 'Чтение веток...',
   'changes.newBranch': 'Имя новой ветки',
   'changes.createBranch': 'Создать и переключиться',
-  'changes.checkedOutElsewhere': (path) => `извлечена в ${path}`,
   'commits.outgoing': 'Исходящие',
   'commits.outgoingTitle': (against) =>
     against
@@ -426,6 +425,11 @@ export const ru: Messages = {
   'git.branchCreated': (name) => `Ветка ${name} создана, переключено на неё`,
   'git.noSuchBranch': (name) => `Локальной ветки ${name} нет.`,
   'git.switched': (name) => `Переключено на ${name}`,
+  'git.switchedStashed': (name, from) =>
+    `Переключено на ${name}; изменения из ${from} сохранены в stash, вернуть их можно в Stashes`,
+  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, перед переключением на ${to}`,
+  'git.switchFailed': (name, reason) => `Не удалось переключиться на ${name}: ${reason}`,
+  'git.stashKept': 'Ваши изменения остались в списке stash.',
   'git.noSuchCommit': (oid) => `${oid} не является коммитом этого репозитория.`,
   'ai.noAgent': 'Установите Claude Code или Codex, чтобы писать сообщения коммитов с помощью ИИ.',
   'ai.empty': (agent) => `${agent} не написал сообщение.`,
@@ -608,5 +612,13 @@ export const ru: Messages = {
 
   'picker.filter': 'Фильтр...',
   'picker.noMatch': 'Ничего не найдено',
-  'picker.createBranch': (name) => `Создать ветку: ${name}`
+  'picker.createBranch': (name) => `Создать ветку: ${name}`,
+  'picker.openInWorktree': (where) => `открыть в worktree ${where}`,
+  'picker.showingWorktree': (name, where) =>
+    `${name} уже выбрана в worktree ${where}, поэтому теперь показан этот worktree.`,
+  'picker.elsewhereNotListed': (name, dir) =>
+    `${name} выбрана в другом worktree (${dir}), которого нет в списке этого проекта. Откройте его в Orca, чтобы работать с ${name}.`,
+  'picker.blockedByChanges': (name, files) =>
+    `Переключение на ${name} перезапишет незакоммиченные изменения (${files}). Ничего не изменено. Сохраните их в stash и переключитесь или отмените.`,
+  'picker.stashAndSwitch': 'Stash и переключить'
 }

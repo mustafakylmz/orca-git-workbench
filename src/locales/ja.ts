@@ -192,7 +192,6 @@ export const ja: Messages = {
   'changes.readingBranches': 'ブランチを読み込み中...',
   'changes.newBranch': '新しいブランチ名',
   'changes.createBranch': '作成して切り替え',
-  'changes.checkedOutElsewhere': (path) => `${path} でチェックアウト中`,
   'commits.outgoing': '送信待ち',
   'commits.outgoingTitle': (against) =>
     against ? `このブランチにあって ${against} にまだプッシュされていないコミット` : 'まだどのリモートにもないコミット',
@@ -397,6 +396,11 @@ export const ja: Messages = {
   'git.branchCreated': (name) => `${name} を作成して切り替えました`,
   'git.noSuchBranch': (name) => `${name} というローカルブランチはありません。`,
   'git.switched': (name) => `${name} に切り替えました`,
+  'git.switchedStashed': (name, from) =>
+    `${name} に切り替えました。${from} の変更はスタッシュしました（Stashes から戻せます）`,
+  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}（${to} への切り替え前）`,
+  'git.switchFailed': (name, reason) => `${name} に切り替えられませんでした: ${reason}`,
+  'git.stashKept': '変更はスタッシュ一覧に残っています。',
   'git.noSuchCommit': (oid) => `${oid} はこのリポジトリのコミットではありません。`,
   'ai.noAgent': 'AI でコミットメッセージを書くには Claude Code か Codex をインストールしてください。',
   'ai.empty': (agent) => `${agent} はメッセージを書きませんでした。`,
@@ -576,5 +580,13 @@ export const ja: Messages = {
 
   'picker.filter': '絞り込み...',
   'picker.noMatch': '一致するものはありません',
-  'picker.createBranch': (name) => `ブランチを作成: ${name}`
+  'picker.createBranch': (name) => `ブランチを作成: ${name}`,
+  'picker.openInWorktree': (where) => `ワークツリー ${where} で開く`,
+  'picker.showingWorktree': (name, where) =>
+    `${name} はワークツリー ${where} でチェックアウトされているため、そのワークツリーを表示しています。`,
+  'picker.elsewhereNotListed': (name, dir) =>
+    `${name} は別のワークツリー (${dir}) でチェックアウトされていますが、このプロジェクトの一覧にはありません。${name} で作業するには Orca で開いてください。`,
+  'picker.blockedByChanges': (name, files) =>
+    `${name} に切り替えると未コミットの変更 (${files}) が上書きされます。何も変更していません。スタッシュして切り替えるか、キャンセルしてください。`,
+  'picker.stashAndSwitch': 'スタッシュして切り替え'
 }
