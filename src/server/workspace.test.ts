@@ -342,3 +342,72 @@ test("the Changes tab may show every worktree of the focused one's project, or o
   await assert.rejects(orca.changesDir(bot, '/work/docs'), /not one of this project/)
   await assert.rejects(orca.changesDir(bot, '/etc'), /not one of this project/)
 })
+
+test("in a bot's home the Changes tab also shows its workers' worktrees, on any project, and names the worker", async () => {
+  const rows = [
+    {
+      id: 'crm-main',
+      kind: 'worktree',
+      name: 'CRM',
+      path: '/work/crm',
+      branch: 'main',
+      projectId: 'p-crm',
+      hostId: 'local'
+    },
+    {
+      id: 'orca-w',
+      kind: 'worktree',
+      name: 'Contribute',
+      path: '/work/orca/w',
+      branch: 'feat/x',
+      projectId: 'p-orca',
+      hostId: 'local'
+    },
+    {
+      id: 'orca-other',
+      kind: 'worktree',
+      name: 'Other',
+      path: '/work/orca/o',
+      branch: 'feat/o',
+      projectId: 'p-orca',
+      hostId: 'local'
+    },
+    { id: 'folder:bot', kind: 'folder', name: 'CRM bot', path: '/home/bot', branch: null, hostId: null }
+  ]
+  const projects = [
+    { id: 'p-crm', name: 'crm', kind: 'git', path: '/work/crm', hostId: 'local' },
+    { id: 'p-orca', name: 'orca', kind: 'git', path: '/work/orca', hostId: 'local' }
+  ]
+  const host = workspaceHost({
+    'workspace.list': () => ({ truncated: false, workspaces: rows }),
+    'project.list': () => ({ truncated: false, projects })
+  }).host
+  const read = async () => JSON.stringify({ id: 'bot-1', name: 'CRM', skillProjects: ['p-crm'] })
+  const orca = orcaWorkspaces(host, noWait, read)
+  const bot = ref({ id: 'folder:bot' })
+  const worker = { name: 'Contribute', state: 'completed', chat: 'Plugin chat', server: null }
+  const workers = new Map([['orca-w', worker]])
+
+  const { candidates } = await orca.changeCandidates(bot, workers)
+  assert.deepEqual(candidates.map((each) => [each.name, each.project, each.worker?.chat ?? null]).sort(), [
+    ['CRM', 'crm', null],
+    ['Contribute', 'orca', 'Plugin chat']
+  ])
+  assert.equal((await orca.changesDir(bot, '/work/orca/w', workers))?.worker?.state, 'completed')
+  // a worktree of that project no worker of the bot works in stays out
+  await assert.rejects(orca.changesDir(bot, '/work/orca/o', workers), /not one of this project/)
+  // without the work list, the worker's worktree is no candidate
+  await assert.rejects(orca.changesDir(bot, '/work/orca/w'), /not one of this project/)
+
+  assert.deepEqual(await orca.botHome(bot), {
+    id: 'bot-1',
+    name: 'CRM',
+    projects: ['p-crm'],
+    workspaceId: 'folder:bot'
+  })
+  assert.deepEqual(
+    (await orca.botHomes()).map((home) => home.id),
+    ['bot-1']
+  )
+  assert.equal(await orca.botHome(ref({ id: 'orca-w', branch: 'feat/x', terminalIds: ['t'] })), null)
+})

@@ -16,7 +16,10 @@ let answer: (name: string) => Promise<unknown> = offline
 const {
   actOnChanges,
   askedKeys,
+  botRepos,
   changeCount,
+  focusedChatOf,
+  mergeRecipients,
   check,
   getState,
   isRemoving,
@@ -209,4 +212,75 @@ test('a refused Git write shows why and leaves the commit message', async () => 
   assert.equal(getState().notice?.text, 'Push rejected: [rejected] main -> main (fetch first)')
   assert.deepEqual([getState().commitMessage, getState().busy], ['keep me', null])
   answer = offline
+})
+
+test("a bot's chat is a place of its own only when Orca names it; an older Orca adds nothing", () => {
+  const context = { workspaceId: 'folder:bot', branch: '', displayName: 'CRM', terminals: [] }
+  assert.deepEqual(focusedChatOf(context), {})
+  assert.deepEqual(focusedChatOf({ ...context, activeAgent: undefined }), {})
+  assert.deepEqual(focusedChatOf({ ...context, activeAgent: null }), { chat: null })
+  const chat = { surface: 'chat', orcaSessionId: 'chat-1', providerSessionId: null, terminalId: null, agent: null }
+  assert.deepEqual(focusedChatOf({ ...context, activeAgent: chat }), { chat: 'chat-1' })
+  assert.deepEqual(focusedChatOf({ ...context, activeAgent: { ...chat, surface: 'terminal' } }), { chat: null })
+
+  const home: WorkspaceRef = { id: 'folder:bot', branch: '', displayName: 'CRM', terminalIds: [] }
+  assert.equal(sameWorkspace(home, { ...home }), true)
+  assert.equal(sameWorkspace({ ...home, chat: 'chat-1' }, { ...home, chat: 'chat-2' }), false)
+  assert.equal(sameWorkspace({ ...home, chat: null }, home), true)
+})
+
+test("Fix with agent lists the PR worktree's agents, then the focused workspace's, then the bot", () => {
+  const term = (id: string) => ({ kind: 'terminal' as const, key: `terminal:${id}`, terminalId: id, label: id })
+  const bot = { kind: 'bot' as const, key: 'bot:b1:home', botId: 'b1', chatId: null, label: 'CRM' }
+  assert.deepEqual(
+    mergeRecipients([bot, term('w1')], [term('f1'), term('w1')]).map((each) => each.key),
+    ['terminal:w1', 'terminal:f1', 'bot:b1:home']
+  )
+})
+
+test("a bot's list can show its projects' repositories and those its pull requests are on, once each", () => {
+  const pull = (repo: string) => ({
+    kind: 'pr' as const,
+    repo,
+    number: 1,
+    title: '',
+    state: 'OPEN' as const,
+    isDraft: false,
+    stateReason: null,
+    url: '',
+    via: '',
+    chat: null,
+    thisChat: false,
+    server: null
+  })
+  const context = {
+    bot: { id: 'b1', name: 'CRM' },
+    role: 'home' as const,
+    chatFocus: false,
+    chat: null,
+    repos: ['acme/crm'],
+    pulls: [pull('stablyai/orca'), pull('ACME/crm'), pull('stablyai/orca')],
+    worker: null
+  }
+  assert.deepEqual(botRepos(context), ['acme/crm', 'stablyai/orca'])
+  assert.deepEqual(botRepos(null), [])
+})
+
+test('another chat of the same bot keeps the bot drawn; another workspace clears it', () => {
+  const home: WorkspaceRef = { id: 'folder:bot', branch: '', displayName: 'CRM', terminalIds: [], chat: 'chat-1' }
+  const bot = {
+    bot: { id: 'b1', name: 'CRM' },
+    role: 'home' as const,
+    chatFocus: true,
+    chat: null,
+    repos: [],
+    pulls: [],
+    worker: null
+  }
+  setWorkspace(home)
+  setState({ bot })
+  setWorkspace({ ...home, chat: 'chat-2' })
+  assert.equal(getState().bot, bot)
+  setWorkspace(main('term_z'))
+  assert.equal(getState().bot, null)
 })

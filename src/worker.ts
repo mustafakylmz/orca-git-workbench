@@ -2,7 +2,10 @@
 // focused workspace's folder. Orca transpiles this file when it loads: no build step.
 import type { OrcaWorkerApi } from 'orca/worker'
 import type {
+  BotContext,
+  BotWorker,
   ChangesScope,
+  FixRecipient,
   CommitDraft,
   Probe,
   SavedView,
@@ -16,6 +19,15 @@ import { diffOf, listBranches, readStatus, runChangeAction, workingTree } from '
 import { generateCommitMessage } from './server/commit-message.ts'
 import { branchCommits, commitFileDiff, commitFiles } from './server/history.ts'
 import { targetDescriber } from './server/targets.ts'
+import {
+  type BotPlace,
+  botContext,
+  botDirectory,
+  chatWorkspace,
+  focusedChat,
+  handoffChat,
+  workerWorkspaces
+} from './server/bots.ts'
 import { fixPrompt } from './server/fix.ts'
 import { fetchImage } from './server/images.ts'
 import { inbox, slugOf } from './server/inbox.ts'
@@ -72,6 +84,43 @@ export default function activate(orca: OrcaWorkerApi): void {
   const pullRequest = pullRequestCache(probe.fingerprintOf)
   const book = referenceBook()
   const mentions = mentionStore(book, workspaces)
+  const bots = botDirectory()
+
+  /**
+   * The bot the focused workspace belongs to: its home, where every chat of it runs, else a
+   * worktree one of its workers works in. Any other workspace belongs to no bot.
+   */
+  async function placeOf(workspace: WorkspaceRef): Promise<BotPlace | null> {
+    const home = await workspaces.botHome(workspace)
+    if (home) return home.id ? { bot: { id: home.id, name: home.name }, role: 'home', workspaceId: null } : null
+    if (workspace.terminalIds.length === 0 && !workspace.branch) return null
+    const id = await workspaces.workspaceIdOf(workspace)
+    if (!id) return null
+    const homes = await workspaces.botHomes()
+    const works = await Promise.all(homes.map((bot) => bots.work(bot.id).catch(() => [])))
+    const owner = homes.find((_, i) => works[i]!.some((row) => row.workspaceId === id))
+    return owner ? { bot: { id: owner.id, name: owner.name }, role: 'worker', workspaceId: id } : null
+  }
+
+  /** In a bot's home, the worktrees its workers work in, and the one the focused chat's worker works in. */
+  async function botWorktrees(
+    workspace: WorkspaceRef
+  ): Promise<{ workers: Map<string, BotWorker>; preferred: string | null }> {
+    const home = await workspaces.botHome(workspace)
+    if (!home?.id) return { workers: new Map(), preferred: null }
+    const [work, chats] = await Promise.all([
+      bots.work(home.id).catch(() => []),
+      workspace.chat ? bots.chats(home.id).catch(() => []) : []
+    ])
+    return { workers: workerWorkspaces(work), preferred: chatWorkspace(work, focusedChat(workspace, chats)) }
+  }
+
+  async function contextOf(workspace: WorkspaceRef): Promise<BotContext | null> {
+    const place = await placeOf(workspace)
+    if (!place) return null
+    const repos = place.role === 'home' ? await botRepos(workspace) : []
+    return botContext(place, workspace, bots, book, repos)
+  }
 
   /** The workspace probe, keeping the full page a branch lookup brings so `pr.get` reuses it. */
   async function probeWorkspace(dir: string, force: boolean, maxAgeMs?: number) {
@@ -151,13 +200,36 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (target.kind === 'pr') return probe.pullRequest(target.repo, target.number, force, maxAgeMs ?? undefined)
     const dir = await resolveWorkspaceDir(target.workspace)
     if (!dir) {
+      const home = await workspaces.botHome(target.workspace)
       const bot = await botRepos(target.workspace)
+      // a chat Orca names lists the repository of what it works on, when it links a pull request
+      const chatPull = home?.id && target.workspace.chat ? (await contextOf(target.workspace))?.pulls[0] : undefined
+      if (chatPull?.thisChat) {
+        return {
+          status: 'none' as const,
+          reason: t('worker.botChatRepo'),
+          branch: null,
+          repo: chatPull.repo,
+          nextCheckMs: 60_000,
+          checkedAt: Date.now()
+        }
+      }
       if (bot.length > 0) {
         return {
           status: 'none' as const,
           reason: bot.length === 1 ? t('worker.botProject') : t('worker.botFirstProject', bot.length),
           branch: null,
           repo: bot[0]!,
+          nextCheckMs: 60_000,
+          checkedAt: Date.now()
+        }
+      }
+      if (home) {
+        return {
+          status: 'none' as const,
+          reason: t('worker.botNoProject', home.name),
+          branch: null,
+          repo: null,
           nextCheckMs: 60_000,
           checkedAt: Date.now()
         }
@@ -213,9 +285,13 @@ export default function activate(orca: OrcaWorkerApi): void {
   })
   orca.panels.handle('mentions.scan', async ({ workspace }) => {
     const dir = await resolveWorkspaceDir(workspace)
-    const chats = chatSessions(await agents().catch(() => []), workspace)
+    const all = chatSessions(await agents().catch(() => []), workspace)
+    // a bot's chats share its home: with the focused chat named, only that one's conversation counts
+    const focused = workspace.chat && all.includes(workspace.chat) ? workspace.chat : null
+    const chats = focused ? [focused] : all
     if (!dir && chats.length === 0) return { mentions: [] }
-    return { mentions: await mentions.scan({ key: dir ?? workspace.id ?? workspace.displayName, dir, chats }) }
+    const key = `${dir ?? workspace.id ?? workspace.displayName}${focused ? `|${focused}` : ''}`
+    return { mentions: await mentions.scan({ key, dir, chats }) }
   })
   orca.panels.handle('questions.get', async ({ workspace }) => {
     const dir = await resolveWorkspaceDir(workspace)
@@ -233,6 +309,70 @@ export default function activate(orca: OrcaWorkerApi): void {
     )
   })
   orca.panels.handle('agent.open', ({ terminalId }) => workspaces.showTerminal(terminalId))
+  orca.panels.handle('bot.context', ({ workspace }) => contextOf(workspace))
+
+  /**
+   * Who can take a pull request's fix: the agents in the worktree on its branch (in a bot's context,
+   * the worktree of the bot's worker that opened it, on any project), then the bot itself, in the
+   * chat owning the item that links the pull request, else the focused chat, else its Home chat.
+   */
+  async function fixRecipients(
+    workspace: WorkspaceRef,
+    repo: string,
+    number: number,
+    headRefName: string
+  ): Promise<{ recipients: FixRecipient[]; botName: string | null }> {
+    const place = await placeOf(workspace)
+    const ref = { repo, number }
+    const same = (pr: { repo: string; number: number } | null) =>
+      pr !== null && pr.number === number && pr.repo.toLowerCase() === repo.toLowerCase()
+    const work = place ? await bots.work(place.bot.id).catch(() => []) : []
+    const workerRow = work.filter((row) => same(row.pr) && row.workspaceId).sort((a, b) => b.startedAt - a.startedAt)[0]
+    const trees = await workspaces.worktrees()
+    const workerTree = workerRow ? trees.find((tree) => tree.id === workerRow.workspaceId) : undefined
+    const dir = workerTree?.path ?? (await dashboard.worktreeOf(repo, headRefName))
+    const name = workerTree?.displayName ?? trees.find((tree) => tree.path === dir)?.displayName ?? ''
+    const recipients: FixRecipient[] = []
+    if (dir) {
+      for (const row of await workspaces.terminalsIn(dir, true)) {
+        if (!row.agentIdentity) continue
+        recipients.push({
+          kind: 'terminal',
+          key: `terminal:${row.handle}`,
+          terminalId: row.handle,
+          label: workerRow ? t('fix.toWorker', place!.bot.name, name) : `${name}: ${row.agentIdentity}`
+        })
+      }
+    }
+    if (place) {
+      const [chats, items] = await Promise.all([
+        bots.chats(place.bot.id).catch(() => []),
+        bots.items(place.bot.id).catch(() => [])
+      ])
+      const focused = place.role === 'home' ? focusedChat(workspace, chats) : null
+      const chatId = handoffChat(items, ref, focused)
+      const chat = chats.find((each) => each.id === chatId)
+      recipients.push({
+        kind: 'bot',
+        key: `bot:${place.bot.id}:${chatId ?? 'home'}`,
+        botId: place.bot.id,
+        chatId,
+        label: chat && !chat.home ? t('fix.toBotChat', place.bot.name, chat.title) : t('fix.toBotHome', place.bot.name)
+      })
+    }
+    return { recipients, botName: place?.bot.name ?? null }
+  }
+  orca.panels.handle('fix.recipients', async ({ workspace, repo, number, headRefName }) => ({
+    recipients: (await fixRecipients(workspace, repo, number, headRefName)).recipients
+  }))
+  orca.panels.handle('bot.handoff', async ({ workspace, repo, number, headRefName, key, text }) => {
+    // the bot and chat are found again here: the panel's word names one, it does not choose it
+    const { recipients, botName } = await fixRecipients(workspace, repo, number, headRefName)
+    const to = recipients.find((each) => each.kind === 'bot' && each.key === key)
+    if (!to || to.kind !== 'bot') throw new Error(t('fix.botGone'))
+    await bots.handoff(to.botId, to.chatId, `Fix ${repo}#${number}`, text.slice(0, 60_000))
+    return { message: t('fix.handedOff', botName ?? '') }
+  })
   orca.panels.handle('workspace.remove', async ({ workspace }) => {
     const dir = await resolveWorkspaceDir(workspace)
     if (!dir) throw new Error(t('worker.noFolder'))
@@ -255,19 +395,23 @@ export default function activate(orca: OrcaWorkerApi): void {
    * home, its first project's checkout. Nothing else is ever acted on.
    */
   async function inChangesDir({ workspace, dir }: ChangesScope): Promise<Candidate> {
-    const found = await workspaces.changesDir(workspace, dir)
+    const found = await workspaces.changesDir(workspace, dir, (await botWorktrees(workspace)).workers)
     if (!found) throw new Error(t('worker.noFolder'))
     return found
   }
   const describeTargets = targetDescriber()
   orca.panels.handle('changes.targets', async ({ workspace }) => {
-    const { candidates, fallback } = await workspaces.changeCandidates(workspace)
-    return describeTargets(candidates, fallback)
+    const { workers, preferred } = await botWorktrees(workspace)
+    const { candidates, fallback } = await workspaces.changeCandidates(workspace, workers)
+    const preferredDir = preferred
+      ? ((await workspaces.worktrees()).find((tree) => tree.id === preferred)?.path ?? null)
+      : null
+    return describeTargets(candidates, fallback, preferredDir)
   })
   orca.panels.handle('changes.get', async (scope): Promise<WorkingTreeAnswer> => {
     let found: Candidate | null
     try {
-      found = await workspaces.changesDir(scope.workspace, scope.dir)
+      found = await workspaces.changesDir(scope.workspace, scope.dir, (await botWorktrees(scope.workspace)).workers)
     } catch (error) {
       return { status: 'none', reason: error instanceof Error ? error.message : String(error) }
     }

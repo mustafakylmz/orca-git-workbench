@@ -3,7 +3,9 @@ import { html, useEffect } from '../vendor/preact.mjs'
 import {
   check,
   currentRepo,
+  focusedChatOf,
   getState,
+  loadBot,
   loadChanges,
   loadList,
   loadQuestions,
@@ -22,6 +24,7 @@ import { IssueView } from './views/issue'
 import { Lightbox } from './views/lightbox'
 import { ListView } from './views/list'
 import { PullRequestView } from './views/pull-request'
+import { BotLine } from './views/bot'
 
 /** How often a hidden panel looks again whether it is shown; it asks the worker nothing meanwhile. */
 const HIDDEN_RECHECK_MS = 2_000
@@ -65,6 +68,8 @@ function usePolling(): void {
         listedRepo = repo
         // a chat ends its turns unheard, a bot's above all: what it names is read again with the list
         if (getState().workspace?.terminalIds.length === 0) void scanMentions()
+        // what a bot's work links changes as its workers open pull requests
+        if (getState().bot) void loadBot()
         await loadList()
       }
       // a workspace switch started a newer tick meanwhile: let that one schedule
@@ -77,7 +82,8 @@ function usePolling(): void {
             id: context.workspaceId ?? null,
             branch: context.branch,
             displayName: context.displayName,
-            terminalIds: context.terminals.map((t) => t.id)
+            terminalIds: context.terminals.map((t) => t.id),
+            ...focusedChatOf(context)
           }
         : null
       // a switch reuses what the worker read moments ago: only Refresh and writes force GitHub
@@ -86,6 +92,7 @@ function usePolling(): void {
         void tick(false, RETURN_MAX_AGE_MS)
         void scanMentions()
         void loadQuestions()
+        void loadBot()
       }
     })
     // the worker hears a question being asked and answered, in any worktree: read this one's again
@@ -185,6 +192,7 @@ export function App() {
   useChangesPolling()
   useSavedView()
   return html`<main>
+    <${BotLine} />
     <${Body} />
     <${Lightbox} />
   </main>`

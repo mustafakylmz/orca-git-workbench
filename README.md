@@ -6,6 +6,8 @@ Your workspace's Git in one [Orca](https://orca.dev) panel: the files you change
 
 It reads GitHub through the GitHub CLI you already signed in to, and your checkout through `git`: there is no token to create.
 
+Version 1.3.0, for Orca 1.4.260 or newer, in English and Turkish.
+
 | Changes                                           | Pull request                                          | List                                    |
 | ------------------------------------------------- | ----------------------------------------------------- | --------------------------------------- |
 | ![The Changes tab](assets/screenshot-changes.png) | ![A pull request](assets/screenshot-pull-request.png) | ![The list](assets/screenshot-list.png) |
@@ -29,7 +31,7 @@ It reads GitHub through the GitHub CLI you already signed in to, and your checko
 - **Checks.** Failing checks first, each opening its log.
 - **Conversation.** The pull request's images as thumbnails that open full size, then the description, reviews with their threads (Reply, Resolve, Open file), pushes and events, and a form to comment, approve or request changes.
 - **Files and commits.** Changed files with their diffs, each opening in Orca's editor, and the commits.
-- **Fix with agent.** For a failing check, a merge conflict or the unresolved review threads, the panel drafts one message with the failing log lines or every unresolved thread, without resolving any of them, lets you edit it and pick an agent of the workspace, then pastes it into that agent's terminal.
+- **Fix with agent.** For a failing check, a merge conflict or the unresolved review threads, the panel drafts one message with the failing log lines or every unresolved thread, without resolving any of them, lets you edit it and pick who gets it: an agent in the worktree on the pull request's branch (a fork's worktree included) or in the focused workspace, whose terminal it is pasted into, or, in a bot's context, the bot itself (see Orca bots).
 - **What your agents talk about.** A pull request or an issue an agent named, in its terminal or in a bot's chat, carries a **Mentioned** tag in the list. One it asks you about (Claude Code's `AskUserQuestion`) carries a **Question** tag that quotes it until you answer.
 - **Anywhere in Orca.** Any pull request in the list opens in the panel, with **Check out in Orca** to start a worktree on its branch, or **Open agent** when an agent already works on it. With no repository focused, the panel lists your review requests, your pull requests and your issues.
 
@@ -37,9 +39,18 @@ It reads GitHub through the GitHub CLI you already signed in to, and your checko
 
 An issue opens in the same panel with its labels, assignees, linked pull requests, images and conversation, and a form to comment, close or reopen it.
 
-### Bots
+### Orca bots
 
-A bot's chat has no worktree of its own, so the panel shows the bot's projects instead: the Changes tab lists their worktrees, the most recently changed first, so the work of every agent on them is one click away, and the list shows the repository's pull requests and issues.
+A bot's chats all run in its home folder, which has no branch, so the panel shows the bot's work instead. A line on top names the bot.
+
+- **The bot's pull requests.** Every pull request the bot's workers opened (`orca bot work list`) and its items link (`orca bot item list`), on any repository, sits above the list, each with the worker or item that links it and its chat. A row of a repository's list that the bot links carries the bot's tag.
+- **Its repositories.** The list shows the first linked project's repository; with more than one (projects, or repositories its pull requests are on), chips switch between them. A bot that links no project says so and keeps your GitHub dashboard.
+- **Its workers' worktrees.** The Changes picker lists the worktrees of the bot's projects and every worktree its workers work in, on any project, marked with the worker's state and chat.
+- **A worker's worktree.** When you focus one, the panel shows its branch, changes and pull request as usual, and names the bot's worker, its chat and its state.
+- **Fix with agent.** On the bot's pull requests too. It offers the worker's agent in that pull request's worktree, and **Hand to the bot**, which sends the message as a handoff (`orca orchestration send --to bot:<id> --chat <chat> --type handoff`) to the chat that owns the item linking the pull request, else the Home chat; the bot picks the worker.
+- **One chat or all of them.** Orca 1.4.285 does not tell plugins which chat is focused, so every chat of a bot shows the bot's whole work, and mentions come from all of its chats. On an Orca that names the focused chat (`activeAgent`, [stablyai/orca#56974](https://github.com/stablyai/orca/pull/56974)), the panel follows the chat on its own: that chat's pull requests first, its repository, its worker's worktree and its mentions.
+
+[docs/bots.md](docs/bots.md) has the full audit, situation by situation.
 
 ### English and Turkish
 
@@ -47,7 +58,9 @@ The panel speaks Orca's language: when Orca runs in Turkish, every button, tab, 
 
 ## Türkçe
 
-Değişiklikler sekmesinin başlığı gösterilen proje ve branch'i yazar (`crm · main`) ve projenin tüm worktree'lerini açar: commit edilmemiş değişikliği olanlar sayısıyla işaretlenir, en son değişen en üsttedir. Bir botun sohbetinde liste kendiliğinden açılır. Altta **Giden** (henüz push edilmemiş), **Gelen** (henüz pull edilmemiş) ve **Son commit'ler** listelenir; her commit dosyalarına, her dosya diff'ine açılır. Commit kutusundaki ışıltı butonu stage'deki değişikliklerden Claude Code ya da Codex ile commit mesajı yazar; Commit & Push, amend, Sync, stash ve branch değiştirme de buradadır.
+Değişiklikler sekmesinin başlığı gösterilen proje ve branch'i yazar (`crm · main`) ve projenin tüm worktree'lerini açar: commit edilmemiş değişikliği olanlar sayısıyla işaretlenir, en son değişen en üsttedir. Bir botun sohbetinde liste kendiliğinden açılır.
+
+Orca botlarında panel üstte botu adlandırır ve botun işlerinin ve item'larının bağladığı tüm pull request'leri (başka repolardakiler dahil) **CRM botunun pull request'leri** gibi bir bölümde listeler. Değişiklikler seçicisi botun worker'larının çalıştığı worktree'leri de (her projeden) worker'ın durumu ve sohbetiyle gösterir; birden çok reposu olan botta repolar arasında geçiş çipleri çıkar. **Ajanla düzelt** botun pull request'lerinde de çalışır: o pull request'in worktree'sindeki worker'a yapıştırır ya da **Bota devret** ile mesajı, pull request'i bağlayan item'ın sohbetine (yoksa Home sohbetine) devir olarak gönderir. Orca 1.4.285 eklentilere hangi sohbetin açık olduğunu söylemediği için botun tüm sohbetleri aynı görünür; Orca bunu söylemeye başladığında (`activeAgent`) panel her sohbeti kendi pull request'leri, reposu ve worker'ıyla gösterir. Altta **Giden** (henüz push edilmemiş), **Gelen** (henüz pull edilmemiş) ve **Son commit'ler** listelenir; her commit dosyalarına, her dosya diff'ine açılır. Commit kutusundaki ışıltı butonu stage'deki değişikliklerden Claude Code ya da Codex ile commit mesajı yazar; Commit & Push, amend, Sync, stash ve branch değiştirme de buradadır.
 
 Git Workbench, Orca Türkçe çalışırken panelin tamamını Türkçe gösterir: sekmeler, butonlar, boş durumlar, bildirimler ve eklentinin kendi yazdığı hata mesajları. Geliştiricilerin Türkçede de kullandığı Git terimleri (commit, push, pull, branch, stage, merge, pull request, issue) olduğu gibi kalır. Orca'nın dili değişince yeniden kurmak gerekmez; panel bir sonraki yenilemede yeni dile geçer. GitHub'dan ve Git'ten gelen içerik (başlıklar, yorumlar, Git'in ret gerekçesi) yazıldığı gibi kalır; **Ajanla düzelt** (Fix with agent) butonunun ajana hazırladığı mesaj da İngilizce kalır.
 
@@ -71,10 +84,11 @@ Or in Orca, open Settings, then Plugins, and search for **Git Workbench**. Orca 
 The plugin runs its own code on your machine, as you, which Orca marks as **Full access**. Here is what that code does with it.
 
 - **GitHub.** Every call goes through `gh` with your account, so the plugin sees what you can see on GitHub and acts with your permissions. It merges, comments, resolves threads or closes only when you press the button, and asks first for a merge.
-- **Your checkout.** The Changes tab runs `git` in the worktree picked in its header, which must be one of the focused project's worktrees (or a bot's projects'), and only on files `git status` lists there and commits its log lists. It writes only when you press a button, never force-pushes, refuses to amend a commit already on a remote, and pulls only by fast-forward.
+- **Your checkout.** The Changes tab runs `git` in the worktree picked in its header, which must be one of the focused project's worktrees (or a bot's projects', or a worktree one of its workers works in), and only on files `git status` lists there and commits its log lists. It writes only when you press a button, never force-pushes, refuses to amend a commit already on a remote, and pulls only by fast-forward.
 - **AI commit messages.** Only when you press the sparkle button, the plugin runs your own Claude Code (`claude -p`, no tools, hooks or MCP servers) or Codex (`codex exec`, read-only, ephemeral) in that worktree and hands it the staged file list and diff, as Orca's own Generate button does. The agent sends them to its provider under your account. Orca offers plugins no text generation of its own, so this is the agent's CLI, not Orca's setting.
 - **Orca** (`workspace:read`, `agent:read`). It reads your workspaces, their terminals and agents to follow the focused one. `workspace:write` lets Open agent and Check out in Orca switch to that tab.
 - **Terminals** (`terminal:read`, `terminal:send`). To find the pull requests your agents name, it reads what the focused workspace's terminals show when an agent ends a turn and what a bot's chat says, and sends GitHub only the `owner/repo#number` references it found. It types into a terminal only when you press Send in Fix with agent, into the agent you picked.
+- **Bots.** In a bot's home or a worker's worktree it reads the bot's `bot.json` and runs `orca bot chats`, `orca bot work list` and `orca bot item list`, which only read. It sends a bot a message (`orca orchestration send --type handoff`) only when you press Hand to the bot.
 - **Tool hooks.** It hears Claude Code's `AskUserQuestion` calls through Orca's tool hooks, and never changes or blocks them.
 - **Storage** (`storage:own`). It keeps the questions agents asked, the commit message you are writing for each worktree and whether the Changes tab was open in its own storage, so they are still there when you come back.
 
@@ -92,6 +106,7 @@ Works on Windows, macOS and Linux. On Windows the plugin runs Orca's command-lin
 - Check out in Orca works for pull requests from branches of the same repository. A fork's pull request is refused, with the `gh pr checkout` command to use instead.
 - The commit lists show the newest 50 outgoing and incoming commits and 10 recent ones. Incoming commits are those the last fetch brought: press Fetch to see newer ones.
 - AI commit messages need Claude Code or Codex installed. Orca's other agents, and the model or prompt chosen in Orca's Source Control AI settings, are not used: plugins cannot read those settings.
+- A bot's chats look alike to the panel until Orca names the focused chat, and a bot or worktree on another host or paired server is not shown, since `git` runs on this machine. Orca's own bot pages are not followed. [docs/bots.md](docs/bots.md) says why.
 - Stashes belong to the repository, so every worktree of it lists the same ones, each marked with the branch it was made on.
 
 ## Develop
@@ -108,7 +123,7 @@ orca plugin dev watch .
 
 ## Credits
 
-Git Workbench started as a fork of [Pull Requests for GitHub](https://github.com/ablause/orca-github-pull-requests) by [ablause](https://github.com/ablause), which built the pull request, review, issue and Fix with agent panel. This plugin adds the Changes tab (stage, commit, push and pull), a bot's project in its chat, and Windows support.
+Git Workbench started as a fork of [Pull Requests for GitHub](https://github.com/ablause/orca-github-pull-requests) by [ablause](https://github.com/ablause), which built the pull request, review, issue and Fix with agent panel. This plugin adds the Changes tab (stage, commit, push and pull), Orca bots, Turkish, and Windows support.
 
 ## License
 

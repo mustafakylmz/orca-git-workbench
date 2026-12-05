@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "git-workbench",
   "name": "Git Workbench",
-  "version": "1.2.0",
-  "description": "Your workspace's Git in one panel: every worktree of the project, live changes with diffs, commit (AI message, amend, Commit & Push), push, pull, sync, stash and branches, outgoing and incoming commits; pull requests with what blocks the merge, checks, review and Fix with agent; issues.",
+  "version": "1.3.0",
+  "description": "Your workspace's Git in one panel: every worktree of the project, live changes with diffs, commit (AI message, amend, Commit & Push), push, pull, sync, stash and branches, outgoing and incoming commits; pull requests with what blocks the merge, checks, review and Fix with agent; issues; and Orca bots: the pull requests their work links, their workers' worktrees, and fixes handed to the bot.",
   "author": {
     "name": "mustafakylmz",
     "url": "https://github.com/mustafakylmz"

@@ -81,8 +81,11 @@ export const slugOf = (remote: string) =>
 
 type Repo = Project
 
-/** Orca repos by the GitHub repository their origin points at; remotes rarely change, so this is cached. */
-function repoIndex(orca: OrcaWorkspaces) {
+/**
+ * Orca repos by the GitHub repository a remote points at (`origin`, or `upstream` for a fork's
+ * parent); remotes rarely change, so this is cached.
+ */
+function repoIndex(orca: OrcaWorkspaces, remoteName = 'origin') {
   let cached: { at: number; byRepo: Map<string, Repo> } | null = null
   return async function byRepo(): Promise<Map<string, Repo>> {
     if (cached && Date.now() - cached.at < 5 * 60_000) return cached.byRepo
@@ -91,7 +94,7 @@ function repoIndex(orca: OrcaWorkspaces) {
       (await orca.projects())
         .filter((repo) => repo.kind === 'git')
         .map(async (repo) => {
-          const remote = await git(repo.path, 'remote', 'get-url', 'origin')
+          const remote = await git(repo.path, 'remote', 'get-url', remoteName)
           const slug = remote ? slugOf(remote) : null
           if (slug && !map.has(slug)) map.set(slug, repo)
         })
@@ -108,6 +111,8 @@ async function orcaCli(args: string[]): Promise<void> {
 
 export function inbox(orca: OrcaWorkspaces) {
   const repos = repoIndex(orca)
+  /** A fork's checkout works on its parent's pull requests: only finding their worktree looks here. */
+  const parents = repoIndex(orca, 'upstream')
 
   /** GitHub search takes seconds: the last answer is served at once and refreshed behind it. */
   const FRESH_MS = 30_000
@@ -182,10 +187,19 @@ export function inbox(orca: OrcaWorkspaces) {
     return null
   }
 
-  /** The folder of the worktree on a PR's branch, when Orca has one. */
+  /**
+   * The folder of the worktree on a PR's branch, when Orca has one: in the project whose origin is
+   * the PR's repository, else in a fork of it, whose `upstream` is (a PR to stablyai/orca from a
+   * worktree of the owner's fork).
+   */
   async function worktreeOf(repoSlug: string, headRefName: string): Promise<string | null> {
-    const repo = (await repos()).get(repoSlug.toLowerCase())
-    return repo ? ((await worktreeOn(repo, headRefName))?.path ?? null) : null
+    const key = repoSlug.toLowerCase()
+    for (const index of [repos, parents]) {
+      const repo = (await index().catch(() => new Map<string, Repo>())).get(key)
+      const tree = repo ? await worktreeOn(repo, headRefName) : null
+      if (tree) return tree.path
+    }
+    return null
   }
 
   /** The branch to check out, as GitHub names it: the panel's word is not enough to run git with. */

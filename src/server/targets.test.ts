@@ -59,3 +59,12 @@ test('each candidate is described once in a few seconds, and ranked', async () =
   await describe(candidates, '/a')
   assert.deepEqual(reads.sort(), ['/a', '/b'])
 })
+
+test("a focused bot chat's worker's worktree is shown first, unless a worktree itself is focused", () => {
+  const rows = [target({ dir: '/changed', changes: 3 }), target({ dir: '/worker', changes: 0 })]
+  assert.equal(defaultTarget(rows, '/main', '/worker'), '/worker')
+  assert.equal(defaultTarget(rows, '/main', null), '/changed')
+  // a preferred folder that is no candidate is ignored
+  assert.equal(defaultTarget(rows, '/main', '/gone'), '/changed')
+  assert.equal(defaultTarget([...rows, target({ dir: '/here', focused: true })], '/main', '/worker'), '/here')
+})

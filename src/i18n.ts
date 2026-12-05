@@ -483,7 +483,42 @@ const en = {
   'event.branchDeleted': 'deleted the branch',
   'event.autoMergeOn': 'enabled auto-merge',
   'event.autoMergeOff': 'disabled auto-merge',
-  'event.mentioned': 'mentioned this in'
+  'event.mentioned': 'mentioned this in',
+
+  // Orca bots
+  'bot.state': (state: string) =>
+    ({
+      working: 'working',
+      completed: 'finished',
+      failed: 'failed',
+      stopped: 'stopped',
+      queued: 'queued',
+      blocked: 'blocked'
+    })[state] ?? state,
+  'bot.home': (bot: string) => `Bot ${bot}`,
+  'bot.homeAllChats': (bot: string) => `Bot ${bot} · all its chats`,
+  'bot.homeChat': (bot: string, chat: string) => `Bot ${bot} · chat: ${chat}`,
+  'bot.homeChatName': 'Home',
+  'bot.worker': (bot: string, state: string) => `${bot}'s worker · ${state}`,
+  'bot.workerFrom': (bot: string, chat: string, state: string) => `${bot}'s worker · from ${chat} · ${state}`,
+  'bot.noChatFocus':
+    "This Orca does not tell plugins which chat is focused, so everything here is the bot's, from all of its chats.",
+  'bot.pulls': (bot: string) => `${bot}'s pull requests`,
+  'bot.thisChat': 'This chat',
+  'bot.tagTitle': (bot: string, via: string) => `Linked by ${bot}: ${via}`,
+  'bot.onServer': (server: string) => `on ${server}`,
+  'bot.repos': "The bot's repositories",
+  'changes.botWorker': (state: string) => `bot worker, ${state}`,
+  'worker.botChatRepo': "The repository of this chat's pull request",
+  'worker.botNoProject': (bot: string) => `${bot} links no project.`,
+  'fix.toWorker': (bot: string, workspace: string) => `${bot}'s worker in ${workspace}`,
+  'fix.toBotChat': (bot: string, chat: string) => `${bot}, in its chat "${chat}"`,
+  'fix.toBotHome': (bot: string) => `${bot}, in its Home chat`,
+  'fix.botGone': 'That bot or chat is no longer there: open Fix with agent again.',
+  'fix.handedOff': (bot: string) => `Handed to ${bot}: it answers in that chat.`,
+  'busy.handingOff': 'Handing over',
+  'pr.handOff': 'Hand to the bot',
+  'pr.handOffNote': 'The bot gets this as a handoff in that chat and decides which worker fixes it.'
 }
 
 /** Every language has every key, with the same arguments: the compiler checks Turkish against English. */
@@ -952,7 +987,42 @@ const tr: Messages = {
   'event.branchDeleted': "branch'i sildi",
   'event.autoMergeOn': "otomatik merge'ü açtı",
   'event.autoMergeOff': "otomatik merge'ü kapattı",
-  'event.mentioned': 'bundan şurada bahsetti:'
+  'event.mentioned': 'bundan şurada bahsetti:',
+
+  // Orca botları
+  'bot.state': (state) =>
+    ({
+      working: 'çalışıyor',
+      completed: 'bitti',
+      failed: 'başarısız',
+      stopped: 'durduruldu',
+      queued: 'sırada',
+      blocked: 'bekliyor'
+    })[state] ?? state,
+  'bot.home': (bot) => `Bot ${bot}`,
+  'bot.homeAllChats': (bot) => `Bot ${bot} · tüm sohbetleri`,
+  'bot.homeChat': (bot, chat) => `Bot ${bot} · sohbet: ${chat}`,
+  'bot.homeChatName': 'Home',
+  'bot.worker': (bot, state) => `${bot} botunun worker'ı · ${state}`,
+  'bot.workerFrom': (bot, chat, state) => `${bot} botunun worker'ı · ${chat} sohbetinden · ${state}`,
+  'bot.noChatFocus':
+    'Bu Orca eklentilere hangi sohbetin açık olduğunu söylemiyor; burada gördüklerin botun tüm sohbetlerinden.',
+  'bot.pulls': (bot) => `${bot} botunun pull request'leri`,
+  'bot.thisChat': 'Bu sohbet',
+  'bot.tagTitle': (bot, via) => `${bot} bağlıyor: ${via}`,
+  'bot.onServer': (server) => `${server} üzerinde`,
+  'bot.repos': 'Botun repoları',
+  'changes.botWorker': (state) => `bot worker'ı, ${state}`,
+  'worker.botChatRepo': "Bu sohbetin pull request'inin reposu",
+  'worker.botNoProject': (bot) => `${bot} hiçbir projeye bağlı değil.`,
+  'fix.toWorker': (bot, workspace) => `${bot} botunun worker'ı (${workspace})`,
+  'fix.toBotChat': (bot, chat) => `${bot}, "${chat}" sohbetinde`,
+  'fix.toBotHome': (bot) => `${bot}, Home sohbetinde`,
+  'fix.botGone': "Bu bot ya da sohbet artık yok: Ajanla düzelt'i yeniden aç.",
+  'fix.handedOff': (bot) => `${bot} botuna devredildi: cevabı o sohbette.`,
+  'busy.handingOff': 'Devrediliyor',
+  'pr.handOff': 'Bota devret',
+  'pr.handOffNote': "Bot bunu o sohbette devir olarak alır ve hangi worker'ın düzelteceğine kendisi karar verir."
 }
 
 export const MESSAGES: Record<Lang, Messages> = { en, tr }

@@ -78,6 +78,8 @@ main { padding: 0 10px 16px; }
 .pill.accent { background: var(--primary); color: var(--primary-fg); margin-left: 4px; }
 .tag { display: inline-flex; align-items: center; gap: 3px; height: 16px; padding: 0 5px; border-radius: 3px; background: var(--muted); color: var(--fg); font-size: 10px; font-weight: 500; white-space: nowrap; }
 .tab .tag { margin-left: 2px; }
+.bot-line { display: flex; align-items: center; gap: 5px; margin: 0; padding: 4px 6px 0; min-width: 0; }
+.repo-chips { flex-wrap: wrap; }
 .tag.asked { background: color-mix(in srgb, var(--warning) 22%, transparent); }
 .tag.asked .icon { color: var(--asked); }
 .pr-id .tag { height: 16px; }

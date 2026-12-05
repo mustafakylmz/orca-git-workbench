@@ -6,6 +6,7 @@ import { describeLinked, describeRow, rowStateOf } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
 import { issueIcon, prIcon, QuestionTag } from './pull-request'
+import { BotPulls, BotTag, RepoChips } from './bot'
 import {
   askedKeys,
   changeCount,
@@ -86,7 +87,7 @@ function Rows({ items, showRepo, current }: { items: InboxItem[]; showRepo: bool
           <span class="secondary">${describeRow(item, showRepo, now)}</span>
         </span>
         <span class="side"
-          >${isCurrent ? html`<span class="tag">${t('common.thisBranch')}</span>` : null}${question ? html`<${QuestionTag} question=${question} />` : mentioned.has(key.toLowerCase()) ? html`<${AgentTag} />` : null}<${ChecksMark}
+          >${isCurrent ? html`<span class="tag">${t('common.thisBranch')}</span>` : null}${question ? html`<${QuestionTag} question=${question} />` : mentioned.has(key.toLowerCase()) ? html`<${AgentTag} />` : html`<${BotTag} item=${item} />`}<${ChecksMark}
             item=${item}
         /></span>
       </button>`
@@ -346,6 +347,8 @@ export function ListView({ reason }: { reason?: string }) {
     ${reason ? html`<p class="xs muted" style="margin:0 0 4px">${reason}</p>` : null}
     <div class="stack" style="padding-top:12px">
       ${listError ? html`<p class="notice danger">${t('common.couldNotReachGitHub', listError)}</p>` : null}
+      <${BotPulls} />
+      <${RepoChips} />
       ${repo ? html`<${Repository} repo=${repo} />` : html`<${Dashboard} />`}
     </div>
   </div>`

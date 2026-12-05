@@ -2,6 +2,8 @@
 // these functions; nothing else writes it.
 import type {
   Action,
+  BotContext,
+  FixRecipient,
   AgentQuestion,
   BranchCommits,
   ChangeAction,
@@ -40,16 +42,16 @@ export type View =
 /** A change's diff as the panel holds it, by `area:path`. */
 export type ChangeDiff = { patch: string | null; truncated: boolean } | { error: string } | 'loading'
 
-export type Agent = { terminalId: string; label: string }
-
 export type FixDraft = {
   /** Which "Fix with agent" button opened it: one drawer at a time. */
   key: string
   target: FixTarget
   text: string
   loading: boolean
-  agents: Agent[] | null
-  terminalId: string | null
+  /** Who can take it: agents in a terminal, and in a bot's context the bot. */
+  recipients: FixRecipient[] | null
+  /** The recipient picked, by its key. */
+  to: string | null
   error: string | null
 }
 
@@ -90,6 +92,10 @@ export type State = {
   questions: AgentQuestion[]
   /** The agent working on a pull request, by `owner/repo#N`: a terminal of the worktree on its branch. */
   agent: { key: string; terminalId: string; asking: boolean } | null
+  /** The bot the focused workspace belongs to, and the pull requests its work and items link. */
+  bot: BotContext | null
+  /** A repository picked among a bot's, in place of the one its first project or chat gives. */
+  repoPick: string | null
   /** The images of the page in reading order, and the one shown full size. */
   lightbox: { urls: string[]; index: number } | null
   /** The focused workspace's working tree, read again while the Changes view is on screen. */
@@ -149,6 +155,8 @@ let state: State = {
   mentionsReadAt: 0,
   questions: [],
   agent: null,
+  bot: null,
+  repoPick: null,
   lightbox: null,
   changes: null,
   changesError: null,
@@ -222,7 +230,8 @@ const keyOf = (p: { repo: string; number: number }) => `${p.repo}#${p.number}`
 /** The repository the list shows: the picked PR's or issue's, else the workspace's. */
 export function currentRepo(): string | null {
   const view = state.view
-  return view.kind === 'pr' || view.kind === 'issue' ? view.repo : (state.probe?.repo ?? null)
+  if (view.kind === 'pr' || view.kind === 'issue') return view.repo
+  return state.repoPick ?? state.probe?.repo ?? null
 }
 
 /** The workspace branch's PR, when it has one, so the list can lead back to it. */
@@ -368,6 +377,18 @@ async function probeShown(force: boolean, maxAgeMs: number | null = null): Promi
 }
 
 /**
+ * The focused chat, on an Orca whose context names it (`activeAgent`, after host API 1.10): a bot's
+ * chats then each pick their own repository, pull requests and mentions. On an older Orca nothing
+ * is added, and a bot's chats read as one, its home: the chat is never guessed.
+ */
+export function focusedChatOf(context: object): { chat?: string | null } {
+  if (!('activeAgent' in context)) return {}
+  const active = (context as { activeAgent?: { surface?: string; orcaSessionId?: string | null } | null }).activeAgent
+  if (active === undefined) return {}
+  return { chat: active?.surface === 'chat' ? (active.orcaSessionId ?? null) : null }
+}
+
+/**
  * Whether two contexts are the same worktree. Every repository's main checkout reads as branch
  * `main` named `main`, so its terminals tell them apart: a terminal opening or closing keeps one in
  * common, a switch to another worktree keeps none.
@@ -375,6 +396,8 @@ async function probeShown(force: boolean, maxAgeMs: number | null = null): Promi
 export function sameWorkspace(a: WorkspaceRef | null, b: WorkspaceRef | null): boolean {
   if (!a || !b) return a === b
   if (a.branch !== b.branch || a.displayName !== b.displayName) return false
+  // a bot's chats share its home: another chat, once Orca names it, is another place to show
+  if ((a.chat ?? null) !== (b.chat ?? null)) return false
   if (a.terminalIds.length === 0 || b.terminalIds.length === 0) return a.terminalIds.length === b.terminalIds.length
   return a.terminalIds.some((id) => b.terminalIds.includes(id))
 }
@@ -398,12 +421,21 @@ function rememberVisit(): void {
 }
 
 export function setWorkspace(next: WorkspaceRef | null): boolean {
-  const moved = !sameWorkspace(state.workspace, next)
+  const previous = state.workspace
+  const moved = !sameWorkspace(previous, next)
   if (moved) rememberVisit()
   setState({ workspace: next })
   if (moved) {
     resetPullRequest()
-    setState({ mentions: [], mentionsReadAt: Date.now(), questions: [] })
+    // another chat of the same bot keeps the bot drawn while it is read again; another workspace does not
+    const sameHome = previous?.id != null && previous.id === next?.id
+    setState({
+      mentions: [],
+      mentionsReadAt: Date.now(),
+      questions: [],
+      repoPick: null,
+      ...(sameHome ? {} : { bot: null })
+    })
     setState({ changeTargets: null, changeDir: null, pickerOpen: false, commitMessage: '', generatedBy: null })
     resetFolder()
     const visit = next ? visits.find((each) => sameWorkspace(each.ref, next)) : undefined
@@ -586,15 +618,29 @@ export async function loadPatch(filename: string): Promise<void> {
   }
 }
 
-async function readAgents(): Promise<Agent[]> {
+/** The focused workspace's agents in a terminal, the most recently active first. */
+async function readAgents(): Promise<FixRecipient[]> {
   const { agents } = await orca.host.call('agents.list')
   return agents
     .filter((agent): agent is typeof agent & { terminalId: string } => agent.terminalId !== null)
     .sort((a, b) => b.stateStartedAt - a.stateStartedAt)
     .map((agent) => ({
+      kind: 'terminal' as const,
+      key: `terminal:${agent.terminalId}`,
       terminalId: agent.terminalId,
       label: `${agent.title ?? agent.agent ?? t('store.agent')} (${t('store.agentState', agent.state)})`
     }))
+}
+
+/**
+ * Who can take a fix: the agents in the worktree on the pull request's branch (a bot's worker's
+ * among them), the focused workspace's own, then the bot whose context this is.
+ */
+export function mergeRecipients(fromWorker: FixRecipient[], focused: FixRecipient[]): FixRecipient[] {
+  const terminals = fromWorker.filter((each) => each.kind === 'terminal')
+  const bots = fromWorker.filter((each) => each.kind === 'bot')
+  const keys = new Set(terminals.map((each) => each.key))
+  return [...terminals, ...focused.filter((each) => !keys.has(each.key)), ...bots]
 }
 
 /** Opens the "Fix with agent" drawer: the drafted message to read and edit, and who receives it. */
@@ -602,22 +648,33 @@ export async function openFix(key: string, target: FixTarget): Promise<void> {
   const pr = state.pr
   if (!pr) return
   if (state.fix?.key === key) return setState({ fix: null })
-  setState({ fix: { key, target, text: '', loading: true, agents: null, terminalId: null, error: null } })
-  const [prompt, agents] = await Promise.allSettled([
+  setState({ fix: { key, target, text: '', loading: true, recipients: null, to: null, error: null } })
+  const workspace = state.workspace
+  const [prompt, fromWorker, focused] = await Promise.allSettled([
     request('pr.fixPrompt', { repo: pr.repo, number: pr.number, target }, { timeoutMs: 90_000 }),
+    workspace
+      ? request(
+          'fix.recipients',
+          { workspace, repo: pr.repo, number: pr.number, headRefName: pr.headRefName },
+          { timeoutMs: 60_000 }
+        ).then((answer) => answer.recipients)
+      : Promise.resolve([]),
     readAgents()
   ])
   setState((s) => {
     if (s.fix?.key !== key) return {}
-    const list = agents.status === 'fulfilled' ? agents.value : []
+    const list = mergeRecipients(
+      fromWorker.status === 'fulfilled' ? fromWorker.value : [],
+      focused.status === 'fulfilled' ? focused.value : []
+    )
     return {
       fix: {
         ...s.fix,
         loading: false,
         text: prompt.status === 'fulfilled' ? prompt.value.text : '',
         error: prompt.status === 'rejected' ? errorText(prompt.reason) : null,
-        agents: list,
-        terminalId: list[0]?.terminalId ?? null
+        recipients: list,
+        to: list[0]?.key ?? null
       }
     }
   })
@@ -627,19 +684,77 @@ export function editFix(patch: Partial<FixDraft>): void {
   setState((s) => (s.fix ? { fix: { ...s.fix, ...patch } } : {}))
 }
 
+/** The recipient the drawer has picked. */
+export function fixRecipient(draft: FixDraft | null = state.fix): FixRecipient | null {
+  return draft?.recipients?.find((each) => each.key === draft.to) ?? null
+}
+
 export async function sendFix(): Promise<void> {
   const draft = state.fix
-  if (!draft?.terminalId || !draft.text.trim()) return
-  setState({ busy: t('busy.sendingToAgent') })
+  const pr = state.pr
+  const to = fixRecipient(draft)
+  if (!draft || !pr || !to || !draft.text.trim()) return
+  setState({ busy: to.kind === 'bot' ? t('busy.handingOff') : t('busy.sendingToAgent') })
   try {
-    const { accepted } = await request('agent.send', { terminalId: draft.terminalId, text: draft.text })
-    if (!accepted) throw new Error(t('store.notAccepted'))
-    setState({ fix: null, notice: { tone: 'success', text: t('store.sent') } })
+    if (to.kind === 'bot') {
+      if (!state.workspace) throw new Error(t('common.noWorkspace'))
+      const { message } = await request(
+        'bot.handoff',
+        {
+          workspace: state.workspace,
+          repo: pr.repo,
+          number: pr.number,
+          headRefName: pr.headRefName,
+          key: to.key,
+          text: draft.text
+        },
+        { timeoutMs: 60_000 }
+      )
+      setState({ fix: null, notice: { tone: 'success', text: message } })
+    } else {
+      const { accepted } = await request('agent.send', { terminalId: to.terminalId, text: draft.text })
+      if (!accepted) throw new Error(t('store.notAccepted'))
+      setState({ fix: null, notice: { tone: 'success', text: t('store.sent') } })
+    }
   } catch (error) {
     editFix({ error: errorText(error) })
   } finally {
     setState({ busy: null })
   }
+}
+
+/** Reads which bot the focused workspace belongs to; a failed read leaves the last answer on screen. */
+export async function loadBot(): Promise<void> {
+  const workspace = state.workspace
+  if (!workspace) return setState({ bot: null })
+  try {
+    const bot = await request('bot.context', { workspace }, { timeoutMs: 60_000 })
+    if (state.workspace === workspace) setState({ bot })
+  } catch {
+    // a hint like mentions: the panel works the same without it
+  }
+}
+
+/** The repositories a bot's list can show: its projects', then those its pull requests are on. */
+export function botRepos(bot: BotContext | null = state.bot): string[] {
+  if (!bot) return []
+  const seen = new Set<string>()
+  return [...bot.repos, ...bot.pulls.map((pull) => pull.repo)].filter((repo) => {
+    const key = repo.toLowerCase()
+    return !seen.has(key) && seen.add(key)
+  })
+}
+
+/** Lists another of the bot's repositories. */
+export function pickRepo(repo: string): void {
+  setState({ repoPick: repo, view: { kind: 'list' } })
+  void loadList()
+}
+
+/** The bot's pull request a row names, when it is one of the bot's. */
+export function botPullOf(item: { repo: string; number: number }): BotContext['pulls'][number] | null {
+  const key = keyOf(item).toLowerCase()
+  return state.bot?.pulls.find((pull) => keyOf(pull).toLowerCase() === key) ?? null
 }
 
 const listKey = (repo: string) => `${repo}|${state.listKind}|${state.listState}`

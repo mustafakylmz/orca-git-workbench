@@ -156,7 +156,60 @@ export type IssueAction =
  * What `workspace.changed` tells the panel about the focused workspace; the worker finds its folder
  * from it. A bot's workspace has an id and a name only: no branch, and a chat instead of terminals.
  */
-export type WorkspaceRef = { id: string | null; branch: string; displayName: string; terminalIds: string[] }
+export type WorkspaceRef = {
+  id: string | null
+  branch: string
+  displayName: string
+  terminalIds: string[]
+  /**
+   * The focused chat's Orca session, when Orca names it (`activeAgent`, newer than host API 1.10).
+   * Absent on an Orca that does not: a bot's chats then all read as its one home workspace.
+   */
+  chat?: string | null
+}
+
+/** One of a bot's chats, as `orca bot chats` names it. */
+export type BotChat = { id: string; title: string; home: boolean }
+
+/** A pull request a bot's work or items link, with where it came from. */
+export type BotPull = LinkedItem & {
+  url: string
+  /** The worker's workspace or the item that links it. */
+  via: string
+  /** The chat that started the worker or owns the item; null when Orca does not say. */
+  chat: string | null
+  /** It came from the chat Orca has focused. */
+  thisChat: boolean
+  /** A worker on a paired server: its worktree is not on this machine. */
+  server: string | null
+}
+
+/** A worker a bot started, as `orca bot work list` shows it. */
+export type BotWorker = { name: string; state: string; chat: string | null; server: string | null }
+
+/**
+ * The bot the focused workspace belongs to: its home (one of its chats is focused), or a worktree
+ * one of its workers works in. Null for any other workspace.
+ */
+export type BotContext = {
+  bot: { id: string; name: string }
+  role: 'home' | 'worker'
+  /** Orca names the focused chat, so repositories, pull requests and mentions follow it. */
+  chatFocus: boolean
+  /** The focused chat, when Orca names it and it is one of the bot's. */
+  chat: BotChat | null
+  /** The GitHub repositories of the projects the bot links, in its order. */
+  repos: string[]
+  /** What the bot's work and items link, the focused chat's first, open before settled. */
+  pulls: BotPull[]
+  /** On a worker's worktree: that worker. */
+  worker: BotWorker | null
+}
+
+/** Who "Fix with agent" can hand the message to. */
+export type FixRecipient =
+  | { kind: 'terminal'; key: string; terminalId: string; label: string }
+  | { kind: 'bot'; key: string; botId: string; chatId: string | null; label: string }
 
 /**
  * The cheap question asked every few seconds: which PR the branch has and a fingerprint of what
@@ -306,6 +359,8 @@ export type ChangeTarget = {
   focused: boolean
   /** The project's own checkout rather than a worktree beside it. */
   main: boolean
+  /** A worktree one of the bot's workers works in. */
+  worker?: BotWorker | null
 }
 
 export type CommitRow = { oid: string; short: string; author: string; date: string; subject: string }
@@ -432,6 +487,18 @@ declare module 'orca' {
     'changes.draft': {
       input: ChangesScope & { set?: CommitDraft }
       output: CommitDraft
+    }
+    /** The bot the focused workspace belongs to, and the pull requests its work and items link. */
+    'bot.context': { input: { workspace: WorkspaceRef }; output: BotContext | null }
+    /** Who can take a pull request's fix: the agents of its worktree, and in a bot's context the bot. */
+    'fix.recipients': {
+      input: PrRef & { workspace: WorkspaceRef; headRefName: string }
+      output: { recipients: FixRecipient[] }
+    }
+    /** Hands a fix to a bot, in the chat that owns the pull request's item or its Home chat. */
+    'bot.handoff': {
+      input: PrRef & { workspace: WorkspaceRef; headRefName: string; key: string; text: string }
+      output: { message: string }
     }
     /** Which view the panel showed last, so it opens there again. */
     'ui.view': { input: { set?: SavedView }; output: { view: SavedView } }

@@ -273,7 +273,9 @@ function TargetRow({ target, current }: { target: ChangeTarget; current: boolean
           target.project,
           target.name !== target.project && target.name !== target.branch ? target.name : null,
           target.focused ? t('changes.focused') : null,
-          target.main ? t('changes.mainCheckout') : null
+          target.main ? t('changes.mainCheckout') : null,
+          target.worker ? t('changes.botWorker', t('bot.state', target.worker.state)) : null,
+          target.worker?.chat ?? null
         ]
           .filter(Boolean)
           .join(' · ')}</span

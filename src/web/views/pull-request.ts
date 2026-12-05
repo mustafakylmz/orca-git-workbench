@@ -25,6 +25,7 @@ import {
   changeCount,
   check,
   editFix,
+  fixRecipient,
   findAgent,
   imageData,
   loadedImage,
@@ -115,8 +116,10 @@ function FixWithAgent({
   target: FixTarget
   label?: string
 }) {
-  const { view, fix, busy } = useAppState()
-  if (view.kind !== 'workspace') return null
+  const { view, fix, busy, bot } = useAppState()
+  // a pull request picked from the list has no agent of its own, except in a bot's context
+  if (view.kind !== 'workspace' && !(view.kind === 'pr' && bot)) return null
+  const to = fixRecipient(fix)
   const open = fix?.key === fixKey
   return html`<div class="fix">
     <button class="btn outline sm" onClick=${() => openFix(fixKey, target)}>
@@ -129,16 +132,17 @@ function FixWithAgent({
           : html`<div class="drawer">
               ${fix.error ? html`<p class="notice danger">${fix.error}</p>` : null}
               ${
-                fix.agents?.length
+                fix.recipients?.length
                   ? html`<select
                       aria-label=${t('pr.sendTo')}
-                      value=${fix.terminalId ?? ''}
-                      onChange=${(e: Event) => editFix({ terminalId: (e.target as HTMLSelectElement).value })}
+                      value=${fix.to ?? ''}
+                      onChange=${(e: Event) => editFix({ to: (e.target as HTMLSelectElement).value })}
                     >
-                      ${fix.agents.map((agent) => html`<option value=${agent.terminalId}>${agent.label}</option>`)}
+                      ${fix.recipients.map((each) => html`<option value=${each.key}>${each.label}</option>`)}
                     </select>`
                   : html`<span class="xs muted">${t('pr.startAgent')}</span>`
               }
+              ${to?.kind === 'bot' ? html`<span class="xs muted">${t('pr.handOffNote')}</span>` : null}
               <textarea
                 rows="8"
                 aria-label=${t('pr.message')}
@@ -146,12 +150,8 @@ function FixWithAgent({
                 onInput=${(e: Event) => editFix({ text: (e.target as HTMLTextAreaElement).value })}
               ></textarea>
               <div class="row">
-                <button
-                  class="btn primary"
-                  disabled=${!fix.terminalId || !fix.text.trim() || busy !== null}
-                  onClick=${sendFix}
-                >
-                  ${t('pr.sendToAgent')}
+                <button class="btn primary" disabled=${!to || !fix.text.trim() || busy !== null} onClick=${sendFix}>
+                  ${to?.kind === 'bot' ? t('pr.handOff') : t('pr.sendToAgent')}
                 </button>
               </div>
             </div>`

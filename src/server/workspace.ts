@@ -3,7 +3,8 @@ import { readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, join, posix, relative, resolve, sep, win32 } from 'node:path'
 import type { HostMethods } from 'orca/host'
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { WorkspaceRef } from '../protocol.ts'
+import type { BotWorker, WorkspaceRef } from '../protocol.ts'
+import { botOfJson } from './bots.ts'
 import { run } from './exec.ts'
 
 /** A terminal of a workspace, and the agent running in it when there is one. */
@@ -14,7 +15,17 @@ type Workspace = HostMethods['workspace.list']['result']['workspaces'][number]
 export type WorktreeRow = { id: string; path: string; branch: string; displayName: string; repoId: string | null }
 export type Project = HostMethods['project.list']['result']['projects'][number]
 /** A folder the Changes tab may show, with one spelling of its path (`key`) to compare by. */
-export type Candidate = { dir: string; key: string; name: string; project: string; focused: boolean; main: boolean }
+export type Candidate = {
+  dir: string
+  key: string
+  name: string
+  project: string
+  focused: boolean
+  main: boolean
+  worker?: BotWorker | null
+}
+/** A bot whose home is a folder workspace on this machine. */
+export type BotHome = { id: string; name: string; projects: string[]; workspaceId: string }
 
 async function orcaJson<T>(args: string[], timeoutMs = 15_000): Promise<T> {
   const out = JSON.parse(await run('orca', [...args, '--json'], { timeoutMs })) as {
@@ -188,14 +199,37 @@ export function orcaWorkspaces(
     return row.path
   }
 
+  /** A bot's home: a folder workspace without a terminal, holding the bot's bot.json. */
+  async function botHomeOf(row: Workspace | undefined, terminalIds: string[]): Promise<BotHome | null> {
+    if (!row || row.kind !== 'folder' || terminalIds.length > 0) return null
+    const bot = botOfJson(await read(join(row.path, 'bot.json')).catch(() => ''))
+    return bot ? { ...bot, workspaceId: row.id } : null
+  }
+
+  /** The bot whose home is the focused workspace, if it is one. */
+  async function botHome(workspace: WorkspaceRef): Promise<BotHome | null> {
+    return botHomeOf(await findWorkspace(workspace), workspace.terminalIds)
+  }
+
+  /** Every bot whose home is on this machine. */
+  async function botHomes(): Promise<BotHome[]> {
+    const rows = (await workspaces()).filter((row) => row.kind === 'folder')
+    const found = await Promise.all(rows.map((row) => botHomeOf(row, [])))
+    const seen = new Set<string>()
+    return found.flatMap((bot) => (bot?.id && !seen.has(bot.id) && seen.add(bot.id) ? [bot] : []))
+  }
+
+  /** The focused workspace's id as `workspace.list` gives it; a worker's worktree is named by it. */
+  async function workspaceIdOf(workspace: WorkspaceRef): Promise<string | null> {
+    return (await findWorkspace(workspace))?.id ?? null
+  }
+
   /**
    * The projects of a bot whose home is focused, in the order it links them: a folder workspace
    * without a terminal and with a bot.json. Any other workspace has none.
    */
   async function botProjects(workspace: WorkspaceRef): Promise<Project[]> {
-    const row = await findWorkspace(workspace)
-    if (!row || row.kind !== 'folder' || workspace.terminalIds.length > 0) return []
-    const ids = linkedProjectIds(await read(join(row.path, 'bot.json')).catch(() => ''))
+    const ids = (await botHome(workspace))?.projects ?? []
     if (ids.length === 0) return []
     const known = await projects()
     return ids.flatMap((id) => known.filter((project) => project.id === id && project.kind === 'git'))
@@ -203,26 +237,33 @@ export function orcaWorkspaces(
 
   /**
    * The folders the Changes tab may show for a workspace: every worktree of its project, the
-   * project's own checkout included, or for a bot's home those of every project it links. The
-   * fallback is what it shows before anything is picked: the workspace's own folder, else the
-   * bot's first project's checkout. No other folder is ever read or written.
+   * project's own checkout included, or for a bot's home those of every project it links and the
+   * worktrees its workers work in (`workers`, by workspace id, from its work list). The fallback is
+   * what it shows before anything is picked: the workspace's own folder, else the bot's first
+   * project's checkout. No other folder is ever read or written.
    */
   async function changeCandidates(
-    workspace: WorkspaceRef
+    workspace: WorkspaceRef,
+    workers: Map<string, BotWorker> = new Map()
   ): Promise<{ candidates: Candidate[]; fallback: string | null }> {
     const row = await findWorkspace(workspace)
     const known = await projects()
     const home = row && !(row.kind === 'folder' && workspace.terminalIds.length === 0) ? row : null
     const linked = home ? [] : await botProjects(workspace)
     const ids = home ? (home.projectId ? [home.projectId] : []) : linked.map((project) => project.id)
-    const rows = (await workspaces()).filter(
-      (each) => each.kind === 'worktree' && each.projectId && ids.includes(each.projectId)
-    )
+    const listed = await workspaces()
+    const rows = listed.filter((each) => each.kind === 'worktree' && each.projectId && ids.includes(each.projectId))
+    // a bot's workers work in worktrees of any project, linked or not
+    const workerRows = home ? [] : listed.filter((each) => each.kind === 'worktree' && workers.has(each.id))
     const focusedPath = home ? await samePath(home.path) : null
     const candidates: Candidate[] = []
-    const add = async (dir: string, name: string, projectId: string | null) => {
+    const add = async (dir: string, name: string, projectId: string | null, worker: BotWorker | null = null) => {
       const key = await samePath(dir)
-      if (candidates.some((each) => each.key === key)) return
+      const already = candidates.find((each) => each.key === key)
+      if (already) {
+        if (worker) already.worker = worker
+        return
+      }
       const project = known.find((each) => each.id === projectId)
       candidates.push({
         dir,
@@ -230,10 +271,12 @@ export function orcaWorkspaces(
         name,
         project: project?.name ?? name,
         focused: key === focusedPath,
-        main: project ? (await samePath(project.path)) === key : false
+        main: project ? (await samePath(project.path)) === key : false,
+        ...(worker ? { worker } : {})
       })
     }
     if (home) await add(home.path, home.name, home.projectId ?? null)
+    for (const each of workerRows) await add(each.path, each.name, each.projectId ?? null, workers.get(each.id))
     for (const each of rows) await add(each.path, each.name, each.projectId ?? null)
     for (const project of known.filter((each) => ids.includes(each.id) && each.kind === 'git')) {
       await add(project.path, project.name, project.id)
@@ -242,8 +285,12 @@ export function orcaWorkspaces(
   }
 
   /** The folder a Changes request names, when it is one of the workspace's candidates; null asks for the fallback. */
-  async function changesDir(workspace: WorkspaceRef, dir: string | null): Promise<Candidate | null> {
-    const { candidates, fallback } = await changeCandidates(workspace)
+  async function changesDir(
+    workspace: WorkspaceRef,
+    dir: string | null,
+    workers: Map<string, BotWorker> = new Map()
+  ): Promise<Candidate | null> {
+    const { candidates, fallback } = await changeCandidates(workspace, workers)
     const wanted = dir ?? fallback
     if (!wanted) return null
     const key = await samePath(wanted)
@@ -321,6 +368,9 @@ export function orcaWorkspaces(
     recentWorktrees,
     projects,
     resolveWorkspaceDir,
+    botHome,
+    botHomes,
+    workspaceIdOf,
     botProjects,
     changeCandidates,
     changesDir,

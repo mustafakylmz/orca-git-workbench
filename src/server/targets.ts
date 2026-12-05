@@ -59,12 +59,18 @@ export function rankTargets(rows: ChangeTarget[]): ChangeTarget[] {
 }
 
 /**
- * What the tab shows before anything is picked: the focused worktree, else the most recently
- * changed folder with uncommitted changes, else the fallback (the project's own checkout).
+ * What the tab shows before anything is picked: the focused worktree, else the preferred one (the
+ * focused bot chat's worker's), else the most recently changed folder with uncommitted changes,
+ * else the fallback (the project's own checkout).
  */
-export function defaultTarget(rows: ChangeTarget[], fallback: string | null): string | null {
+export function defaultTarget(
+  rows: ChangeTarget[],
+  fallback: string | null,
+  preferred: string | null = null
+): string | null {
   const focused = rows.find((row) => row.focused)
   if (focused) return focused.dir
+  if (preferred && rows.some((row) => row.dir === preferred)) return preferred
   const changed = rows.find((row) => (row.changes ?? 0) > 0)
   return changed?.dir ?? fallback ?? rows[0]?.dir ?? null
 }
@@ -79,18 +85,18 @@ export function targetDescriber(read: (dir: string) => Promise<Description> = de
     memory.set(dir, { at: Date.now(), value })
     return value
   }
-  return async (candidates: Candidate[], fallback: string | null) => {
+  return async (candidates: Candidate[], fallback: string | null, preferred: string | null = null) => {
     const rows: ChangeTarget[] = []
     const queue = [...candidates]
     await Promise.all(
       Array.from({ length: Math.min(4, queue.length) }, async () => {
         for (let next = queue.shift(); next; next = queue.shift()) {
-          const { dir, name, project, focused, main } = next
-          rows.push({ dir, name, project, focused, main, ...(await one(dir)) })
+          const { dir, name, project, focused, main, worker } = next
+          rows.push({ dir, name, project, focused, main, ...(worker ? { worker } : {}), ...(await one(dir)) })
         }
       })
     )
     const targets = rankTargets(rows)
-    return { targets, selected: defaultTarget(targets, fallback) }
+    return { targets, selected: defaultTarget(targets, fallback, preferred) }
   }
 }
