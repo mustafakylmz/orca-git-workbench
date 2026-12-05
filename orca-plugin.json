@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "git-workbench",
   "name": "Git Workbench",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Your workspace's Git in one panel, laid out like Orca's Source Control: the repository and branch pickers side by side on top of every tab, every worktree of the project, live changes with file icons and line counts whose diffs open in Orca's editor, commit (AI message, amend, Commit & Push), push, pull, sync, stash and branches, outgoing and incoming commits; every other branch against main and merging them after a conflict-checked preview, undone in one step; pull requests with what blocks the merge, checks, review and Fix with agent; issues; and Orca bots: the pull requests their work links, their workers' worktrees, and fixes handed to the bot.",
   "author": {
     "name": "mustafakylmz",
@@ -13,7 +13,7 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "Git Workbench beside its panel on the Changes tab: the branch, a commit box, then staged, changed and untracked files with their icons and line counts"
+    "alt": "Git Workbench beside its panel on the Changes tab: repository and branch pickers side by side, a commit box, then staged, changed and untracked files"
   },
   "screenshots": [
     {
