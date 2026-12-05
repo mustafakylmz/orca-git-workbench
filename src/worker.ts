@@ -45,7 +45,8 @@ import {
   chatSessions,
   openFile,
   orcaWorkspaces,
-  removeWorktree
+  removeWorktree,
+  samePath
 } from './server/workspace.ts'
 
 /** `terminal.sendText` takes at most this many characters per call. */
@@ -92,14 +93,19 @@ export default function activate(orca: OrcaWorkerApi): void {
    */
   async function placeOf(workspace: WorkspaceRef): Promise<BotPlace | null> {
     const home = await workspaces.botHome(workspace)
-    if (home) return home.id ? { bot: { id: home.id, name: home.name }, role: 'home', workspaceId: null } : null
+    if (home) return home.id ? { bot: { id: home.id, name: home.name }, role: 'home', rows: [] } : null
     if (workspace.terminalIds.length === 0 && !workspace.branch) return null
-    const id = await workspaces.workspaceIdOf(workspace)
-    if (!id) return null
+    const dir = await resolveWorkspaceDir(workspace)
+    if (!dir) return null
+    const here = await samePath(dir)
     const homes = await workspaces.botHomes()
     const works = await Promise.all(homes.map((bot) => bots.work(bot.id).catch(() => [])))
-    const owner = homes.find((_, i) => works[i]!.some((row) => row.workspaceId === id))
-    return owner ? { bot: { id: owner.id, name: owner.name }, role: 'worker', workspaceId: id } : null
+    for (const [i, bot] of homes.entries()) {
+      const rows = []
+      for (const row of works[i]!) if (row.path && (await samePath(row.path)) === here) rows.push(row)
+      if (rows.length > 0) return { bot: { id: bot.id, name: bot.name }, role: 'worker', rows }
+    }
+    return null
   }
 
   /** In a bot's home, the worktrees its workers work in, and the one the focused chat's worker works in. */
@@ -327,9 +333,11 @@ export default function activate(orca: OrcaWorkerApi): void {
     const same = (pr: { repo: string; number: number } | null) =>
       pr !== null && pr.number === number && pr.repo.toLowerCase() === repo.toLowerCase()
     const work = place ? await bots.work(place.bot.id).catch(() => []) : []
-    const workerRow = work.filter((row) => same(row.pr) && row.workspaceId).sort((a, b) => b.startedAt - a.startedAt)[0]
+    const workerRow = work.filter((row) => same(row.pr) && row.path).sort((a, b) => b.startedAt - a.startedAt)[0]
     const trees = await workspaces.worktrees()
-    const workerTree = workerRow ? trees.find((tree) => tree.id === workerRow.workspaceId) : undefined
+    const workerKey = workerRow?.path ? await samePath(workerRow.path) : null
+    let workerTree: (typeof trees)[number] | undefined
+    for (const tree of trees) if (workerKey && (await samePath(tree.path)) === workerKey) workerTree = tree
     const dir = workerTree?.path ?? (await dashboard.worktreeOf(repo, headRefName))
     const name = workerTree?.displayName ?? trees.find((tree) => tree.path === dir)?.displayName ?? ''
     const recipients: FixRecipient[] = []
@@ -403,9 +411,9 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('changes.targets', async ({ workspace }) => {
     const { workers, preferred } = await botWorktrees(workspace)
     const { candidates, fallback } = await workspaces.changeCandidates(workspace, workers)
-    const preferredDir = preferred
-      ? ((await workspaces.worktrees()).find((tree) => tree.id === preferred)?.path ?? null)
-      : null
+    // the picker names each folder as the workspace list spells it
+    const preferredKey = preferred ? await samePath(preferred) : null
+    const preferredDir = candidates.find((each) => each.key === preferredKey)?.dir ?? null
     return describeTargets(candidates, fallback, preferredDir)
   })
   orca.panels.handle('changes.get', async (scope): Promise<WorkingTreeAnswer> => {

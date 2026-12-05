@@ -219,11 +219,6 @@ export function orcaWorkspaces(
     return found.flatMap((bot) => (bot?.id && !seen.has(bot.id) && seen.add(bot.id) ? [bot] : []))
   }
 
-  /** The focused workspace's id as `workspace.list` gives it; a worker's worktree is named by it. */
-  async function workspaceIdOf(workspace: WorkspaceRef): Promise<string | null> {
-    return (await findWorkspace(workspace))?.id ?? null
-  }
-
   /**
    * The projects of a bot whose home is focused, in the order it links them: a folder workspace
    * without a terminal and with a bot.json. Any other workspace has none.
@@ -238,7 +233,7 @@ export function orcaWorkspaces(
   /**
    * The folders the Changes tab may show for a workspace: every worktree of its project, the
    * project's own checkout included, or for a bot's home those of every project it links and the
-   * worktrees its workers work in (`workers`, by workspace id, from its work list). The fallback is
+   * worktrees its workers work in (`workers`, by folder, from its work list). The fallback is
    * what it shows before anything is picked: the workspace's own folder, else the bot's first
    * project's checkout. No other folder is ever read or written.
    */
@@ -254,7 +249,14 @@ export function orcaWorkspaces(
     const listed = await workspaces()
     const rows = listed.filter((each) => each.kind === 'worktree' && each.projectId && ids.includes(each.projectId))
     // a bot's workers work in worktrees of any project, linked or not
-    const workerRows = home ? [] : listed.filter((each) => each.kind === 'worktree' && workers.has(each.id))
+    // the work list names them by folder
+    const byFolder = new Map<string, BotWorker>()
+    if (!home) for (const [path, worker] of workers) byFolder.set(await samePath(path), worker)
+    const workerRows: { row: Workspace; worker: BotWorker }[] = []
+    for (const each of byFolder.size > 0 ? listed : []) {
+      const worker = each.kind === 'worktree' ? byFolder.get(await samePath(each.path)) : undefined
+      if (worker) workerRows.push({ row: each, worker })
+    }
     const focusedPath = home ? await samePath(home.path) : null
     const candidates: Candidate[] = []
     const add = async (dir: string, name: string, projectId: string | null, worker: BotWorker | null = null) => {
@@ -276,7 +278,7 @@ export function orcaWorkspaces(
       })
     }
     if (home) await add(home.path, home.name, home.projectId ?? null)
-    for (const each of workerRows) await add(each.path, each.name, each.projectId ?? null, workers.get(each.id))
+    for (const { row: each, worker } of workerRows) await add(each.path, each.name, each.projectId ?? null, worker)
     for (const each of rows) await add(each.path, each.name, each.projectId ?? null)
     for (const project of known.filter((each) => ids.includes(each.id) && each.kind === 'git')) {
       await add(project.path, project.name, project.id)
@@ -370,7 +372,6 @@ export function orcaWorkspaces(
     resolveWorkspaceDir,
     botHome,
     botHomes,
-    workspaceIdOf,
     botProjects,
     changeCandidates,
     changesDir,

@@ -386,7 +386,7 @@ test("in a bot's home the Changes tab also shows its workers' worktrees, on any 
   const orca = orcaWorkspaces(host, noWait, read)
   const bot = ref({ id: 'folder:bot' })
   const worker = { name: 'Contribute', state: 'completed', chat: 'Plugin chat', server: null }
-  const workers = new Map([['orca-w', worker]])
+  const workers = new Map([['/work/orca/w', worker]])
 
   const { candidates } = await orca.changeCandidates(bot, workers)
   assert.deepEqual(candidates.map((each) => [each.name, each.project, each.worker?.chat ?? null]).sort(), [

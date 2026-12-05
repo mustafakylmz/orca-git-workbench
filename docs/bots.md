@@ -1,6 +1,6 @@
 # Git Workbench and Orca bots
 
-This is what the panel does in each bot situation, what was wrong with it up to 1.2.0, what 1.3.0
+This is what the panel does in each bot situation, what was wrong with it up to 1.2.0, what 1.3
 changes, and what the plugin API cannot do yet. The audit was run on Orca 1.4.285 (plugin host
 API 1.10), against the owner's real bots, without changing any bot's items, chats or workers.
 
@@ -22,13 +22,16 @@ API 1.10), against the owner's real bots, without changing any bot's items, chat
   title only, spelled without the quotes the chat title has
   (`Orca GitHub eklentisi Could not reach GitHub` for `Orca GitHub eklentisi "Could not reach
 GitHub"`), so the plugin compares titles by their letters and digits.
+- The CLI names a workspace `<project id>::<path>`; the plugin host's `workspace.list` names the
+  same one `identity:wt2:local:<instance>`. A worker's worktree is therefore matched by its folder.
+  1.3.0 matched by id and found none; 1.3.1 fixes it.
 - No host method reads any of this. The plugin's worker already runs the `orca` CLI (for
   `agent list`, `agent read`, `worktree rm`), so it reads the three lists the same way, read-only,
   for 30 seconds at a time. No new capability is needed.
 
 ## Audit
 
-| Situation | Before (1.2.0) | After (1.3.0) |
+| Situation | Before (1.2.0) | After (1.3.1) |
 | --- | --- | --- |
 | A bot's Home chat (CRM) | The list of `crm`'s pull requests, the Changes picker with `crm`'s worktrees. Nothing said a bot was focused. | A line names the bot. Above the list, **CRM's pull requests**: every pull request its work and items link, on any repository. The picker adds the worktrees its workers work in, on any project, each named as a bot worker with its state and chat. |
 | A bot's other chats | Exactly the Home chat's view: the panel cannot tell chats apart. | The same per-bot view, and the line says it covers all of its chats. With an Orca that names the focused chat (see below), each chat gets its own. |

@@ -6,7 +6,7 @@ Your workspace's Git in one [Orca](https://orca.dev) panel: the files you change
 
 It reads GitHub through the GitHub CLI you already signed in to, and your checkout through `git`: there is no token to create.
 
-Version 1.3.0, for Orca 1.4.260 or newer, in English and Turkish.
+Version 1.3.1, for Orca 1.4.260 or newer, in English and Turkish.
 
 | Changes                                           | Pull request                                          | List                                    |
 | ------------------------------------------------- | ----------------------------------------------------- | --------------------------------------- |

@@ -1,6 +1,7 @@
 import { assert, test } from 'orca/testing'
 import type { BotChat, LinkedItem } from '../protocol.ts'
 import {
+  pathOfWorkspaceId,
   sameTitle,
   botContext,
   botDirectory,
@@ -105,6 +106,13 @@ const GITHUB: Record<string, LinkedItem> = {
 }
 const resolved = (ref: Ref) => GITHUB[`${ref.repo}#${ref.number}`] ?? null
 
+test('a workspace the CLI names <project>::<path> is matched by its folder', () => {
+  assert.equal(pathOfWorkspaceId('b698::C:/Users/M/Desktop/ORCA/crm/elkhorn'), 'C:/Users/M/Desktop/ORCA/crm/elkhorn')
+  assert.equal(pathOfWorkspaceId('238c::C:\Users\M\Reklam::workspace:37fd'), 'C:\Users\M\Reklam')
+  assert.equal(pathOfWorkspaceId('identity:wt2:local:9663'), null)
+  assert.equal(pathOfWorkspaceId(null), null)
+})
+
 test('a pull request is named by its URL or owner/repo#N, nothing else', () => {
   assert.deepEqual(prRefOf('https://github.com/stablyai/orca/pull/56974'), { repo: 'stablyai/orca', number: 56974 })
   assert.deepEqual(prRefOf('stablyai/orca#56974'), { repo: 'stablyai/orca', number: 56974 })
@@ -128,12 +136,12 @@ test('a bot is read from its bot.json; a missing id or name reads as empty, anyt
 test('each worker is tied to its workspace by name; one on a paired server has none here', () => {
   const work = parseWork(WORK)
   assert.deepEqual(
-    work.map((row) => [row.name, row.workspaceId, row.chat, row.pr?.number ?? null]),
+    work.map((row) => [row.name, row.path, row.chat, row.pr?.number ?? null]),
     [
-      ['Contribute to orca fork', 'p-orca::/orca/houndshark', 'Plugin chat', 56974],
-      ['Inbox enter key send', 'p-crm::/crm/graysby', 'Home', null],
+      ['Contribute to orca fork', '/orca/houndshark', 'Plugin chat', 56974],
+      ['Inbox enter key send', '/crm/graysby', 'Home', null],
       ['On the NAS', null, 'Plugin chat', 9],
-      ['Fix windows', 'p-pr::/pr/cetus', 'Plugin chat', 6]
+      ['Fix windows', '/pr/cetus', 'Plugin chat', 6]
     ]
   )
   assert.equal(work[2]!.server, 'NAS')
@@ -202,10 +210,10 @@ test("with a chat focused, that chat's pull requests lead: by the item's chat id
 test("a bot's worker worktrees on this machine, the latest worker per workspace, and the focused chat's own", () => {
   const work = parseWork(WORK)
   const workers = workerWorkspaces([...work, { ...work[0]!, state: 'working', chat: 'Docs chat', startedAt: 900 }])
-  assert.deepEqual([...workers.keys()], ['p-orca::/orca/houndshark', 'p-crm::/crm/graysby', 'p-pr::/pr/cetus'])
-  assert.equal(workers.get('p-orca::/orca/houndshark')!.state, 'working')
-  assert.equal(chatWorkspace(work, CHATS[0]!), 'p-orca::/orca/houndshark')
-  assert.equal(chatWorkspace(work, CHATS[1]!), 'p-crm::/crm/graysby')
+  assert.deepEqual([...workers.keys()], ['/orca/houndshark', '/crm/graysby', '/pr/cetus'])
+  assert.equal(workers.get('/orca/houndshark')!.state, 'working')
+  assert.equal(chatWorkspace(work, CHATS[0]!), '/orca/houndshark')
+  assert.equal(chatWorkspace(work, CHATS[1]!), '/crm/graysby')
   assert.equal(chatWorkspace(work, CHATS[2]!), null)
   assert.equal(chatWorkspace(work, null), null)
 })
@@ -273,31 +281,19 @@ test("a bot's context: its chat, repositories, pull requests, and on a worker's 
   const home = { id: 'folder:bot', branch: '', displayName: 'CRM', terminalIds: [] }
   const bot = { id: 'bot-1', name: 'CRM' }
 
-  const older = await botContext({ bot, role: 'home', workspaceId: null }, home, bots, book, ['acme/crm'])
+  const older = await botContext({ bot, role: 'home', rows: [] }, home, bots, book, ['acme/crm'])
   assert.equal(older.chatFocus, false)
   assert.equal(older.chat, null)
   assert.deepEqual(older.repos, ['acme/crm'])
   assert.equal(older.pulls.length, 4)
 
-  const newer = await botContext(
-    { bot, role: 'home', workspaceId: null },
-    { ...home, chat: 'chat-docs' },
-    bots,
-    book,
-    []
-  )
+  const newer = await botContext({ bot, role: 'home', rows: [] }, { ...home, chat: 'chat-docs' }, bots, book, [])
   assert.equal(newer.chatFocus, true)
   assert.equal(newer.chat?.title, 'Docs chat')
   assert.equal(newer.pulls[0]!.number, 3)
 
   const tree = { id: 'p-orca::/orca/houndshark', branch: 'feat/x', displayName: 'Contribute', terminalIds: ['t1'] }
-  const worker = await botContext(
-    { bot, role: 'worker', workspaceId: 'p-orca::/orca/houndshark' },
-    tree,
-    bots,
-    book,
-    []
-  )
+  const worker = await botContext({ bot, role: 'worker', rows: parseWork(WORK).slice(0, 1) }, tree, bots, book, [])
   assert.deepEqual(worker.worker, {
     name: 'Contribute to orca fork',
     state: 'completed',

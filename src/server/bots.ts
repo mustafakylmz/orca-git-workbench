@@ -36,8 +36,18 @@ export function botOfJson(text: string): { id: string; name: string; projects: s
   }
 }
 
-/** A worker as the bot's work list gives it, with the workspace it works in. */
-export type WorkRow = BotWorker & { workspaceId: string | null; pr: Ref | null; startedAt: number }
+/**
+ * The folder of a workspace the CLI names `<project>::<path>`. The plugin host names the same
+ * workspace otherwise (`identity:…`), so the two meet by path.
+ */
+export function pathOfWorkspaceId(id: string | null | undefined): string | null {
+  const at = id ? id.indexOf('::') : -1
+  if (!id || at < 0) return null
+  return id.slice(at + 2).split('::')[0] || null
+}
+
+/** A worker as the bot's work list gives it, with the folder of the workspace it works in. */
+export type WorkRow = BotWorker & { path: string | null; pr: Ref | null; startedAt: number }
 /** An item with the chat that owns it and the pull requests it links. */
 export type ItemRow = { number: number; title: string; chatId: string | null; prs: Ref[]; updatedAt: number }
 
@@ -64,7 +74,7 @@ export function parseWork(raw: RawWork): WorkRow[] {
     state: item.state ?? '',
     chat: item.source?.title ?? null,
     server: item.server ?? null,
-    workspaceId: item.server ? null : (ids.get(item.workspace ?? '') ?? null),
+    path: item.server ? null : pathOfWorkspaceId(ids.get(item.workspace ?? '')),
     pr: prRefOf(item.pr?.url),
     startedAt: item.startedAt ?? 0
   }))
@@ -203,24 +213,24 @@ export function focusedChat(workspace: WorkspaceRef, chats: BotChat[]): BotChat 
   return workspace.chat ? (chats.find((chat) => chat.id === workspace.chat) ?? null) : null
 }
 
-/** The bot's workers on this machine, by the workspace they work in; a reused workspace shows its latest. */
+/** The bot's workers on this machine, by the folder they work in; a reused workspace shows its latest. */
 export function workerWorkspaces(work: WorkRow[]): Map<string, BotWorker> {
   const found = new Map<string, WorkRow>()
   for (const row of work) {
-    if (!row.workspaceId || row.server) continue
-    const known = found.get(row.workspaceId)
-    if (!known || row.startedAt > known.startedAt) found.set(row.workspaceId, row)
+    if (!row.path || row.server) continue
+    const known = found.get(row.path)
+    if (!known || row.startedAt > known.startedAt) found.set(row.path, row)
   }
   return new Map(
     [...found].map(([id, row]) => [id, { name: row.name, state: row.state, chat: row.chat, server: null }])
   )
 }
 
-/** The workspace of the focused chat's latest worker on this machine, which the Changes tab then shows first. */
+/** The folder of the focused chat's latest worker on this machine, which the Changes tab then shows first. */
 export function chatWorkspace(work: WorkRow[], chat: BotChat | null): string | null {
   if (!chat) return null
-  const own = work.filter((row) => row.workspaceId && !row.server && sameTitle(row.chat, chat.title))
-  return own.sort((a, b) => b.startedAt - a.startedAt)[0]?.workspaceId ?? null
+  const own = work.filter((row) => row.path && !row.server && sameTitle(row.chat, chat.title))
+  return own.sort((a, b) => b.startedAt - a.startedAt)[0]?.path ?? null
 }
 
 /** The chat a fix of this pull request goes to: the one owning an item that links it, else the focused one, else Home. */
@@ -291,8 +301,8 @@ export type BotDirectory = ReturnType<typeof botDirectory>
 export type BotPlace = {
   bot: { id: string; name: string }
   role: 'home' | 'worker'
-  /** The worktree's workspace id, on a worker's worktree. */
-  workspaceId: string | null
+  /** The worker's rows of the work list, on a worker's worktree. */
+  rows: WorkRow[]
 }
 
 /** Puts together what the panel shows of a bot: its chat, repositories, pull requests and worker. */
@@ -312,12 +322,10 @@ export async function botContext(
   const refs = [...work.flatMap((row) => (row.pr ? [row.pr] : [])), ...items.flatMap((item) => item.prs)]
   await book.learn(refs).catch(() => undefined)
   const resolved = (ref: Ref) => book.itemAt(keyOf(ref))
-  const worker = place.workspaceId
-    ? (work
-        .filter((row) => row.workspaceId === place.workspaceId)
-        .sort((a, b) => b.startedAt - a.startedAt)
-        .map(({ name, state, chat: from, server }) => ({ name, state, chat: from, server }))[0] ?? null)
-    : null
+  const worker =
+    [...place.rows]
+      .sort((a, b) => b.startedAt - a.startedAt)
+      .map(({ name, state, chat: from, server }) => ({ name, state, chat: from, server }))[0] ?? null
   return {
     bot: place.bot,
     role: place.role,
