@@ -5,22 +5,18 @@
 // merging them) sits below in sections folded shut.
 import type { ChangeArea, CommitRow, StashEntry, WorkingChange, WorkingTree } from '../../protocol'
 import { names, t } from '../../i18n'
-import { ago, freshness, totals } from '../../ui/format'
+import { ago, totals } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
 import {
   actOnChanges,
   generateCommitMessage,
-  loadChanges,
   openChange,
-  pickTarget,
   primaryAction,
   type PrimaryAction,
   setAmend,
   setCommitMessage,
-  toggleBranchMenu,
   toggleMenu,
-  togglePicker,
   undoLastMerge,
   useAppState
 } from '../store'
@@ -160,172 +156,6 @@ function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
           </div>`
     }
   </section>`
-}
-
-/** The folder shown: its project and branch, which opens the picker of the project's worktrees. */
-function FolderPicker() {
-  const { changes, changeTargets, changeDir, pickerOpen, workspace } = useAppState()
-  const shown = changeTargets?.targets.find((target) => target.dir === changeDir)
-  const tree = changes?.status === 'ready' ? changes : null
-  const project = tree?.project ?? shown?.project ?? workspace?.displayName ?? t('common.changes')
-  const branch = tree
-    ? (tree.branch ?? (tree.head ? t('changes.detachedAt', tree.head) : null))
-    : (shown?.branch ?? null)
-  const label = branch ? `${project} · ${branch}` : project
-  return html`<button
-    class="picker"
-    aria-expanded=${pickerOpen}
-    aria-haspopup="listbox"
-    title=${tree ? `${label}\n${tree.dir}` : t('changes.pickFolder')}
-    onClick=${togglePicker}
-  >
-    <${Icon} name="gitBranch" size=${14} class="muted" />
-    <span class="truncate">${label}</span>
-    <${Icon} name="chevronDown" size=${14} class="muted" />
-  </button>`
-}
-
-function TargetList() {
-  const { changeTargets, changeDir } = useAppState()
-  if (!changeTargets) return html`<p class="xs muted" style="margin:0;padding:6px">${t('changes.readingFolders')}</p>`
-  return html`<div class="status">
-    <div class="list" role="listbox" aria-label=${t('changes.pickFolder')} style="padding:2px">
-      ${changeTargets.targets.map((target) => {
-        const count = target.changes
-        const current = target.dir === changeDir
-        return html`<button
-          key=${target.dir}
-          class=${`list-row${current ? ' current' : ''}`}
-          role="option"
-          aria-selected=${current}
-          title=${target.dir}
-          onClick=${() => pickTarget(target.dir)}
-        >
-          <${Icon} name="gitBranch" size=${14} class=${count ? 'tone-warning' : 'muted'} />
-          <span class="body">
-            <span class="primary">${target.branch ?? (count === null ? target.name : t('changes.detached'))}</span>
-            <span class="secondary"
-              >${[
-                target.project,
-                target.name !== target.project && target.name !== target.branch ? target.name : null,
-                target.focused ? t('changes.focused') : null,
-                target.main ? t('changes.mainCheckout') : null,
-                target.worker ? t('changes.botWorker', t('bot.state', target.worker.state)) : null,
-                target.worker?.chat ?? null
-              ]
-                .filter(Boolean)
-                .join(' · ')}</span
-            >
-          </span>
-          <span class="side">
-            ${
-              count === null
-                ? html`<span class="xxs">${t('changes.unreadable')}</span>`
-                : count > 0
-                  ? html`<span class="tag tone-warning">${t('changes.changedCount', count)}</span>`
-                  : html`<span class="xxs">${t('changes.clean')}</span>`
-            }
-            ${target.changedAt ? html`<span class="xxs">${freshness(target.changedAt)}</span>` : null}
-          </span>
-        </button>`
-      })}
-    </div>
-  </div>`
-}
-
-/** The local branches to switch to, and a name to create one from HEAD. */
-function BranchMenu() {
-  const { branchMenu, busy } = useAppState()
-  const [name, setName] = useState('')
-  if (!branchMenu) return null
-  const create = () => {
-    if (name.trim()) void actOnChanges(t('busy.creatingBranch'), { kind: 'createBranch', name: name.trim() })
-  }
-  return html`<div class="status stack" style="gap:6px;padding:6px">
-    <div class="row" style="gap:6px">
-      <input
-        class="grow"
-        aria-label=${t('changes.newBranch')}
-        placeholder=${t('changes.newBranch')}
-        value=${name}
-        onInput=${(event: Event) => setName((event.target as HTMLInputElement).value)}
-        onKeyDown=${(event: KeyboardEvent) => {
-          if (event.key === 'Enter') create()
-          if (event.key === 'Escape') void toggleBranchMenu()
-        }}
-      />
-      <button class="btn sm outline" disabled=${busy !== null || !name.trim()} onClick=${create}>
-        <${Icon} name="plus" size=${14} />${t('changes.createBranch')}
-      </button>
-    </div>
-    ${
-      branchMenu === 'loading'
-        ? html`<p class="xs muted" style="margin:0">${t('changes.readingBranches')}</p>`
-        : 'error' in branchMenu
-          ? html`<p class="notice danger">${branchMenu.error}</p>`
-          : html`<div class="list" style="max-height:220px;overflow:auto">
-              ${branchMenu.branches.map(
-                (branch) =>
-                  html`<button
-                    class=${`list-row${branch.current ? ' current' : ''}`}
-                    disabled=${busy !== null || branch.current || branch.checkedOutAt !== null}
-                    onClick=${() => void actOnChanges(t('busy.switching'), { kind: 'switchBranch', name: branch.name })}
-                  >
-                    <${Icon} name=${branch.current ? 'check' : 'gitBranch'} size=${14} class="muted" />
-                    <span class="body">
-                      <span class="primary">${branch.name}</span>
-                      ${
-                        branch.checkedOutAt && !branch.current
-                          ? html`<span class="secondary"
-                              >${t('changes.checkedOutElsewhere', branch.checkedOutAt)}</span
-                            >`
-                          : null
-                      }
-                    </span>
-                  </button>`
-              )}
-            </div>`
-    }
-  </div>`
-}
-
-/** The branch and where it stands against its upstream; the name opens the branch menu. */
-function BranchLine({ tree }: { tree: WorkingTree }) {
-  const { branchMenu, busy } = useAppState()
-  const where = tree.upstream
-    ? tree.ahead || tree.behind
-      ? t('changes.aheadBehind', tree.upstream, tree.ahead, tree.behind)
-      : t('changes.upToDateWith', tree.upstream)
-    : tree.branch
-      ? t('changes.notPublished')
-      : ''
-  return html`<div class="stack" style="gap:6px">
-    <div class="branch-line">
-      <button
-        class="branch-name"
-        aria-expanded=${branchMenu !== null}
-        title=${t('changes.switchBranch')}
-        onClick=${() => void toggleBranchMenu()}
-      >
-        <${Icon} name="gitBranch" size=${14} class="muted" />
-        <span class="truncate"
-          >${tree.branch ?? (tree.head ? t('changes.detachedAt', tree.head) : t('changes.noCommitYet'))}</span
-        >
-        <${Icon} name="chevronDown" size=${12} class="muted" />
-      </button>
-      <span class="xxs muted truncate grow" title=${where}>${where}</span>
-      <button
-        class="icon-btn"
-        title=${t('changes.fetch')}
-        aria-label=${t('changes.fetch')}
-        disabled=${busy !== null}
-        onClick=${() => void actOnChanges(t('busy.fetching'), { kind: 'fetch' })}
-      >
-        <${Icon} name="refreshCw" size=${14} class=${busy === t('busy.fetching') ? 'spin' : ''} />
-      </button>
-    </div>
-    <${BranchMenu} />
-  </div>`
 }
 
 const PRIMARY_ICON: Record<PrimaryAction['kind'], IconName> = {
@@ -672,7 +502,6 @@ function Tree({ tree }: { tree: WorkingTree }) {
     (group) => group.rows.length > 0
   )
   return html`<div class="stack" style="gap:10px">
-    <${BranchLine} tree=${tree} />
     <${CommitBox} tree=${tree} />
     <${UndoMerge} />
     ${tree.truncated ? html`<p class="notice warning">${t('changes.truncated', tree.changes.length)}</p>` : null}
@@ -694,36 +523,21 @@ function Tree({ tree }: { tree: WorkingTree }) {
 
 /** The Changes view: what the picked worktree has not committed, pushed or pulled yet. */
 export function ChangesView() {
-  const { changes, changesError, workspace, notice, busy, pickerOpen } = useAppState()
-  return html`<div>
-    <div class="topbar">
-      <span class="row grow" style="min-width:0">${workspace ? html`<${FolderPicker} />` : null}</span>
-      ${busy ? html`<span class="xxs muted">${busy}...</span>` : changes?.status === 'ready' ? html`<span class="xxs muted">${t('time.updated', freshness(changes.checkedAt))}</span>` : null}
-      <button
-        class="icon-btn"
-        title=${t('common.refresh')}
-        aria-label=${t('common.refresh')}
-        onClick=${() => void loadChanges()}
-      >
-        <${Icon} name="refreshCw" />
-      </button>
-    </div>
-    ${pickerOpen ? html`<${TargetList} />` : null}
-    <div class="stack" style="padding-top:12px">
-      <${KindTabs} active="changes" />
-      ${notice ? html`<p class=${`notice ${notice.tone}`} role="status">${notice.text}</p>` : null}
-      ${changesError ? html`<p class="notice danger">${t('changes.couldNotRead', changesError)}</p>` : null}
-      ${
-        !workspace
-          ? html`<p class="empty">${t('common.noWorkspace')}</p>`
-          : !changes
-            ? changesError
-              ? null
-              : html`<p class="empty">${t('changes.reading')}</p>`
-            : changes.status === 'none'
-              ? html`<p class="empty">${changes.reason}</p>`
-              : html`<${Tree} tree=${changes} />`
-      }
-    </div>
+  const { changes, changesError, workspace, notice } = useAppState()
+  return html`<div class="stack" style="padding-top:8px">
+    <${KindTabs} active="changes" />
+    ${notice ? html`<p class=${`notice ${notice.tone}`} role="status">${notice.text}</p>` : null}
+    ${changesError ? html`<p class="notice danger">${t('changes.couldNotRead', changesError)}</p>` : null}
+    ${
+      !workspace
+        ? html`<p class="empty">${t('common.noWorkspace')}</p>`
+        : !changes
+          ? changesError
+            ? null
+            : html`<p class="empty">${t('changes.reading')}</p>`
+          : changes.status === 'none'
+            ? html`<p class="empty">${changes.reason}</p>`
+            : html`<${Tree} tree=${changes} />`
+    }
   </div>`
 }

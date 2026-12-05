@@ -333,24 +333,29 @@ function Repository({ repo }: { repo: string }) {
 
 /** The list, reached from a PR's back button or shown when the branch has no PR. */
 export function ListView({ reason }: { reason?: string }) {
-  const { listError, listLoading } = useAppState()
+  const { listError, listLoading, workspace } = useAppState()
   const repo = currentRepo()
+  // with a workspace the header's pickers stand above, with the list's refresh
   return html`<div>
-    <div class="topbar">
-      <span class="row grow" style="padding-left:6px">
-        <${Icon} name="gitPullRequest" size=${14} class="muted" />
-        <span class="xs truncate">${repo ?? 'GitHub'}</span>
-      </span>
-      <button
-        class="icon-btn"
-        title=${t('common.refresh')}
-        aria-label=${t('common.refresh')}
-        disabled=${listLoading}
-        onClick=${() => loadList(true)}
-      >
-        <${Icon} name="refreshCw" class=${listLoading ? 'spin' : ''} />
-      </button>
-    </div>
+    ${
+      workspace
+        ? null
+        : html`<div class="topbar">
+            <span class="row grow" style="padding-left:6px">
+              <${Icon} name="gitPullRequest" size=${14} class="muted" />
+              <span class="xs truncate">${repo ?? 'GitHub'}</span>
+            </span>
+            <button
+              class="icon-btn"
+              title=${t('common.refresh')}
+              aria-label=${t('common.refresh')}
+              disabled=${listLoading}
+              onClick=${() => loadList(true)}
+            >
+              <${Icon} name="refreshCw" class=${listLoading ? 'spin' : ''} />
+            </button>
+          </div>`
+    }
     ${reason ? html`<p class="xs muted" style="margin:0 0 4px">${reason}</p>` : null}
     <div class="stack" style="padding-top:12px">
       ${listError ? html`<p class="notice danger">${t('common.couldNotReachGitHub', listError)}</p>` : null}

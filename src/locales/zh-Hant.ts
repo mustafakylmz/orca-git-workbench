@@ -561,5 +561,9 @@ export const zhHant: Messages = {
   'merge.undo': '復原合併',
   'merge.undoMoved': (base) => `${base} 在合併後有了變化：無法再一步復原。`,
   'merge.undoPushed': '合併已推送：復原需要 force push，而此面板從不執行。',
-  'merge.undone': (base) => `已復原合併：${base} 回到了原來的位置。`
+  'merge.undone': (base) => `已復原合併：${base} 回到了原來的位置。`,
+
+  'picker.filter': '篩選...',
+  'picker.noMatch': '沒有相符項目',
+  'picker.createBranch': (name) => `建立分支: ${name}`
 }

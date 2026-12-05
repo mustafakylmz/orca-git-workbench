@@ -582,5 +582,9 @@ export const de: Messages = {
     `${base} hat sich nach dem Merge bewegt: er lässt sich nicht mehr in einem Schritt rückgängig machen.`,
   'merge.undoPushed':
     'Der Merge ist schon gepusht: ihn zurückzunehmen bräuchte einen Force-Push, den dieses Panel nie macht.',
-  'merge.undone': (base) => `Merge rückgängig gemacht: ${base} steht wieder, wo er war.`
+  'merge.undone': (base) => `Merge rückgängig gemacht: ${base} steht wieder, wo er war.`,
+
+  'picker.filter': 'Filtern...',
+  'picker.noMatch': 'Nichts passt',
+  'picker.createBranch': (name) => `Branch erstellen: ${name}`
 }

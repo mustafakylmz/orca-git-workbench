@@ -592,5 +592,9 @@ export const pt: Messages = {
   'merge.undo': 'Desfazer merge',
   'merge.undoMoved': (base) => `${base} mudou depois do merge: não dá mais para desfazê-lo em um passo.`,
   'merge.undoPushed': 'O merge já recebeu push: desfazê-lo exigiria um force push, que este painel nunca faz.',
-  'merge.undone': (base) => `Merge desfeito: ${base} voltou para onde estava.`
+  'merge.undone': (base) => `Merge desfeito: ${base} voltou para onde estava.`,
+
+  'picker.filter': 'Filtrar...',
+  'picker.noMatch': 'Nada corresponde',
+  'picker.createBranch': (name) => `Criar branch: ${name}`
 }

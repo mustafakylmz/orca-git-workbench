@@ -562,5 +562,9 @@ export const zh: Messages = {
   'merge.undo': '撤销合并',
   'merge.undoMoved': (base) => `${base} 在合并后发生了变化：无法再一步撤销。`,
   'merge.undoPushed': '合并已推送：撤销需要 force push，而此面板从不执行。',
-  'merge.undone': (base) => `已撤销合并：${base} 回到了原来的位置。`
+  'merge.undone': (base) => `已撤销合并：${base} 回到了原来的位置。`,
+
+  'picker.filter': '筛选...',
+  'picker.noMatch': '没有匹配项',
+  'picker.createBranch': (name) => `创建分支: ${name}`
 }

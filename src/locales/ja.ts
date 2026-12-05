@@ -572,5 +572,9 @@ export const ja: Messages = {
   'merge.undoMoved': (base) => `マージの後に ${base} が変わったため、一度で取り消すことはできません。`,
   'merge.undoPushed':
     'マージはすでにプッシュされています: 取り消すには force push が必要ですが、このパネルは決して行いません。',
-  'merge.undone': (base) => `マージを取り消しました: ${base} は元の位置に戻りました。`
+  'merge.undone': (base) => `マージを取り消しました: ${base} は元の位置に戻りました。`,
+
+  'picker.filter': '絞り込み...',
+  'picker.noMatch': '一致するものはありません',
+  'picker.createBranch': (name) => `ブランチを作成: ${name}`
 }

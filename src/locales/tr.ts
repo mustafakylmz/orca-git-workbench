@@ -572,5 +572,9 @@ export const tr: Messages = {
   'merge.undo': "Merge'ü geri al",
   'merge.undoMoved': (base) => `${base} merge'den sonra değişti: artık tek adımda geri alınamaz.`,
   'merge.undoPushed': 'Merge zaten push edildi: geri almak force push gerektirir, bu panel bunu asla yapmaz.',
-  'merge.undone': (base) => `Merge geri alındı: ${base} eski yerine döndü.`
+  'merge.undone': (base) => `Merge geri alındı: ${base} eski yerine döndü.`,
+
+  'picker.filter': 'Filtrele...',
+  'picker.noMatch': 'Eşleşen yok',
+  'picker.createBranch': (name) => `Branch oluştur: ${name}`
 }

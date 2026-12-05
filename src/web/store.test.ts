@@ -33,7 +33,14 @@ const {
   showChanges,
   primaryAction,
   joinPages,
-  toggleSection
+  toggleSection,
+  matchesQuery,
+  newBranchName,
+  stepPick,
+  togglePicker,
+  toggleBranchMenu,
+  closePickers,
+  loadTargets
 } = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
@@ -331,4 +338,61 @@ test('another chat of the same bot keeps the bot drawn; another workspace clears
   assert.equal(getState().bot, bot)
   setWorkspace(main('term_z'))
   assert.equal(getState().bot, null)
+})
+
+test("a picker's search matches every word typed, in any of a row's texts, any case", () => {
+  assert.equal(matchesQuery('', 'main'), true)
+  assert.equal(matchesQuery('  ', 'main'), true)
+  assert.equal(matchesQuery('FEAT', 'feat/login'), true)
+  assert.equal(matchesQuery('login crm', 'feat/login', 'crm · focused'), true)
+  assert.equal(matchesQuery('login api', 'feat/login', 'crm · focused'), false)
+  assert.equal(matchesQuery('x', null, undefined), false)
+})
+
+test('the branch picker offers to create only a new name without spaces', () => {
+  const branches = [{ name: 'main' }, { name: 'feat/a' }]
+  assert.equal(newBranchName('', branches), null)
+  assert.equal(newBranchName('main', branches), null)
+  assert.equal(newBranchName(' feat/b ', branches), 'feat/b')
+  assert.equal(newBranchName('two words', branches), null)
+})
+
+test("the arrow keys walk a picker's rows and wrap at both ends", () => {
+  assert.equal(stepPick(-1, 3, 1), 0)
+  assert.equal(stepPick(-1, 3, -1), 2)
+  assert.equal(stepPick(2, 3, 1), 0)
+  assert.equal(stepPick(0, 3, -1), 2)
+  assert.equal(stepPick(1, 0, 1), -1)
+})
+
+test("the header's two pickers start closed, a bot's home included, and opening one closes the other", async () => {
+  const target = (dir: string) => ({
+    dir,
+    project: 'crm',
+    branch: dir,
+    name: dir,
+    changes: 0,
+    changedAt: null,
+    focused: false,
+    main: false
+  })
+  answer = (name) =>
+    name === 'changes.targets'
+      ? Promise.resolve({ targets: [target('a'), target('b')], selected: 'a' })
+      : name === 'changes.branches'
+        ? Promise.resolve({ branches: [{ name: 'a', current: true, checkedOutAt: null }] })
+        : offline()
+  // a bot's home has no terminals: its worktrees used to open the list on their own
+  setWorkspace({ id: 'folder:home', branch: '', displayName: 'CRM', terminalIds: [] })
+  await loadTargets()
+  assert.equal(getState().pickerOpen, false)
+  togglePicker()
+  assert.equal(getState().pickerOpen, true)
+  await toggleBranchMenu()
+  assert.deepEqual([getState().pickerOpen, getState().branchMenu !== null], [false, true])
+  togglePicker()
+  assert.deepEqual([getState().pickerOpen, getState().branchMenu], [true, null])
+  closePickers()
+  assert.deepEqual([getState().pickerOpen, getState().branchMenu], [false, null])
+  answer = offline
 })

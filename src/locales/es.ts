@@ -582,5 +582,9 @@ export const es: Messages = {
   'merge.undo': 'Deshacer merge',
   'merge.undoMoved': (base) => `${base} cambió después del merge: ya no se puede deshacer en un paso.`,
   'merge.undoPushed': 'El merge ya tiene push: deshacerlo requeriría un force push, que este panel nunca hace.',
-  'merge.undone': (base) => `Merge deshecho: ${base} volvió a donde estaba.`
+  'merge.undone': (base) => `Merge deshecho: ${base} volvió a donde estaba.`,
+
+  'picker.filter': 'Filtrar...',
+  'picker.noMatch': 'No hay coincidencias',
+  'picker.createBranch': (name) => `Crear rama: ${name}`
 }

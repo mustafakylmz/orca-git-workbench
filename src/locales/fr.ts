@@ -595,5 +595,9 @@ export const fr: Messages = {
   'merge.undoMoved': (base) => `${base} a bougé après la fusion : elle ne s’annule plus en une étape.`,
   'merge.undoPushed':
     'La fusion est déjà poussée : l’annuler demanderait un force push, que ce panneau ne fait jamais.',
-  'merge.undone': (base) => `Fusion annulée : ${base} est revenue où elle était.`
+  'merge.undone': (base) => `Fusion annulée : ${base} est revenue où elle était.`,
+
+  'picker.filter': 'Filtrer...',
+  'picker.noMatch': 'Aucun résultat',
+  'picker.createBranch': (name) => `Créer la branche: ${name}`
 }

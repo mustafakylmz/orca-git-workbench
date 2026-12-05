@@ -567,5 +567,9 @@ export const ko: Messages = {
   'merge.undo': '병합 취소',
   'merge.undoMoved': (base) => `병합 후 ${base}이(가) 바뀌어 더 이상 한 번에 취소할 수 없습니다.`,
   'merge.undoPushed': '병합이 이미 푸시되었습니다: 취소하려면 force push가 필요하지만 이 패널은 절대 하지 않습니다.',
-  'merge.undone': (base) => `병합을 취소했습니다: ${base}이(가) 원래 위치로 돌아갔습니다.`
+  'merge.undone': (base) => `병합을 취소했습니다: ${base}이(가) 원래 위치로 돌아갔습니다.`,
+
+  'picker.filter': '필터...',
+  'picker.noMatch': '일치하는 항목 없음',
+  'picker.createBranch': (name) => `브랜치 만들기: ${name}`
 }

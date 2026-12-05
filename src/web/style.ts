@@ -124,12 +124,27 @@ textarea { resize: vertical; min-height: 56px; }
 textarea:focus, select:focus, input:not([type]):focus { outline: none; border-color: var(--ring); }
 input:not([type]) { height: 24px; padding: 0 8px; }
 
-/* the Changes header: the folder shown, which opens the project's worktrees */
-.picker {
-  display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 24px; padding: 0 6px;
-  border: 1px solid transparent; border-radius: 4px; background: none; cursor: pointer; font-size: 12px; font-weight: 600;
+/* the header of every tab: the repository and its branch, each opening its list over the page */
+.pickbar {
+  position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 4px; height: 36px; margin: 0 -4px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
 }
-.picker:hover, .picker[aria-expanded="true"] { background: var(--muted); }
+.pick-btn {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 48%; height: 24px; padding: 0 6px;
+  border: 1px solid var(--border); border-radius: 4px; background: none; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--fg);
+}
+.pick-btn:hover, .pick-btn[aria-expanded="true"] { background: var(--muted); }
+.pick-btn:focus-visible { outline: none; border-color: var(--ring); }
+.pick-btn .ahead { font-weight: 400; flex: none; }
+.pick-pop {
+  position: absolute; top: calc(100% + 2px); left: 0; right: 0; z-index: 5; display: flex; flex-direction: column; gap: 4px;
+  max-height: min(60vh, 420px); padding: 4px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / .35);
+}
+.pick-search { flex: none; }
+.pick-list { margin: 0; overflow: auto; }
+.list-row.active { background: var(--muted); outline: 1px solid var(--ring); outline-offset: -1px; }
+main.has-pickbar .topbar { top: 36px; }
 .composer-box { position: relative; }
 .composer-box textarea { padding-right: 30px; }
 .composer-box .ai { position: absolute; top: 4px; right: 4px; }
@@ -319,9 +334,6 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .commit-row:hover { background: var(--muted); }
 .empty-state { padding: 18px 12px; }
 .empty-title { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
-.branch-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.branch-name { display: inline-flex; align-items: center; gap: 4px; max-width: 60%; height: 24px; padding: 0 6px; border: 0; border-radius: 4px; background: none; cursor: pointer; font-weight: 600; font-size: 12px; color: var(--fg); }
-.branch-name:hover, .branch-name[aria-expanded="true"] { background: var(--muted); }
 .split { position: relative; display: flex; gap: 1px; }
 .split > .btn.primary:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; height: 28px; font-size: 12px; }
 .split-menu { width: 28px; height: 28px !important; padding: 0 !important; border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }

@@ -25,6 +25,7 @@ import { Lightbox } from './views/lightbox'
 import { ListView } from './views/list'
 import { PullRequestView } from './views/pull-request'
 import { BotLine } from './views/bot'
+import { PickerBar } from './views/pickers'
 
 /** How often a hidden panel looks again whether it is shown; it asks the worker nothing meanwhile. */
 const HIDDEN_RECHECK_MS = 2_000
@@ -192,7 +193,9 @@ export function App() {
   usePolling()
   useChangesPolling()
   useSavedView()
-  return html`<main>
+  const { workspace } = useAppState()
+  return html`<main class=${workspace ? 'has-pickbar' : ''}>
+    <${PickerBar} />
     <${BotLine} />
     <${Body} />
     <${Lightbox} />

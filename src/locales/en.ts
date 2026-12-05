@@ -596,7 +596,11 @@ export const en = {
   'merge.undo': 'Undo merge',
   'merge.undoMoved': (base: string) => `${base} moved after the merge: it can no longer be undone in one step.`,
   'merge.undoPushed': 'The merge is already pushed: undoing it would need a force push, which this panel never does.',
-  'merge.undone': (base: string) => `Undid the merge: ${base} is back where it was.`
+  'merge.undone': (base: string) => `Undid the merge: ${base} is back where it was.`,
+
+  'picker.filter': 'Filter...',
+  'picker.noMatch': 'Nothing matches',
+  'picker.createBranch': (name: string) => `Create branch: ${name}`
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

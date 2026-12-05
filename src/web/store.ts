@@ -1017,7 +1017,6 @@ export function loadTargets(): Promise<void> {
     try {
       const answer = await request('changes.targets', { workspace }, { timeoutMs: 30_000 })
       if (state.workspace !== workspace) return
-      const first = !state.changeTargets || state.changeTargets.targets.length === 0
       setState({ changeTargets: { ...answer, at: Date.now() } })
       if (state.changeDir === null && answer.selected) {
         // what was read meanwhile was the workspace's own folder: the chosen one replaces it
@@ -1028,8 +1027,6 @@ export function loadTargets(): Promise<void> {
           void loadChanges()
         }
       }
-      // a bot's home has no worktree of its own: which of its project's it shows is the first question
-      if (first && workspace.terminalIds.length === 0 && answer.targets.length > 1) setState({ pickerOpen: true })
     } catch {
       // without the list the tab shows the workspace's own folder, as before
       if (state.workspace === workspace && !state.changeTargets)
@@ -1048,6 +1045,32 @@ export function pickTarget(dir: string): void {
   setState({ changeDir: dir, commitMessage: '', generatedBy: null })
   resetFolder()
   void loadChanges()
+}
+
+/** Whether a row of a picker's list matches what was typed: every word, in any of its texts, any case. */
+export function matchesQuery(query: string, ...texts: (string | null | undefined)[]): boolean {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const hay = texts.filter(Boolean).join(' ').toLowerCase()
+  return words.every((word) => hay.includes(word))
+}
+
+/** The branch name typed in the branch picker, when it names no branch yet and so can be created. */
+export function newBranchName(query: string, branches: readonly { name: string }[]): string | null {
+  const name = query.trim()
+  if (!name || /\s/.test(name)) return null
+  return branches.some((branch) => branch.name === name) ? null : name
+}
+
+/** The row the arrow keys land on, wrapping at both ends; -1 when the list is empty. */
+export function stepPick(at: number, count: number, step: number): number {
+  if (count === 0) return -1
+  if (at < 0) return step > 0 ? 0 : count - 1
+  return (((at + step) % count) + count) % count
+}
+
+/** Closes both pickers of the header. */
+export function closePickers(): void {
+  if (state.pickerOpen || state.branchMenu) setState({ pickerOpen: false, branchMenu: null })
 }
 
 export function togglePicker(): void {

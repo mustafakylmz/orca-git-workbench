@@ -604,5 +604,9 @@ export const ru: Messages = {
   'merge.undoMoved': (base) => `${base} изменилась после слияния: отменить его за один шаг уже нельзя.`,
   'merge.undoPushed':
     'Слияние уже отправлено: его отмена потребовала бы force push, которого эта панель никогда не делает.',
-  'merge.undone': (base) => `Слияние отменено: ${base} вернулась на прежнее место.`
+  'merge.undone': (base) => `Слияние отменено: ${base} вернулась на прежнее место.`,
+
+  'picker.filter': 'Фильтр...',
+  'picker.noMatch': 'Ничего не найдено',
+  'picker.createBranch': (name) => `Создать ветку: ${name}`
 }
