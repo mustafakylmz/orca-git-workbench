@@ -109,3 +109,23 @@ export function describeRow(item: InboxItem, showRepo: boolean, now = Date.now()
   if (item.comments) parts.push(t('count.comments', item.comments))
   return joined(parts)
 }
+
+/** The lines a group of rows adds and removes; null when none of them was counted. */
+export function totals(
+  rows: readonly { added?: number | null; removed?: number | null }[]
+): { added: number; removed: number } | null {
+  let counted = false
+  let added = 0
+  let removed = 0
+  for (const row of rows) {
+    if (typeof row.added === 'number') {
+      counted = true
+      added += row.added
+    }
+    if (typeof row.removed === 'number') {
+      counted = true
+      removed += row.removed
+    }
+  }
+  return counted ? { added, removed } : null
+}

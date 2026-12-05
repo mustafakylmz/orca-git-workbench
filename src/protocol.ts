@@ -307,7 +307,21 @@ export type ChangeArea = 'conflict' | 'staged' | 'unstaged' | 'untracked'
  * One row of the working tree's changes. A file staged and then edited again has a row in both
  * areas, as Orca's Source Control shows it. `status` is Git's letter: M, A, D, R, C, T, U or ?.
  */
-export type WorkingChange = { area: ChangeArea; path: string; from: string | null; status: string }
+export type WorkingChange = {
+  area: ChangeArea
+  path: string
+  from: string | null
+  status: string
+} & Partial<LineCounts>
+
+/** Lines a change adds and removes, as `git diff --numstat` counts them; null for a binary file. */
+export type LineCounts = { added: number | null; removed: number | null }
+
+/**
+ * One page of a diff: its hunks from line `offset`, `total` lines in all, and where the next page
+ * starts (null on the last). `patch` is null when Git has no text diff (a binary file).
+ */
+export type DiffPage = { patch: string | null; total: number; offset: number; next: number | null }
 
 /** The focused workspace's working tree: its branch, how far it is from its upstream, and its changes. */
 export type WorkingTree = {
@@ -363,10 +377,95 @@ export type ChangeTarget = {
   worker?: BotWorker | null
 }
 
-export type CommitRow = { oid: string; short: string; author: string; date: string; subject: string }
+export type CommitRow = {
+  oid: string
+  short: string
+  author: string
+  date: string
+  subject: string
+  /** Lines and files the commit changed against its first parent, when they were counted. */
+  added?: number
+  removed?: number
+  files?: number
+}
 
 /** One file of a commit, compared with its first parent. */
-export type CommitFile = { path: string; from: string | null; status: string }
+export type CommitFile = { path: string; from: string | null; status: string } & Partial<LineCounts>
+
+/** The bot work a branch's worktree belongs to: the bot, its worker's workspace, state and chat. */
+export type BranchOwner = { bot: string; worker: string; state: string; chat: string | null }
+
+/** A worktree a branch is checked out in, with what it has not committed. */
+export type BranchWorktree = { dir: string; name: string; changes: number; added: number; removed: number }
+
+/** A local branch beside the base the Changes tab shows, as it stands against that base. */
+export type BranchSummary = {
+  name: string
+  tip: string
+  /** Commits on the branch not on the base, and on the base not on the branch. */
+  ahead: number
+  behind: number
+  /** What merging it would bring: the diff from where it left the base. */
+  added: number
+  removed: number
+  files: number
+  /** Its newest commit. */
+  date: string | null
+  subject: string
+  worktree: BranchWorktree | null
+  owner: BranchOwner | null
+}
+
+/** Every other branch and worktree of the repository, against the branch the shown folder is on. */
+export type BranchOverview = {
+  base: string
+  baseHead: string
+  branches: BranchSummary[]
+  /** Branches left out: fully merged, with nothing uncommitted. */
+  merged: number
+  /** More branches than listed. */
+  truncated: boolean
+}
+
+/** One branch opened: its commits not on the base, its files against the base, and its worktree's uncommitted changes. */
+export type BranchDetail = {
+  name: string
+  commits: CommitRow[]
+  commitsMore: boolean
+  files: CommitFile[]
+  filesTruncated: boolean
+  /** Its worktree's uncommitted changes; null when no worktree has it checked out. */
+  uncommitted: WorkingChange[] | null
+  worktree: string | null
+}
+
+/** What merging one branch would do, as the dry run found it. */
+export type MergeStep = {
+  branch: string
+  tip: string
+  /** `merge` merges cleanly, `conflict` is skipped, `merged` has nothing left to bring. */
+  outcome: 'merge' | 'conflict' | 'merged'
+  conflicts: string[]
+  commits: CommitRow[]
+  commitCount: number
+  files: CommitFile[]
+  added: number
+  removed: number
+}
+
+/** The merge preview: each branch in order, what is left out, and what stops the merge. */
+export type MergePlan = {
+  base: string
+  baseHead: string
+  steps: MergeStep[]
+  /** Worktrees of the branches with uncommitted changes, which are never merged. */
+  uncommitted: { branch: string; worktree: string; changes: number }[]
+  /** Why nothing can be merged now, such as uncommitted changes on the base. */
+  blocked: string | null
+}
+
+/** The last merge the panel made in a folder, which one click takes back while nothing came after it. */
+export type MergeUndo = { base: string; before: string; after: string; merged: string[]; at: number }
 
 /** The branch's commits around its upstream, as Orca's Source Control graph shows them. */
 export type BranchCommits = {
@@ -411,7 +510,8 @@ export type ChangeAction =
 /** A commit message not committed yet, and the agent that wrote it when one did. */
 export type CommitDraft = { message: string; generatedBy: string | null }
 
-export type SavedView = 'changes' | null
+/** The tab the panel was left on: Changes, or the pull requests and issues. */
+export type SavedView = 'changes' | 'pulls' | null
 
 export type ChangesScope = { workspace: WorkspaceRef; dir: string | null }
 
@@ -465,9 +565,11 @@ declare module 'orca' {
     'changes.get': { input: ChangesScope; output: WorkingTreeAnswer }
     /** One change's diff; null when Git has no text diff for it (a binary file). */
     'changes.diff': {
-      input: ChangesScope & { area: ChangeArea; path: string }
-      output: { patch: string | null; truncated: boolean }
+      input: ChangesScope & { area: ChangeArea; path: string; offset?: number }
+      output: DiffPage
     }
+    /** Opens a change's diff in Orca's own diff tab, in the main area; a conflict opens the file. */
+    'changes.openDiff': { input: ChangesScope & { area: ChangeArea; path: string }; output: { opened: boolean } }
     /** Stages, unstages, discards, commits, pushes, pulls, stashes or switches branch in the picked folder. */
     'changes.action': { input: ChangesScope & { action: ChangeAction }; output: { message: string } }
     /** The outgoing, incoming and recent commits of the picked folder's branch. */
@@ -477,8 +579,30 @@ declare module 'orca' {
       output: { files: CommitFile[]; truncated: boolean }
     }
     'changes.commitDiff': {
-      input: ChangesScope & { oid: string; path: string }
-      output: { patch: string | null; truncated: boolean }
+      input: ChangesScope & { oid: string; path: string; offset?: number }
+      output: DiffPage
+    }
+    /** The repository's other branches and worktrees against the shown folder's branch. */
+    'branches.list': { input: ChangesScope; output: BranchOverview }
+    'branches.detail': { input: ChangesScope & { name: string }; output: BranchDetail }
+    /** One file of a branch against the base, from where the branch left it. */
+    'branches.diff': { input: ChangesScope & { name: string; path: string; offset?: number }; output: DiffPage }
+    /** One uncommitted change in the worktree a branch is checked out in. */
+    'branches.worktreeDiff': {
+      input: ChangesScope & { name: string; area: ChangeArea; path: string; offset?: number }
+      output: DiffPage
+    }
+    /** A dry run of merging these branches, in order, into the shown folder's branch: nothing is written. */
+    'merge.plan': { input: ChangesScope & { names: string[] }; output: MergePlan }
+    /** Merges the branches the preview showed, if nothing moved since; a conflicting one is skipped. */
+    'merge.run': {
+      input: ChangesScope & { baseHead: string; tips: { branch: string; tip: string }[] }
+      output: { message: string; undo: MergeUndo | null }
+    }
+    /** The last merge that can still be taken back, or takes it back. */
+    'merge.undo': {
+      input: ChangesScope & { run?: boolean }
+      output: { message: string | null; undo: MergeUndo | null }
     }
     'changes.branches': { input: ChangesScope; output: { branches: LocalBranch[] } }
     /** Drafts a commit message from what is staged, with an agent CLI the person installed. */

@@ -4,13 +4,25 @@
 import { t } from '../i18n.ts'
 import { rm } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
-import type { ChangeAction, ChangeArea, LocalBranch, StashEntry, WorkingChange, WorkingTree } from '../protocol.ts'
+import type {
+  ChangeAction,
+  ChangeArea,
+  DiffPage,
+  LineCounts,
+  LocalBranch,
+  StashEntry,
+  WorkingChange,
+  WorkingTree
+} from '../protocol.ts'
 import { gitReason, run } from './exec.ts'
+import { countLines, diffCache, pageOf, parseNumstat } from './stats.ts'
 
 /** More rows than a panel can show: a build folder nobody ignored would list thousands. */
 export const MAX_CHANGES = 2_000
-/** A diff longer than this is cut: the panel draws every line. */
-export const MAX_DIFF_LINES = 4_000
+/** Untracked files whose lines are counted: each is read from disk. */
+export const COUNTED_UNTRACKED = 300
+/** A diff Git may print in full before it is paged: far more than any file a person reviews. */
+export const DIFF_BUFFER = 256 * 1024 * 1024
 
 export type Status = Omit<WorkingTree, 'status' | 'dir' | 'project' | 'pushRemote' | 'stashes' | 'checkedAt'>
 
@@ -75,23 +87,11 @@ export function parseStatus(out: string, max = MAX_CHANGES): Status {
   return status
 }
 
-/** What a diff shows: the hunks, without the `diff --git` and `index` lines above the first one. */
-export function hunksOf(out: string, maxLines = MAX_DIFF_LINES): { patch: string | null; truncated: boolean } {
-  const lines = out.replace(/\r?\n$/, '').split(/\r?\n/)
-  const first = lines.findIndex((line) => line.startsWith('@@'))
-  if (first < 0) {
-    // a binary file has no hunk, only "Binary files ... differ"; a mode change has neither
-    return { patch: lines.some((line) => /^Binary files /.test(line)) ? null : '', truncated: false }
-  }
-  const hunks = lines.slice(first)
-  return { patch: hunks.slice(0, maxLines).join('\n'), truncated: hunks.length > maxLines }
-}
-
 /** Git through exec.ts: pathspecs are literal, so a file named `*` or `:x` is only that file. */
 function git(
   dir: string,
   args: string[],
-  options: { input?: string; timeoutMs?: number; okExitCodes?: number[] } = {}
+  options: { input?: string; timeoutMs?: number; okExitCodes?: number[]; maxBuffer?: number } = {}
 ) {
   return run('git', ['--no-optional-locks', '--literal-pathspecs', '-C', dir, ...args], {
     timeoutMs: 60_000,
@@ -141,7 +141,7 @@ export async function pushTarget(
 
 /** One write at a time per folder: two clicks must not race for Git's index lock. */
 const queues = new Map<string, Promise<unknown>>()
-function inTurn<T>(dir: string, work: () => Promise<T>): Promise<T> {
+export function inTurn<T>(dir: string, work: () => Promise<T>): Promise<T> {
   const next = (queues.get(dir) ?? Promise.resolve()).catch(() => undefined).then(work)
   queues.set(dir, next)
   const done = () => {
@@ -347,21 +347,47 @@ export function parseStashes(out: string): (StashEntry & { ref: string })[] {
     })
 }
 
-/** One change's diff: staged against HEAD, unstaged against the index, untracked against nothing. */
-export async function diffOf(
-  dir: string,
-  area: ChangeArea,
-  path: string
-): Promise<{ patch: string | null; truncated: boolean }> {
+const diffs = diffCache()
+
+/** One page of a change's diff: staged against HEAD, unstaged against the index, untracked against nothing. */
+export async function diffOf(dir: string, area: ChangeArea, path: string, offset = 0): Promise<DiffPage> {
   const [row] = listed((await readStatus(dir)).changes, [path], [area])
   const base = ['diff', '--no-color', '--no-ext-diff']
-  const out =
+  const options = { maxBuffer: DIFF_BUFFER }
+  const out = await diffs(`${dir}|${area}|${path}`, offset, () =>
     area === 'untracked'
-      ? await git(dir, [...base, '--no-index', '--', '/dev/null', row!.path], { okExitCodes: [1] })
+      ? git(dir, [...base, '--no-index', '--', '/dev/null', row!.path], { ...options, okExitCodes: [1] })
       : area === 'staged'
-        ? await git(dir, [...base, '--cached', '-M', '--', ...(row!.from ? [row!.from] : []), row!.path])
-        : await git(dir, [...base, '--', row!.path])
-  return hunksOf(out)
+        ? git(dir, [...base, '--cached', '-M', '--', ...(row!.from ? [row!.from] : []), row!.path], options)
+        : git(dir, [...base, '--', row!.path], options)
+  )
+  return pageOf(out, offset)
+}
+
+/** Each change's added and removed lines: staged against HEAD, unstaged against the index, untracked as all added. */
+export async function lineCounts(dir: string, changes: WorkingChange[]): Promise<WorkingChange[]> {
+  const read = (args: string[]) =>
+    git(dir, ['diff', '--numstat', '-z', '--no-color', '--no-ext-diff', ...args], { timeoutMs: 30_000 }).then(
+      parseNumstat,
+      () => new Map<string, LineCounts>()
+    )
+  const [staged, unstaged] = await Promise.all([
+    changes.some((change) => change.area === 'staged') ? read(['--cached', '-M']) : new Map<string, LineCounts>(),
+    changes.some((change) => change.area === 'unstaged') ? read([]) : new Map<string, LineCounts>()
+  ])
+  const root = resolve(dir) + sep
+  let counted = 0
+  return Promise.all(
+    changes.map(async (change): Promise<WorkingChange> => {
+      if (change.area === 'staged') return { ...change, ...staged.get(change.path) }
+      if (change.area === 'unstaged') return { ...change, ...unstaged.get(change.path) }
+      if (change.area === 'untracked' && counted++ < COUNTED_UNTRACKED) {
+        const file = resolve(dir, change.path)
+        if (file.startsWith(root)) return { ...change, ...(await countLines(file)) }
+      }
+      return change
+    })
+  )
 }
 
 /** What the panel shows of a folder, with where a branch without upstream would be published. */
@@ -378,6 +404,7 @@ export async function workingTree(dir: string, project: string | null): Promise<
     pushRemote: target?.remote ?? null,
     checkedAt: Date.now(),
     ...status,
+    changes: await lineCounts(dir, status.changes),
     stashes: stashes.map(({ ref: _ref, ...entry }) => entry)
   }
 }

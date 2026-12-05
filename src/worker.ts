@@ -1,8 +1,11 @@
 // The plugin's worker: every GitHub call goes through `gh` with the signed-in account, from the
 // focused workspace's folder. Orca transpiles this file when it loads: no build step.
+import { basename } from 'node:path'
 import type { OrcaWorkerApi } from 'orca/worker'
 import type {
   BotContext,
+  BranchOwner,
+  MergeUndo,
   BotWorker,
   ChangesScope,
   FixRecipient,
@@ -18,6 +21,16 @@ import { runAction } from './server/actions.ts'
 import { diffOf, listBranches, readStatus, runChangeAction, workingTree } from './server/changes.ts'
 import { generateCommitMessage } from './server/commit-message.ts'
 import { branchCommits, commitFileDiff, commitFiles } from './server/history.ts'
+import {
+  branchDetail,
+  branchFileDiff,
+  branchOverview,
+  branchWorktreeDiff,
+  planMerge,
+  runMerge,
+  undoable,
+  undoMerge
+} from './server/branches.ts'
 import { targetDescriber } from './server/targets.ts'
 import {
   type BotPlace,
@@ -43,6 +56,7 @@ import {
   agentTerminal,
   type Candidate,
   chatSessions,
+  openDiff,
   openFile,
   orcaWorkspaces,
   removeWorktree,
@@ -433,9 +447,18 @@ export default function activate(orca: OrcaWorkerApi): void {
       return { status: 'none', reason: error instanceof Error ? error.message : String(error) }
     }
   })
-  orca.panels.handle('changes.diff', async ({ area, path, ...scope }) =>
-    diffOf((await inChangesDir(scope)).dir, area, path)
+  orca.panels.handle('changes.diff', async ({ area, path, offset, ...scope }) =>
+    diffOf((await inChangesDir(scope)).dir, area, path, offset ?? 0)
   )
+  orca.panels.handle('changes.openDiff', async ({ area, path, ...scope }) => {
+    const { dir } = await inChangesDir(scope)
+    // only a change git status lists: the panel's word names it, it does not choose a file
+    const row = (await readStatus(dir)).changes.find((change) => change.path === path && change.area === area)
+    if (!row) throw new Error(t('git.noSuchChange', path))
+    // a conflict is resolved in the file itself, its markers in view
+    if (area === 'conflict') return openFile(dir, path, null)
+    return openDiff(dir, path, area === 'staged')
+  })
   orca.panels.handle('changes.action', async ({ action, ...scope }) => {
     const candidate = await inChangesDir(scope)
     const message = await runChangeAction(candidate.dir, action)
@@ -449,9 +472,83 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('changes.commitFiles', async ({ oid, ...scope }) =>
     commitFiles((await inChangesDir(scope)).dir, oid)
   )
-  orca.panels.handle('changes.commitDiff', async ({ oid, path, ...scope }) =>
-    commitFileDiff((await inChangesDir(scope)).dir, oid, path)
+  orca.panels.handle('changes.commitDiff', async ({ oid, path, offset, ...scope }) =>
+    commitFileDiff((await inChangesDir(scope)).dir, oid, path, offset ?? 0)
   )
+
+  /** Every bot worker's worktree on this machine, by folder, with the bot and the work it does there. */
+  let owners: { at: number; map: Promise<Map<string, BranchOwner>> } | null = null
+  const botOwners = (): Promise<Map<string, BranchOwner>> => {
+    if (owners && Date.now() - owners.at < 20_000) return owners.map
+    const map = (async () => {
+      const found = new Map<string, BranchOwner>()
+      for (const bot of await workspaces.botHomes().catch(() => [])) {
+        const work = (await bots.work(bot.id).catch(() => [])).sort((a, b) => a.startedAt - b.startedAt)
+        for (const row of work) {
+          if (!row.path || row.server) continue
+          found.set(await samePath(row.path), { bot: bot.name, worker: row.name, state: row.state, chat: row.chat })
+        }
+      }
+      return found
+    })()
+    owners = { at: Date.now(), map }
+    return map
+  }
+  const lookups = {
+    ownerOf: async (dir: string) => (await botOwners()).get(await samePath(dir)) ?? null,
+    nameOf: async (dir: string) => {
+      const key = await samePath(dir)
+      for (const tree of await workspaces.worktrees().catch(() => [])) {
+        if ((await samePath(tree.path)) === key) return tree.displayName
+      }
+      return basename(dir) || dir
+    }
+  }
+  orca.panels.handle('branches.list', async (scope) => branchOverview((await inChangesDir(scope)).dir, lookups))
+  orca.panels.handle('branches.detail', async ({ name, ...scope }) =>
+    branchDetail((await inChangesDir(scope)).dir, name)
+  )
+  orca.panels.handle('branches.diff', async ({ name, path, offset, ...scope }) =>
+    branchFileDiff((await inChangesDir(scope)).dir, name, path, offset ?? 0)
+  )
+  orca.panels.handle('branches.worktreeDiff', async ({ name, area, path, offset, ...scope }) =>
+    branchWorktreeDiff((await inChangesDir(scope)).dir, name, area, path, offset ?? 0)
+  )
+  orca.panels.handle('merge.plan', async ({ names, ...scope }) => planMerge((await inChangesDir(scope)).dir, names))
+  /** The last merge made in each folder, so Undo still works after the panel reloads. */
+  const undoKey = (candidate: Candidate) => `merge:${candidate.key}`
+  const readUndo = async (candidate: Candidate): Promise<MergeUndo | null> => {
+    const { value } = await orca.host.call('storage.get', { key: undoKey(candidate) })
+    const undo = value as Partial<MergeUndo> | null
+    return undo && typeof undo.before === 'string' && typeof undo.after === 'string' && typeof undo.base === 'string'
+      ? {
+          base: undo.base,
+          before: undo.before,
+          after: undo.after,
+          merged: Array.isArray(undo.merged) ? undo.merged.map(String) : [],
+          at: Number(undo.at) || 0
+        }
+      : null
+  }
+  orca.panels.handle('merge.run', async ({ baseHead, tips, ...scope }) => {
+    const candidate = await inChangesDir(scope)
+    const done = await runMerge(candidate.dir, baseHead, tips)
+    if (done.undo) await orca.host.call('storage.set', { key: undoKey(candidate), value: done.undo })
+    return done
+  })
+  orca.panels.handle('merge.undo', async ({ run, ...scope }) => {
+    const candidate = await inChangesDir(scope)
+    const undo = await readUndo(candidate)
+    if (!(await undoable(candidate.dir, undo))) {
+      if (undo) await orca.host.call('storage.delete', { key: undoKey(candidate) })
+      if (run) throw new Error(t('merge.undoMoved', undo?.base ?? ''))
+      return { message: null, undo: null }
+    }
+    if (!run) return { message: null, undo }
+    const message = await undoMerge(candidate.dir, undo!)
+    await orca.host.call('storage.delete', { key: undoKey(candidate) })
+    return { message, undo: null }
+  })
   orca.panels.handle('changes.branches', async (scope) => ({
     branches: await listBranches((await inChangesDir(scope)).dir)
   }))
@@ -483,7 +580,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('ui.view', async ({ set }): Promise<{ view: SavedView }> => {
     if (set !== undefined) await orca.host.call('storage.set', { key: 'view', value: set })
     const { value } = await orca.host.call('storage.get', { key: 'view' })
-    return { view: value === 'changes' ? 'changes' : null }
+    return { view: value === 'changes' || value === 'pulls' ? value : null }
   })
   orca.panels.handle('changes.open', async ({ path, ...scope }) =>
     openFile((await inChangesDir(scope)).dir, path, null)

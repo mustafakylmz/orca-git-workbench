@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "git-workbench",
   "name": "Git Workbench",
-  "version": "1.4.0",
-  "description": "Your workspace's Git in one panel: every worktree of the project, live changes with diffs, commit (AI message, amend, Commit & Push), push, pull, sync, stash and branches, outgoing and incoming commits; pull requests with what blocks the merge, checks, review and Fix with agent; issues; and Orca bots: the pull requests their work links, their workers' worktrees, and fixes handed to the bot.",
+  "version": "1.5.0",
+  "description": "Your workspace's Git in one panel, laid out like Orca's Source Control: every worktree of the project, live changes with file icons and line counts whose diffs open in Orca's editor, commit (AI message, amend, Commit & Push), push, pull, sync, stash and branches, outgoing and incoming commits; every other branch against main and merging them after a conflict-checked preview, undone in one step; pull requests with what blocks the merge, checks, review and Fix with agent; issues; and Orca bots: the pull requests their work links, their workers' worktrees, and fixes handed to the bot.",
   "author": {
     "name": "mustafakylmz",
     "url": "https://github.com/mustafakylmz"
@@ -13,13 +13,18 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "Git Workbench beside its panel on the Changes tab: staged, changed and untracked files, the branch with Pull and Push, and a commit box"
+    "alt": "Git Workbench beside its panel on the Changes tab: the branch, a commit box, then staged, changed and untracked files with their icons and line counts"
   },
   "screenshots": [
     {
       "path": "assets/screenshot-changes.png",
-      "caption": "Changes: stage, discard, commit, push and pull",
-      "alt": "The Changes tab: the branch two commits ahead with Pull and Push, a commit box, then staged, changed and untracked files with open, discard and stage buttons"
+      "caption": "Changes: file icons, line counts, one button for what comes next",
+      "alt": "The Changes tab: a commit box with Commit and its menu, then staged, changed and untracked files with type icons and added and removed lines"
+    },
+    {
+      "path": "assets/screenshot-merge.png",
+      "caption": "Other branches against yours, merged after a preview",
+      "alt": "Other branches with commits ahead and behind and their lines, and a merge preview that leaves out a branch that conflicts"
     },
     {
       "path": "assets/screenshot-pull-request.png",

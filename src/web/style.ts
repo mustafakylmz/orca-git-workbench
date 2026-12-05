@@ -287,6 +287,67 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .commit-line { display: flex; align-items: center; gap: 8px; width: 100%; padding: 1px 0; border: 0; background: none; cursor: pointer; text-align: left; font-size: 11px; color: var(--fg); }
 .commit-line:hover .truncate { text-decoration: underline; }
 
+/* the Changes tab, as Orca's Source Control: folding groups, file rows with their type, lines and letter */
+.groups { display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; }
+.group { display: flex; flex-direction: column; }
+.section-bar { display: flex; align-items: center; min-height: 26px; padding-right: 2px; border-radius: 4px; }
+.section-bar:hover { background: var(--muted); }
+.section-toggle { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; height: 26px; padding: 0 4px; border: 0; background: none; cursor: pointer; text-align: left; color: var(--fg); }
+.section-toggle .section-label { color: color-mix(in srgb, var(--fg) 75%, transparent); }
+.files { display: flex; flex-direction: column; }
+.files.nested { padding-left: 16px; }
+.file-row { position: relative; display: flex; align-items: center; border-radius: 4px; }
+.file-row:hover, .file-row:focus-within { background: var(--muted); }
+.file-main { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; height: 24px; padding: 0 8px 0 18px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--fg); }
+.file-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.file-name { color: var(--fg); }
+.file-name.gone { text-decoration: line-through; color: var(--muted-fg); }
+.file-dir { margin-left: 6px; font-size: 11px; color: var(--muted-fg); }
+.file-icon text { pointer-events: none; }
+.file-icon.plain { color: var(--muted-fg); }
+.counts { flex: none; font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.counts.strong { font-size: 11px; }
+.counts .add { color: var(--success-text); }
+.counts .del { color: var(--destructive); }
+/* the actions cover the counts on hover, as Orca's row overlay does */
+.row-actions { display: none; align-items: center; gap: 0; flex: none; }
+.file-row .row-actions { position: absolute; right: 22px; top: 0; bottom: 0; background: var(--muted); padding-left: 4px; }
+.file-row:hover .row-actions, .file-row:focus-within .row-actions, .section-bar:hover .row-actions, .section-bar:focus-within .row-actions { display: flex; }
+.row-actions .icon-btn { width: 22px; height: 22px; }
+.diff-slot { padding: 2px 4px 8px 18px; }
+.commit-row { display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0 8px 0 4px; border: 0; border-radius: 4px; background: none; cursor: pointer; text-align: left; color: var(--fg); }
+.commit-row:hover { background: var(--muted); }
+.empty-state { padding: 18px 12px; }
+.empty-title { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+.branch-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.branch-name { display: inline-flex; align-items: center; gap: 4px; max-width: 60%; height: 24px; padding: 0 6px; border: 0; border-radius: 4px; background: none; cursor: pointer; font-weight: 600; font-size: 12px; color: var(--fg); }
+.branch-name:hover, .branch-name[aria-expanded="true"] { background: var(--muted); }
+.split { position: relative; display: flex; gap: 1px; }
+.split > .btn.primary:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; height: 28px; font-size: 12px; }
+.split-menu { width: 28px; height: 28px !important; padding: 0 !important; border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
+.menu { position: absolute; top: calc(100% + 4px); z-index: 5; min-width: 220px; max-width: 100%; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / .35); display: flex; flex-direction: column; }
+.menu.right { right: 0; }
+.menu.left { left: 0; }
+.menu-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 26px; padding: 0 8px; border: 0; border-radius: 4px; background: none; cursor: pointer; text-align: left; font-size: 12px; color: var(--fg); }
+.menu-item:hover:not(:disabled), .menu-item:focus-visible { background: var(--muted); outline: none; }
+.menu-item:disabled { opacity: .45; cursor: default; }
+.menu-item .hidden { visibility: hidden; }
+.menu-gap { width: 14px; flex: none; }
+.menu-sep { height: 1px; margin: 4px 2px; background: var(--border); }
+/* the other branches */
+.merge-bar label { white-space: nowrap; }
+.merge-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 2px 6px; }
+.branch-row { display: flex; align-items: center; gap: 2px; padding-left: 6px; border-radius: 4px; }
+.branch-row:hover { background: var(--muted); }
+.branch-row .pick { flex: none; margin: 0 2px; }
+.branch-main { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; min-height: 26px; padding: 2px 8px 2px 2px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--fg); width: 100%; }
+.branch-side { display: flex; align-items: center; gap: 6px; flex: none; font-size: 10px; color: var(--muted-fg); }
+.branch-side .ab { font-variant-numeric: tabular-nums; }
+.branch-detail { padding: 2px 0 6px 28px; display: flex; flex-direction: column; }
+.sub-head { display: flex; align-items: center; gap: 6px; padding: 6px 6px 2px; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-fg); }
+.merge-preview { margin: 0 6px; }
+.merge-preview .status-body { padding: 2px 4px; }
+
 /* image viewer */
 .lightbox { position: fixed; inset: 0; background: var(--surface); display: flex; flex-direction: column; z-index: 10; padding: 8px; gap: 8px; }
 .lightbox-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }

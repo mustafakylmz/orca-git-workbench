@@ -31,7 +31,9 @@ const {
   setState,
   setWorkspace,
   showChanges,
-  toggleChange
+  primaryAction,
+  joinPages,
+  toggleSection
 } = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
@@ -77,6 +79,8 @@ test('a regular probe carries no undefined field: Orca refuses that input', asyn
 test('a failed removal frees its workspace and names it, wherever the focus went', async () => {
   const going = main('term_e')
   setWorkspace(going)
+  // removing a worktree is offered from its pull request's page
+  setState({ view: { kind: 'workspace' } })
   const removal = removeWorkspace()
   assert.equal(isRemoving(going), true)
   setWorkspace({ id: null, branch: 'other', displayName: 'other', terminalIds: ['term_f'] })
@@ -179,24 +183,68 @@ test('the Changes view follows the focus to another workspace and forgets the la
   showChanges()
   await loadChanges()
   assert.equal(changeCount(), 2)
-  toggleChange('unstaged', 'a.ts')
-  assert.deepEqual(getState().openChanges, ['unstaged:a.ts'])
   setCommitMessage('wip')
+  setState({ selectedBranches: ['feat/a'], mergePlan: 'loading' })
   setWorkspace(main('term_changes_b'))
   assert.equal(getState().view.kind, 'changes')
-  assert.deepEqual([getState().changes, getState().openChanges, getState().commitMessage], [null, [], ''])
+  assert.deepEqual(
+    [getState().changes, getState().commitMessage, getState().selectedBranches, getState().mergePlan],
+    [null, '', [], null]
+  )
   answer = offline
 })
 
-test('a diff whose change was committed meanwhile closes with the next read', async () => {
+test('a committed change leaves the count with the next read', async () => {
   answer = (name) => (name === 'changes.get' ? Promise.resolve(tree(['a.ts'])) : offline())
   setWorkspace(main('term_changes_c'))
   await loadChanges()
-  toggleChange('unstaged', 'a.ts')
+  assert.equal(changeCount(), 1)
   answer = (name) => (name === 'changes.get' ? Promise.resolve(tree([])) : offline())
   await loadChanges()
-  assert.deepEqual([getState().openChanges, changeCount()], [[], 0])
+  assert.equal(changeCount(), 0)
   answer = offline
+})
+
+test('the Changes sections fold, the other branches shut until opened', () => {
+  assert.equal(getState().collapsed.includes('branches'), true)
+  toggleSection('branches')
+  assert.equal(getState().collapsed.includes('branches'), false)
+  toggleSection('branches')
+  assert.equal(getState().collapsed.includes('branches'), true)
+})
+
+test("the commit box's main button does what comes next, as Orca's Source Control picks it", () => {
+  const base = { ...tree([]), branch: 'main', upstream: 'origin/main', changes: [] } as unknown as Parameters<
+    typeof primaryAction
+  >[0]
+  const change = (area: string, path: string) => ({ area, path, from: null, status: 'M' })
+  const withChanges = (...changes: ReturnType<typeof change>[]) => ({ ...base, changes }) as typeof base
+  assert.deepEqual(primaryAction(withChanges(change('staged', 'a'), change('unstaged', 'b')), false), {
+    kind: 'commit',
+    count: 1
+  })
+  assert.deepEqual(primaryAction(withChanges(change('unstaged', 'a'), change('untracked', 'b')), false), {
+    kind: 'stageAll',
+    count: 2
+  })
+  assert.deepEqual(primaryAction(withChanges(change('unstaged', 'a')), true), { kind: 'amend' })
+  assert.deepEqual(primaryAction({ ...base, ahead: 2 }, false), { kind: 'push', count: 2 })
+  assert.deepEqual(primaryAction({ ...base, behind: 3 }, false), { kind: 'pull', count: 3 })
+  assert.deepEqual(primaryAction({ ...base, ahead: 1, behind: 1 }, false), { kind: 'sync' })
+  assert.deepEqual(primaryAction({ ...base, upstream: null, pushRemote: 'origin' }, false), {
+    kind: 'publish',
+    remote: 'origin'
+  })
+  assert.deepEqual(primaryAction(base, false), { kind: 'none' })
+})
+
+test('a diff shown in place grows a page at a time', () => {
+  const first = { patch: '@@ a\n+1', total: 4, offset: 0, next: 2 }
+  const second = { patch: '+2\n+3', total: 4, offset: 2, next: null }
+  assert.deepEqual(joinPages(first, second), { patch: '@@ a\n+1\n+2\n+3', total: 4, offset: 0, next: null })
+  // a first page replaces what was there: a refresh starts over
+  assert.deepEqual(joinPages(second, first), first)
+  assert.deepEqual(joinPages('loading', second), second)
 })
 
 test('a refused Git write shows why and leaves the commit message', async () => {

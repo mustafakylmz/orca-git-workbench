@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
 import {
   diffOf,
-  hunksOf,
+  lineCounts,
   listBranches,
   listStashes,
   parseBranches,
@@ -55,15 +55,6 @@ test('a detached HEAD, a new repository and too many files are told apart', () =
   assert.deepEqual([many.changes.length, many.truncated], [2, true])
 })
 
-test('a diff keeps its hunks, and a binary file has none to show', () => {
-  const diff = ['diff --git a/x b/x', 'index 1..2 100644', '--- a/x', '+++ b/x', '@@ -1 +1 @@', '-a', '+b', ''].join(
-    '\n'
-  )
-  assert.deepEqual(hunksOf(diff), { patch: '@@ -1 +1 @@\n-a\n+b', truncated: false })
-  assert.deepEqual(hunksOf('diff --git a/x b/x\nBinary files a/x and b/x differ\n'), { patch: null, truncated: false })
-  assert.deepEqual(hunksOf('@@ -1 +1 @@\n-a\n+b', 2), { patch: '@@ -1 +1 @@\n-a', truncated: true })
-})
-
 test("git's refusal is the line that says why, not the push's first line", () => {
   const rejected = [
     'To github.com:me/repo.git',
@@ -99,8 +90,21 @@ test('stage, unstage, discard and commit act only on what git status lists', asy
   const areas = async () => (await readStatus(dir)).changes.map((change) => `${change.area}:${change.path}`)
   assert.deepEqual(await areas(), ['unstaged:tracked.txt', 'untracked:new [1].txt'])
 
-  assert.deepEqual(await diffOf(dir, 'unstaged', 'tracked.txt'), { patch: '@@ -1 +1 @@\n-one\n+two', truncated: false })
-  assert.deepEqual(await diffOf(dir, 'untracked', 'new [1].txt'), { patch: '@@ -0,0 +1 @@\n+fresh', truncated: false })
+  const page = (patch: string, total: number) => ({ patch, total, offset: 0, next: null })
+  assert.deepEqual(await diffOf(dir, 'unstaged', 'tracked.txt'), page('@@ -1 +1 @@\n-one\n+two', 3))
+  assert.deepEqual(await diffOf(dir, 'untracked', 'new [1].txt'), page('@@ -0,0 +1 @@\n+fresh', 2))
+  // each change carries its lines: unstaged against the index, untracked as all added
+  assert.deepEqual(
+    (await lineCounts(dir, (await readStatus(dir)).changes)).map((change) => [
+      change.path,
+      change.added,
+      change.removed
+    ]),
+    [
+      ['tracked.txt', 1, 1],
+      ['new [1].txt', 1, 0]
+    ]
+  )
 
   // a path git status does not list is refused before Git runs
   await assert.rejects(runChangeAction(dir, { kind: 'stage', paths: ['../outside.txt'] }), /no such change/)

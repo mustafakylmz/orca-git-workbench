@@ -161,7 +161,8 @@ function Body() {
   const state = useAppState()
   const { view, pr, issue, probe, probeError, loadError, workspace } = state
   if (view.kind === 'list') return html`<${ListView} />`
-  if (view.kind === 'changes') return html`<${ChangesView} />`
+  if (view.kind === 'changes')
+    return workspace ? html`<${ChangesView} />` : html`<${ListView} reason=${t('app.noWorkspace')} />`
   if (view.kind === 'issue') {
     if (issue) return html`<${IssueView} issue=${issue} />`
     if (loadError)

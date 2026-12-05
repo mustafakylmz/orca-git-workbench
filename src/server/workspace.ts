@@ -407,6 +407,19 @@ export async function openFile(dir: string, path: string, line: number | null): 
 }
 
 /**
+ * Opens a change's diff in Orca's own diff tab, in the main area, as clicking it in Orca's Source
+ * Control does: `orca file diff` reads the file from the worktree, so even a huge one never passes
+ * through the panel. Staged changes open the staged diff.
+ */
+export async function openDiff(dir: string, path: string, staged: boolean): Promise<{ opened: boolean }> {
+  const target = insideWorktree(dir, path)
+  if (!target) throw new Error(t('exec.outsideWorktree'))
+  const args = ['file', 'diff', target, ...(staged ? ['--staged'] : []), '--worktree', `path:${dir}`, '--focus']
+  await orcaJson(args, 30_000)
+  return { opened: true }
+}
+
+/**
  * Removes a merged PR's worktree the way Orca's own "Delete Workspace" does: its archive hooks run,
  * uncommitted changes block it, and the local branch goes only when Git proves it merged. No host
  * method removes a workspace, so the CLI does.

@@ -248,7 +248,22 @@ export function KindTabs({ active }: { active: ListKind | 'changes' }) {
   const { workspace } = useAppState()
   const repo = currentRepo()
   const count = changeCount()
+  // Changes comes first, as the tab used every day; the repository's pull requests and issues follow
   return html`<div class="tabs" role="group" aria-label=${repo ? t('list.whatToShowFor', repo) : t('list.whatToShow')}>
+    ${
+      workspace
+        ? html`<button
+            aria-pressed=${active === 'changes'}
+            class=${active === 'changes' ? 'tab active' : 'tab'}
+            onClick=${showChanges}
+          >
+            <${Icon}
+              name="fileDiff"
+              size=${14}
+            />${t('common.changes')}${count > 0 ? html`<span class="tag">${count}</span>` : null}
+          </button>`
+        : null
+    }
     ${(
       [
         ['pr', t('common.pullRequests'), 'gitPullRequest'],
@@ -264,20 +279,6 @@ export function KindTabs({ active }: { active: ListKind | 'changes' }) {
           <${Icon} name=${icon} size=${14} />${label}${repo ? mentionCount(value) : null}
         </button>`
     )}
-    ${
-      workspace
-        ? html`<button
-            aria-pressed=${active === 'changes'}
-            class=${active === 'changes' ? 'tab active' : 'tab'}
-            onClick=${showChanges}
-          >
-            <${Icon}
-              name="fileDiff"
-              size=${14}
-            />${t('common.changes')}${count > 0 ? html`<span class="tag">${count}</span>` : null}
-          </button>`
-        : null
-    }
   </div>`
 }
 

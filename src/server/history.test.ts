@@ -99,7 +99,11 @@ test('outgoing, incoming and recent commits around the upstream, each with its f
   assert.match((await commitFileDiff(dir, second, 'b.txt')).patch ?? '', /-one\n\+two/)
   // the root commit has no parent to compare with
   const root = commits.recent[0]!.oid
-  assert.deepEqual((await commitFiles(dir, root)).files, [{ path: 'a.txt', from: null, status: 'A' }])
+  assert.deepEqual((await commitFiles(dir, root)).files, [
+    { path: 'a.txt', from: null, status: 'A', added: 9, removed: 0 }
+  ])
+  // each commit carries the lines and files it changed
+  assert.deepEqual([commits.outgoing[0]!.files, commits.outgoing[0]!.added, commits.outgoing[0]!.removed], [1, 1, 1])
   await assert.rejects(commitFileDiff(dir, second, '../etc/passwd'), /no such change/)
   await assert.rejects(commitFiles(dir, '--output=x'), /not a commit/)
 })

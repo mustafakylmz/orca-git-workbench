@@ -520,5 +520,80 @@ export const fr: Messages = {
   'fix.handedOff': (bot) => `Confié à ${bot} : il répond dans cette discussion.`,
   'busy.handingOff': 'Transmission',
   'pr.handOff': 'Confier au bot',
-  'pr.handOffNote': 'Le bot le reçoit comme un relais dans cette discussion et décide quel worker le corrige.'
+  'pr.handOffNote': 'Le bot le reçoit comme un relais dans cette discussion et décide quel worker le corrige.',
+
+  'changes.binaryShort': 'bin',
+  'changes.linesTitle': (added, removed) =>
+    `${P(added, '# ligne ajoutée', '# lignes ajoutées')}, ${P(removed, '# supprimée', '# supprimées')}`,
+  'changes.moreLines': (shown, total) => `Afficher plus (${N(shown)} lignes sur ${N(total)})`,
+  'changes.stageAllCount': (n) => `Tout stager (${N(n)})`,
+  'changes.aheadBehind': (upstream, ahead, behind) => `${upstream} · ${N(ahead)}↑ ${N(behind)}↓`,
+  'changes.upToDateWith': (upstream) => `À jour avec ${upstream}`,
+  'changes.moreActions': 'Plus d’actions',
+  'changes.noneHint': 'Ce que vous modifiez dans ce worktree apparaît ici.',
+  'changes.openDiff': 'Ouvre le diff dans l’éditeur',
+  'changes.openConflict': 'Ouvre le fichier pour résoudre le conflit',
+  'busy.mergingBranches': 'Fusion des branches',
+  'busy.undoingMerge': 'Annulation de la fusion',
+
+  'branches.title': (base) => `Branches face à ${base}`,
+  'branches.hint': (base) =>
+    `Toutes les autres branches et worktrees : ce qu’elles ont et que ${base} n’a pas, et leur fusion dans ${base}`,
+  'branches.reading': 'Comparaison des branches...',
+  'branches.couldNotRead': (error) => `Impossible de comparer les branches : ${error}`,
+  'branches.none': (base) => `Aucune autre branche n’a de travail qui manque à ${base}.`,
+  'branches.selectAll': 'Tout sélectionner',
+  'branches.mergeSelected': (n) => `Fusionner la sélection (${N(n)})`,
+  'branches.mergeAll': 'Tout fusionner',
+  'branches.mergedHidden': (n, base) =>
+    `${P(n, '# branche', '# branches')} sans rien de nouveau pour ${base} non listée(s).`,
+  'branches.truncated': (n) => `Seules les ${N(n)} plus récentes sont listées.`,
+  'branches.pick': (name) => `Choisir ${name} pour la fusion`,
+  'branches.nothingToMerge': (base) => `Rien à fusionner : chaque commit est déjà dans ${base}`,
+  'branches.inWorktree': (name) => `worktree ${name}`,
+  'branches.botWork': (bot, worker) => `bot ${bot}, ${worker}`,
+  'branches.uncommittedShort': (n) => `${N(n)} non commités`,
+  'branches.uncommittedTitle': (n) =>
+    `${P(n, '# fichier', '# fichiers')} non commité(s) dans son worktree : une fusion ne les prend jamais`,
+  'branches.aheadBehindTitle': (ahead, behind, base) =>
+    `${P(ahead, '# commit', '# commits')} absent(s) de ${base} ; ${P(behind, '# commit', '# commits')} de ${base} absent(s) de cette branche`,
+  'branches.commitsNotOn': (count, base) => `Commits absents de ${base} (${count})`,
+  'branches.filesAgainst': (n, base) => `Fichiers face à ${base} (${N(n)})`,
+  'branches.uncommittedIn': (n, worktree) => `Non commités dans ${worktree} (${N(n)})`,
+  'branches.uncommittedNote': 'Pas encore commités : une fusion ne les prend jamais.',
+  'branches.nothing': (base) => `Rien ici qui manque à ${base}.`,
+  'branches.noBase': 'Passez sur une branche pour y comparer les autres.',
+  'branches.noWorktree': (name) => `${name} n’est extraite dans aucun worktree.`,
+  'merge.checking': 'Recherche des conflits...',
+  'merge.previewTitle': (base) => `Fusion dans ${base} : aperçu`,
+  'merge.willMerge': (commits, files) =>
+    `Fusion sans conflit : ${P(commits, '# commit', '# commits')}, ${P(files, '# fichier', '# fichiers')}`,
+  'merge.conflicts': (files) => `Conflits dans ${files} : laissée de côté`,
+  'merge.alreadyIn': (base) => `Déjà dans ${base} : rien à fusionner`,
+  'merge.conflictFiles': (n) => `Fichiers en conflit (${N(n)})`,
+  'merge.commitsIn': (n) => `Commits (${N(n)})`,
+  'merge.filesIn': (n) => `Fichiers modifiés (${N(n)})`,
+  'merge.uncommittedOne': (branch, n) => `${P(n, '# fichier', '# fichiers')} dans le worktree de ${branch}`,
+  'merge.uncommittedStay': (items) => `Le travail non commité n’est jamais fusionné : ${items} restent où ils sont.`,
+  'merge.skippedNote': (branches) =>
+    `${branches} sont en conflit et seront laissées de côté : fusionnez-les à la main.`,
+  'merge.confirm': (n, base) => `Fusionner ${P(n, '# branche', '# branches')} dans ${base}`,
+  'merge.merging': 'Fusion en cours...',
+  'merge.safety': (base) =>
+    `Chaque branche devient un commit de fusion sur ${base}, sur cette machine seulement : rien n’est poussé, et Annuler la fusion revient en arrière en une étape.`,
+  'merge.dirtyBase': (base) =>
+    `${base} a des modifications non commitées : commitez-les ou stashez-les avant de fusionner.`,
+  'merge.noneChosen': 'Choisissez une branche à fusionner.',
+  'merge.moved': (name) => `${name} a bougé depuis l’aperçu : affichez l’aperçu de nouveau.`,
+  'merge.nothing': 'Il n’y avait rien à fusionner.',
+  'merge.allConflict': (branches) => `Rien n’a été fusionné : ${branches} sont en conflit.`,
+  'merge.done': (merged, base) => `${merged} fusionné(s) dans ${base}.`,
+  'merge.doneSkipped': (merged, base, skipped) =>
+    `${merged} fusionné(s) dans ${base} ; ${skipped} laissé(s) de côté pour conflit.`,
+  'merge.undoHint': (merged, base) => `${merged} fusionné(s) dans ${base}. Rien n’est encore poussé.`,
+  'merge.undo': 'Annuler la fusion',
+  'merge.undoMoved': (base) => `${base} a bougé après la fusion : elle ne s’annule plus en une étape.`,
+  'merge.undoPushed':
+    'La fusion est déjà poussée : l’annuler demanderait un force push, que ce panneau ne fait jamais.',
+  'merge.undone': (base) => `Fusion annulée : ${base} est revenue où elle était.`
 }

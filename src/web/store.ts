@@ -6,12 +6,17 @@ import type {
   FixRecipient,
   AgentQuestion,
   BranchCommits,
+  BranchDetail,
+  BranchOverview,
   ChangeAction,
   ChangeArea,
   ChangesScope,
   ChangeTarget,
   CommitFile,
+  DiffPage,
   LocalBranch,
+  MergePlan,
+  MergeUndo,
   ChangedFile,
   FixTarget,
   Inbox,
@@ -23,6 +28,8 @@ import type {
   PullRequest,
   PullState,
   RepoPulls,
+  WorkingChange,
+  WorkingTree,
   WorkingTreeAnswer,
   WorkspaceRef
 } from '../protocol'
@@ -39,8 +46,8 @@ export type View =
   /** The focused workspace's uncommitted changes, as Orca's Source Control shows them. */
   | { kind: 'changes' }
 
-/** A change's diff as the panel holds it, by `area:path`. */
-export type ChangeDiff = { patch: string | null; truncated: boolean } | { error: string } | 'loading'
+/** A diff shown in place, as the pages read so far; `more` while the next one is on its way. */
+export type ChangeDiff = (DiffPage & { more?: boolean }) | { error: string } | 'loading'
 
 export type FixDraft = {
   /** Which "Fix with agent" button opened it: one drawer at a time. */
@@ -101,10 +108,24 @@ export type State = {
   /** The focused workspace's working tree, read again while the Changes view is on screen. */
   changes: WorkingTreeAnswer | null
   changesError: string | null
-  /** The diffs of the changes opened in the Changes view, by `area:path`. */
-  changeDiffs: Record<string, ChangeDiff>
-  /** The changes opened in the Changes view, by `area:path`: their diffs are read again with the status. */
-  openChanges: string[]
+  /** Diffs shown in place (a commit's or another branch's file), by `diffKey`. */
+  diffs: Record<string, ChangeDiff>
+  openDiffs: string[]
+  /** The Changes tab's sections folded shut. */
+  collapsed: string[]
+  /** The menu open in the Changes tab, if any. */
+  menu: string | null
+  /** Every other branch and worktree against the shown folder's branch, while their section is open. */
+  branches: BranchOverview | null
+  branchesError: string | null
+  openBranches: string[]
+  branchDetails: Record<string, BranchDetail | { error: string } | 'loading'>
+  /** The branches picked to merge. */
+  selectedBranches: string[]
+  /** The merge preview on screen. */
+  mergePlan: MergePlan | { error: string } | 'loading' | null
+  /** The last merge, while one click can still take it back. */
+  mergeUndo: MergeUndo | null
   commitMessage: string
   /** The folders the Changes tab can show, as the worker last listed them, and when. */
   changeTargets: { targets: ChangeTarget[]; selected: string | null; at: number } | null
@@ -117,9 +138,6 @@ export type State = {
   /** Commits opened to their files, by oid. */
   openCommits: string[]
   commitFiles: Record<string, { files: CommitFile[]; truncated: boolean } | { error: string } | 'loading'>
-  /** Files of a commit opened to their diff, by `oid:path`. */
-  openCommitFiles: string[]
-  commitDiffs: Record<string, ChangeDiff>
   /** The commit box amends the last commit instead of making a new one. */
   amend: boolean
   /** The agent that wrote the message in the commit box, until it is edited or committed. */
@@ -129,7 +147,8 @@ export type State = {
 }
 
 let state: State = {
-  view: { kind: 'workspace' },
+  // Changes is the first tab, and the one the panel opens on
+  view: { kind: 'changes' },
   workspace: null,
   probe: null,
   probeError: null,
@@ -160,8 +179,17 @@ let state: State = {
   lightbox: null,
   changes: null,
   changesError: null,
-  changeDiffs: {},
-  openChanges: [],
+  diffs: {},
+  openDiffs: [],
+  collapsed: ['recent', 'stashes', 'branches'],
+  menu: null,
+  branches: null,
+  branchesError: null,
+  openBranches: [],
+  branchDetails: {},
+  selectedBranches: [],
+  mergePlan: null,
+  mergeUndo: null,
   commitMessage: '',
   changeTargets: null,
   changeDir: null,
@@ -170,8 +198,6 @@ let state: State = {
   commitsError: null,
   openCommits: [],
   commitFiles: {},
-  openCommitFiles: [],
-  commitDiffs: {},
   amend: false,
   generatedBy: null,
   branchMenu: null
@@ -242,6 +268,8 @@ export function workspacePullRequest(): { repo: string; number: number } | null 
 /** The list is on screen: asked for, or standing in for a missing workspace or PR. */
 export function showsList(): boolean {
   if (state.view.kind === 'list') return true
+  // the Changes tab needs a workspace: without one the list stands in
+  if (state.view.kind === 'changes') return !state.workspace
   return state.view.kind === 'workspace' && (!state.workspace || state.probe?.status === 'none')
 }
 
@@ -938,24 +966,29 @@ export async function openAgent(terminalId: string): Promise<void> {
   }
 }
 
-export const changeKey = (area: ChangeArea, path: string) => `${area}:${path}`
-
 /** Forgets what the Changes tab showed of a folder, when another one is shown. */
 function resetFolder(): void {
   setState({
     changes: null,
     changesError: null,
-    changeDiffs: {},
-    openChanges: [],
+    diffs: {},
+    openDiffs: [],
     commits: null,
     commitsError: null,
     openCommits: [],
     commitFiles: {},
-    openCommitFiles: [],
-    commitDiffs: {},
     amend: false,
-    branchMenu: null
+    branchMenu: null,
+    menu: null,
+    branches: null,
+    branchesError: null,
+    openBranches: [],
+    branchDetails: {},
+    selectedBranches: [],
+    mergePlan: null,
+    mergeUndo: null
   })
+  branchesAt = 0
 }
 
 /** Opens the Changes view and reads the working tree at once. */
@@ -966,6 +999,8 @@ export function showChanges(): void {
 
 /** The picker's list is read again past this age while the Changes view shows. */
 const TARGETS_MAX_AGE_MS = 15_000
+/** The other branches are compared again past this age while their section is open. */
+const BRANCHES_MAX_AGE_MS = 20_000
 
 /** What every Changes request names: the workspace and the folder shown, which the worker checks. */
 const scopeOf = (): ChangesScope | null =>
@@ -1017,11 +1052,11 @@ export function pickTarget(dir: string): void {
 
 export function togglePicker(): void {
   const open = !state.pickerOpen
-  setState({ pickerOpen: open, branchMenu: null })
+  setState({ pickerOpen: open, branchMenu: null, menu: null })
   if (open) void loadTargets()
 }
 
-/** Reads the shown folder's working tree, the diffs open on screen with it, and its commits. */
+/** Reads the shown folder's working tree, and with it its commits and, when open, the other branches. */
 export async function loadChanges(): Promise<void> {
   if (!state.workspace) return
   if (!state.changeTargets) await loadTargets()
@@ -1031,42 +1066,108 @@ export async function loadChanges(): Promise<void> {
   try {
     const answer = await request('changes.get', scope, { timeoutMs: 30_000 })
     if (!stillOn(scope)) return
-    if (!state.changes && answer.status === 'ready') void loadDraft(scope)
-    const listed = new Set(answer.status === 'ready' ? answer.changes.map((c) => changeKey(c.area, c.path)) : [])
-    // a change committed, staged or discarded meanwhile closes: its diff no longer exists
-    const open = state.openChanges.filter((key) => listed.has(key))
-    setState({ changes: answer, changesError: null, openChanges: open })
-    if (state.view.kind === 'changes') {
-      for (const key of open) void loadChangeDiff(key, true)
-      if (answer.status === 'ready') void loadCommits()
+    if (!state.changes && answer.status === 'ready') {
+      void loadDraft(scope)
+      void loadUndo()
+    }
+    setState({ changes: answer, changesError: null })
+    if (state.view.kind === 'changes' && answer.status === 'ready') {
+      void loadCommits()
+      if (!state.collapsed.includes('branches') && Date.now() - branchesAt > BRANCHES_MAX_AGE_MS) void loadBranches()
     }
   } catch (error) {
     if (stillOn(scope)) setState({ changesError: errorText(error) })
   }
 }
 
-async function loadChangeDiff(key: string, quiet = false): Promise<void> {
+/** Opens or closes a section of the Changes tab, as Orca's Source Control folds its groups. */
+export function toggleSection(key: string): void {
+  const open = state.collapsed.includes(key)
+  setState({ collapsed: open ? state.collapsed.filter((each) => each !== key) : [...state.collapsed, key] })
+  if (open && key === 'branches') void loadBranches()
+}
+
+/** Opens one of the tab's menus, or closes it when it is the open one. */
+export function toggleMenu(menu: string | null): void {
+  setState({ menu: state.menu === menu ? null : menu, branchMenu: null, pickerOpen: false })
+}
+
+/**
+ * Opens a change in Orca's main area, as clicking it in Orca's Source Control does: its diff in
+ * Orca's own diff tab, a conflict in the file itself.
+ */
+export async function openChange(change: Pick<WorkingChange, 'area' | 'path'>): Promise<void> {
   const scope = scopeOf()
   if (!scope) return
-  const at = key.indexOf(':')
-  const area = key.slice(0, at) as ChangeArea
-  const path = key.slice(at + 1)
-  if (!quiet || !state.changeDiffs[key]) setState((s) => ({ changeDiffs: { ...s.changeDiffs, [key]: 'loading' } }))
   try {
-    const diff = await request('changes.diff', { ...scope, area, path }, { timeoutMs: 30_000 })
-    if (stillOn(scope)) setState((s) => ({ changeDiffs: { ...s.changeDiffs, [key]: diff } }))
+    await request('changes.openDiff', { ...scope, area: change.area, path: change.path }, { timeoutMs: 30_000 })
   } catch (error) {
-    if (stillOn(scope)) setState((s) => ({ changeDiffs: { ...s.changeDiffs, [key]: { error: errorText(error) } } }))
+    if (stillOn(scope)) setState({ notice: { tone: 'danger', text: errorText(error) } })
   }
 }
 
-/** Opens or closes a change's diff below its row. */
-export function toggleChange(area: ChangeArea, path: string): void {
-  const key = changeKey(area, path)
-  if (state.openChanges.includes(key))
-    return setState({ openChanges: state.openChanges.filter((each) => each !== key) })
-  setState({ openChanges: [...state.openChanges, key] })
-  void loadChangeDiff(key)
+/** A diff the panel shows in place: a commit's file, a branch's file against the base, or another worktree's change. */
+export type DiffSource =
+  | { kind: 'commit'; oid: string; path: string }
+  | { kind: 'branch'; name: string; path: string }
+  | { kind: 'worktree'; name: string; area: ChangeArea; path: string }
+
+export const diffKey = (source: DiffSource): string => JSON.stringify(source)
+
+async function readDiff(scope: ChangesScope, source: DiffSource, offset: number): Promise<DiffPage> {
+  const options = { timeoutMs: 60_000 }
+  if (source.kind === 'commit')
+    return request('changes.commitDiff', { ...scope, oid: source.oid, path: source.path, offset }, options)
+  if (source.kind === 'branch')
+    return request('branches.diff', { ...scope, name: source.name, path: source.path, offset }, options)
+  return request(
+    'branches.worktreeDiff',
+    { ...scope, name: source.name, area: source.area, path: source.path, offset },
+    options
+  )
+}
+
+/** Adds the next page of a diff below what is shown: a large one never comes in one message. */
+export function joinPages(shown: ChangeDiff | undefined, page: DiffPage): ChangeDiff {
+  if (!shown || shown === 'loading' || 'error' in shown || page.offset === 0 || shown.patch === null) return page
+  return { ...page, patch: `${shown.patch}\n${page.patch ?? ''}`, offset: 0 }
+}
+
+async function loadDiff(source: DiffSource, offset = 0): Promise<void> {
+  const scope = scopeOf()
+  if (!scope) return
+  const key = diffKey(source)
+  if (offset === 0) setState((s) => ({ diffs: { ...s.diffs, [key]: 'loading' } }))
+  else
+    setState((s) => {
+      const shown = s.diffs[key]
+      return shown && shown !== 'loading' && !('error' in shown)
+        ? { diffs: { ...s.diffs, [key]: { ...shown, more: true } } }
+        : {}
+    })
+  try {
+    const page = await readDiff(scope, source, offset)
+    if (stillOn(scope)) setState((s) => ({ diffs: { ...s.diffs, [key]: joinPages(s.diffs[key], page) } }))
+  } catch (error) {
+    if (stillOn(scope)) setState((s) => ({ diffs: { ...s.diffs, [key]: { error: errorText(error) } } }))
+  }
+}
+
+/** Opens or closes a diff shown in place; a commit's never changes, so it is read once. */
+export function toggleDiff(source: DiffSource): void {
+  const key = diffKey(source)
+  if (state.openDiffs.includes(key)) return setState({ openDiffs: state.openDiffs.filter((each) => each !== key) })
+  setState({ openDiffs: [...state.openDiffs, key] })
+  const known = state.diffs[key]
+  if (source.kind === 'commit' && known && known !== 'loading' && !('error' in known)) return
+  void loadDiff(source)
+}
+
+/** The next page of a diff shown in place. */
+export function moreDiff(source: DiffSource): void {
+  const shown = state.diffs[diffKey(source)]
+  if (!shown || shown === 'loading' || 'error' in shown || shown.next === null || shown.more) return
+  void loadDiff(source, shown.next)
 }
 
 /** The branch's outgoing, incoming and recent commits; a commit that left them closes. */
@@ -1077,12 +1178,7 @@ export async function loadCommits(): Promise<void> {
     const commits = await request('changes.commits', scope, { timeoutMs: 30_000 })
     if (!stillOn(scope)) return
     const listed = new Set([...commits.outgoing, ...commits.incoming, ...commits.recent].map((c) => c.oid))
-    setState((s) => ({
-      commits,
-      commitsError: null,
-      openCommits: s.openCommits.filter((oid) => listed.has(oid)),
-      openCommitFiles: s.openCommitFiles.filter((key) => listed.has(key.slice(0, key.indexOf(':'))))
-    }))
+    setState((s) => ({ commits, commitsError: null, openCommits: s.openCommits.filter((oid) => listed.has(oid)) }))
   } catch (error) {
     if (stillOn(scope)) setState({ commitsError: errorText(error) })
   }
@@ -1106,24 +1202,131 @@ export async function toggleCommit(oid: string): Promise<void> {
   }
 }
 
-export const commitFileKey = (oid: string, path: string) => `${oid}:${path}`
-
-/** Opens or closes one file's diff in a commit. */
-export async function toggleCommitFile(oid: string, path: string): Promise<void> {
-  const key = commitFileKey(oid, path)
-  if (state.openCommitFiles.includes(key))
-    return setState({ openCommitFiles: state.openCommitFiles.filter((each) => each !== key) })
-  setState({ openCommitFiles: [...state.openCommitFiles, key] })
-  const known = state.commitDiffs[key]
-  if (known && known !== 'loading' && !('error' in known)) return
+let branchesAt = 0
+/** Compares every other branch and worktree with the shown folder's branch. */
+export async function loadBranches(): Promise<void> {
   const scope = scopeOf()
   if (!scope) return
-  setState((s) => ({ commitDiffs: { ...s.commitDiffs, [key]: 'loading' } }))
+  branchesAt = Date.now()
   try {
-    const diff = await request('changes.commitDiff', { ...scope, oid, path }, { timeoutMs: 30_000 })
-    if (stillOn(scope)) setState((s) => ({ commitDiffs: { ...s.commitDiffs, [key]: diff } }))
+    const branches = await request('branches.list', scope, { timeoutMs: 120_000 })
+    if (!stillOn(scope)) return
+    const names = new Set(branches.branches.map((branch) => branch.name))
+    setState((s) => ({
+      branches,
+      branchesError: null,
+      // a branch merged or deleted meanwhile leaves the selection
+      selectedBranches: s.selectedBranches.filter((name) => names.has(name)),
+      openBranches: s.openBranches.filter((name) => names.has(name))
+    }))
+    for (const name of state.openBranches) void loadBranch(name)
   } catch (error) {
-    if (stillOn(scope)) setState((s) => ({ commitDiffs: { ...s.commitDiffs, [key]: { error: errorText(error) } } }))
+    if (stillOn(scope)) setState({ branchesError: errorText(error) })
+  }
+}
+
+async function loadBranch(name: string): Promise<void> {
+  const scope = scopeOf()
+  if (!scope) return
+  if (!state.branchDetails[name]) setState((s) => ({ branchDetails: { ...s.branchDetails, [name]: 'loading' } }))
+  try {
+    const detail = await request('branches.detail', { ...scope, name }, { timeoutMs: 60_000 })
+    if (stillOn(scope)) setState((s) => ({ branchDetails: { ...s.branchDetails, [name]: detail } }))
+  } catch (error) {
+    if (stillOn(scope))
+      setState((s) => ({ branchDetails: { ...s.branchDetails, [name]: { error: errorText(error) } } }))
+  }
+}
+
+/** Opens or closes a branch: its commits, its files against the base and its worktree's uncommitted changes. */
+export function toggleBranch(name: string): void {
+  if (state.openBranches.includes(name))
+    return setState({ openBranches: state.openBranches.filter((each) => each !== name) })
+  setState({ openBranches: [...state.openBranches, name] })
+  void loadBranch(name)
+}
+
+/** Picks a branch for the merge, or every listed one with something to merge. */
+export function selectBranch(name: string | null, on: boolean): void {
+  const mergeable = (state.branches?.branches ?? []).filter((branch) => branch.ahead > 0).map((branch) => branch.name)
+  if (name === null) return setState({ selectedBranches: on ? mergeable : [] })
+  const rest = state.selectedBranches.filter((each) => each !== name)
+  setState({ selectedBranches: on ? [...rest, name] : rest })
+}
+
+/** The dry run of merging these branches into the base: what each brings and which conflict, before anything is written. */
+export async function previewMerge(names: string[]): Promise<void> {
+  const scope = scopeOf()
+  if (!scope || names.length === 0) return
+  setState({ mergePlan: 'loading', notice: null })
+  try {
+    const plan = await request('merge.plan', { ...scope, names }, { timeoutMs: 180_000 })
+    if (stillOn(scope) && state.mergePlan === 'loading') setState({ mergePlan: plan })
+  } catch (error) {
+    if (stillOn(scope) && state.mergePlan === 'loading') setState({ mergePlan: { error: errorText(error) } })
+  }
+}
+
+export function cancelMerge(): void {
+  setState({ mergePlan: null })
+}
+
+/** Merges what the preview showed, once confirmed; refused when the base or a branch moved since. */
+export async function confirmMerge(): Promise<boolean> {
+  const scope = scopeOf()
+  const plan = state.mergePlan
+  if (!scope || !plan || plan === 'loading' || 'error' in plan || state.busy) return false
+  const tips = plan.steps
+    .filter((step) => step.outcome === 'merge')
+    .map((step) => ({ branch: step.branch, tip: step.tip }))
+  if (tips.length === 0) return false
+  setState({ busy: t('busy.mergingBranches'), notice: null })
+  try {
+    const { message, undo } = await request(
+      'merge.run',
+      { ...scope, baseHead: plan.baseHead, tips },
+      { timeoutMs: 240_000 }
+    )
+    if (!stillOn(scope)) return true
+    setState({ mergePlan: null, mergeUndo: undo, selectedBranches: [], notice: { tone: 'success', text: message } })
+    await loadChanges()
+    void loadBranches()
+    void loadTargets()
+    return true
+  } catch (error) {
+    if (stillOn(scope)) setState({ notice: { tone: 'danger', text: errorText(error) } })
+    return false
+  } finally {
+    setState({ busy: null })
+  }
+}
+
+/** Whether the shown folder's last merge can still be taken back. */
+export async function loadUndo(): Promise<void> {
+  const scope = scopeOf()
+  if (!scope) return
+  try {
+    const { undo } = await request('merge.undo', scope, { timeoutMs: 30_000 })
+    if (stillOn(scope)) setState({ mergeUndo: undo })
+  } catch {
+    // the Undo button is a convenience: without an answer it stays hidden
+  }
+}
+
+/** Takes the last merge back in one step. */
+export async function undoLastMerge(): Promise<void> {
+  const scope = scopeOf()
+  if (!scope || state.busy) return
+  setState({ busy: t('busy.undoingMerge'), notice: null })
+  try {
+    const { message } = await request('merge.undo', { ...scope, run: true }, { timeoutMs: 60_000 })
+    if (stillOn(scope)) setState({ mergeUndo: null, notice: message ? { tone: 'success', text: message } : null })
+    await loadChanges()
+    void loadBranches()
+  } catch (error) {
+    if (stillOn(scope)) setState({ mergeUndo: null, notice: { tone: 'danger', text: errorText(error) } })
+  } finally {
+    setState({ busy: null })
   }
 }
 
@@ -1152,27 +1355,27 @@ async function loadDraft(scope: ChangesScope): Promise<void> {
   }
 }
 
-/** Opens the panel where it was left: on the Changes tab, or as usual. */
+/** Opens the panel where it was left: Changes, its first tab, unless the pull requests were on screen. */
 export async function restoreView(): Promise<void> {
   try {
     const { view } = await request('ui.view', {}, { timeoutMs: 15_000 })
-    if (view === 'changes' && state.view.kind === 'workspace') showChanges()
+    if (view === 'pulls' && state.view.kind === 'changes') showWorkspace()
   } catch {
     // the default view
   }
 }
 
 let savedView: string | null | undefined
-/** Remembers whether the Changes tab is on screen, once per change. */
+/** Remembers which tab is on screen, once per change. */
 export function saveView(): void {
-  const view = state.view.kind === 'changes' ? 'changes' : null
+  const view = state.view.kind === 'changes' ? 'changes' : 'pulls'
   if (view === savedView) return
   savedView = view
   void request('ui.view', { set: view }).catch(() => undefined)
 }
 
 export function setAmend(amend: boolean): void {
-  setState({ amend })
+  setState({ amend, menu: null })
 }
 
 /** Asks an agent for a message from what is staged and puts it in the commit box, where it can be edited. */
@@ -1195,7 +1398,7 @@ export async function toggleBranchMenu(): Promise<void> {
   if (state.branchMenu) return setState({ branchMenu: null })
   const scope = scopeOf()
   if (!scope) return
-  setState({ branchMenu: 'loading', pickerOpen: false })
+  setState({ branchMenu: 'loading', pickerOpen: false, menu: null })
   try {
     const answer = await request('changes.branches', scope, { timeoutMs: 30_000 })
     if (stillOn(scope) && state.branchMenu) setState({ branchMenu: answer })
@@ -1208,7 +1411,7 @@ export async function toggleBranchMenu(): Promise<void> {
 export async function actOnChanges(label: string, action: ChangeAction): Promise<boolean> {
   const scope = scopeOf()
   if (!scope || state.busy) return false
-  setState({ busy: label, notice: null })
+  setState({ busy: label, notice: null, menu: null })
   try {
     const remote = ['push', 'pull', 'fetch', 'sync'].includes(action.kind) || (action.kind === 'commit' && action.push)
     const { message } = await request(
@@ -1220,8 +1423,10 @@ export async function actOnChanges(label: string, action: ChangeAction): Promise
       clearTimeout(draftTimer)
       setState({ commitMessage: '', generatedBy: null, amend: false })
     }
-    if (action.kind === 'switchBranch' || action.kind === 'createBranch') setState({ branchMenu: null })
+    if (action.kind === 'switchBranch' || action.kind === 'createBranch') setState({ branchMenu: null, branches: null })
     if (message) setState({ notice: { tone: 'success', text: message } })
+    // a commit, pull or branch switch moves where the other branches stand
+    if (['commit', 'pull', 'sync', 'switchBranch', 'createBranch'].includes(action.kind)) branchesAt = 0
     await loadChanges()
     // a new branch or commit changes the picker's line for this folder
     void loadTargets()
@@ -1237,20 +1442,42 @@ export async function actOnChanges(label: string, action: ChangeAction): Promise
   }
 }
 
-/** Opens a changed file of the shown folder in Orca's editor. */
-export async function openChangedFile(path: string): Promise<void> {
-  const scope = scopeOf()
-  if (!scope) return
-  try {
-    await request('changes.open', { ...scope, path }, { timeoutMs: 30_000 })
-  } catch (error) {
-    setState({ notice: { tone: 'danger', text: errorText(error) } })
-  }
-}
-
 /** How many files the working tree has changed, for the Changes tab's count. */
 export function changeCount(): number {
   const changes = state.changes
   if (changes?.status !== 'ready') return 0
   return new Set(changes.changes.map((change) => change.path)).size
+}
+
+/** The one action the commit box's main button runs, chosen as Orca's Source Control chooses it. */
+export type PrimaryAction =
+  | { kind: 'commit'; count: number }
+  | { kind: 'amend' }
+  | { kind: 'stageAll'; count: number }
+  | { kind: 'push'; count: number }
+  | { kind: 'publish'; remote: string }
+  | { kind: 'pull'; count: number }
+  | { kind: 'sync' }
+  | { kind: 'none' }
+
+/**
+ * Commit what is staged; with nothing staged, stage everything first; with nothing to commit,
+ * push, publish, pull or sync, whichever the branch needs.
+ */
+export function primaryAction(tree: WorkingTree, amend: boolean): PrimaryAction {
+  const staged = tree.changes.filter((change) => change.area === 'staged').length
+  const conflicts = tree.changes.some((change) => change.area === 'conflict')
+  if (amend && !tree.unborn) return { kind: 'amend' }
+  if (staged > 0 || conflicts) return { kind: 'commit', count: staged }
+  const unstaged = new Set(
+    tree.changes
+      .filter((change) => change.area === 'unstaged' || change.area === 'untracked')
+      .map((change) => change.path)
+  ).size
+  if (unstaged > 0) return { kind: 'stageAll', count: unstaged }
+  if (tree.branch && !tree.upstream && tree.pushRemote) return { kind: 'publish', remote: tree.pushRemote }
+  if (tree.upstream && tree.ahead > 0 && tree.behind > 0) return { kind: 'sync' }
+  if (tree.upstream && tree.ahead > 0) return { kind: 'push', count: tree.ahead }
+  if (tree.upstream && tree.behind > 0) return { kind: 'pull', count: tree.behind }
+  return { kind: 'none' }
 }

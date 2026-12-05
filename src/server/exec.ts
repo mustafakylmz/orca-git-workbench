@@ -112,6 +112,8 @@ export type RunOptions = {
   reason?: (stderr: string) => string | null
   /** Variables added to the command's environment. */
   env?: Record<string, string>
+  /** Bytes of output kept at most; 32 MiB unless a large diff needs more. */
+  maxBuffer?: number
 }
 
 /** Runs a CLI and rejects with the stderr line that says why, so the panel can show it. */
@@ -121,7 +123,12 @@ export function run(command: string, args: string[], options: RunOptions = {}): 
     const child = execFile(
       which(command),
       args,
-      { cwd: options.cwd, timeout, maxBuffer: 32 * 1024 * 1024, env: { ...ENV, ...options.env, PATH } },
+      {
+        cwd: options.cwd,
+        timeout,
+        maxBuffer: options.maxBuffer ?? 32 * 1024 * 1024,
+        env: { ...ENV, ...options.env, PATH }
+      },
       (error, stdout, stderr) => {
         if (!error) return resolve(stdout)
         const code = (error as NodeJS.ErrnoException).code

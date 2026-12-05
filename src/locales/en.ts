@@ -521,7 +521,82 @@ export const en = {
   'fix.handedOff': (bot: string) => `Handed to ${bot}: it answers in that chat.`,
   'busy.handingOff': 'Handing over',
   'pr.handOff': 'Hand to the bot',
-  'pr.handOffNote': 'The bot gets this as a handoff in that chat and decides which worker fixes it.'
+  'pr.handOffNote': 'The bot gets this as a handoff in that chat and decides which worker fixes it.',
+
+  // the Changes tab, as Orca's Source Control
+  'changes.binaryShort': 'bin',
+  'changes.linesTitle': (added: number, removed: number) =>
+    `${s(added, 'line', 'lines')} added, ${s(removed, 'line', 'lines')} removed`,
+  'changes.moreLines': (shown: number, total: number) => `Show more (${N(shown)} of ${N(total)} lines)`,
+  'changes.stageAllCount': (n: number) => `Stage all (${N(n)})`,
+  'changes.aheadBehind': (upstream: string, ahead: number, behind: number) =>
+    `${upstream} · ${N(ahead)}↑ ${N(behind)}↓`,
+  'changes.upToDateWith': (upstream: string) => `Up to date with ${upstream}`,
+  'changes.moreActions': 'More actions',
+  'changes.noneHint': 'What you change in this worktree shows up here.',
+  'changes.openDiff': 'Opens the diff in the editor',
+  'changes.openConflict': 'Opens the file to resolve the conflict',
+  'busy.mergingBranches': 'Merging branches',
+  'busy.undoingMerge': 'Undoing the merge',
+
+  // the other branches and merging them
+  'branches.title': (base: string) => `Branches vs ${base}`,
+  'branches.hint': (base: string) =>
+    `Every other branch and worktree: what it has that ${base} has not, and merging it into ${base}`,
+  'branches.reading': 'Comparing the branches...',
+  'branches.couldNotRead': (error: string) => `Could not compare the branches: ${error}`,
+  'branches.none': (base: string) => `No other branch has work that ${base} lacks.`,
+  'branches.selectAll': 'Select all',
+  'branches.mergeSelected': (n: number) => `Merge selected (${N(n)})`,
+  'branches.mergeAll': 'Merge all',
+  'branches.mergedHidden': (n: number, base: string) =>
+    `${s(n, 'branch', 'branches')} with nothing left to merge into ${base} not listed.`,
+  'branches.truncated': (n: number) => `Only the newest ${N(n)} are listed.`,
+  'branches.pick': (name: string) => `Pick ${name} to merge`,
+  'branches.nothingToMerge': (base: string) => `Nothing to merge: every commit is already in ${base}`,
+  'branches.inWorktree': (name: string) => `worktree ${name}`,
+  'branches.botWork': (bot: string, worker: string) => `${bot} bot, ${worker}`,
+  'branches.uncommittedShort': (n: number) => `${N(n)} uncommitted`,
+  'branches.uncommittedTitle': (n: number) =>
+    `${s(n, 'file', 'files')} not committed in its worktree: a merge never takes them`,
+  'branches.aheadBehindTitle': (ahead: number, behind: number, base: string) =>
+    `${s(ahead, 'commit', 'commits')} not in ${base}; ${s(behind, 'commit', 'commits')} of ${base} not in this branch`,
+  'branches.commitsNotOn': (count: string, base: string) => `Commits not in ${base} (${count})`,
+  'branches.filesAgainst': (n: number, base: string) => `Files against ${base} (${N(n)})`,
+  'branches.uncommittedIn': (n: number, worktree: string) => `Uncommitted in ${worktree} (${N(n)})`,
+  'branches.uncommittedNote': 'Not committed yet: a merge never takes these.',
+  'branches.nothing': (base: string) => `Nothing here that ${base} lacks.`,
+  'branches.noBase': 'Check out a branch to compare the others with it.',
+  'branches.noWorktree': (name: string) => `${name} is not checked out in a worktree.`,
+  'merge.checking': 'Checking for conflicts...',
+  'merge.previewTitle': (base: string) => `Merge into ${base}: preview`,
+  'merge.willMerge': (commits: number, files: number) =>
+    `Merges cleanly: ${s(commits, 'commit', 'commits')}, ${s(files, 'file', 'files')}`,
+  'merge.conflicts': (files: string) => `Conflicts in ${files}: left out`,
+  'merge.alreadyIn': (base: string) => `Already in ${base}: nothing to merge`,
+  'merge.conflictFiles': (n: number) => `Conflicting files (${N(n)})`,
+  'merge.commitsIn': (n: number) => `Commits (${N(n)})`,
+  'merge.filesIn': (n: number) => `Files it changes (${N(n)})`,
+  'merge.uncommittedOne': (branch: string, n: number) => `${s(n, 'file', 'files')} in the worktree of ${branch}`,
+  'merge.uncommittedStay': (items: string) => `Uncommitted work is never merged: ${items} stay where they are.`,
+  'merge.skippedNote': (branches: string) => `${branches} conflict and will be left out: merge them by hand.`,
+  'merge.confirm': (n: number, base: string) => `Merge ${s(n, 'branch', 'branches')} into ${base}`,
+  'merge.merging': 'Merging...',
+  'merge.safety': (base: string) =>
+    `Each branch becomes a merge commit on ${base}, on this machine only: nothing is pushed, and Undo merge takes it all back in one step.`,
+  'merge.dirtyBase': (base: string) => `${base} has uncommitted changes: commit or stash them before merging.`,
+  'merge.noneChosen': 'Pick a branch to merge.',
+  'merge.moved': (name: string) => `${name} moved since the preview: preview the merge again.`,
+  'merge.nothing': 'There was nothing to merge.',
+  'merge.allConflict': (branches: string) => `Nothing merged: ${branches} conflict.`,
+  'merge.done': (merged: string, base: string) => `Merged ${merged} into ${base}.`,
+  'merge.doneSkipped': (merged: string, base: string, skipped: string) =>
+    `Merged ${merged} into ${base}; left out ${skipped}, which conflict.`,
+  'merge.undoHint': (merged: string, base: string) => `Merged ${merged} into ${base}. Nothing is pushed yet.`,
+  'merge.undo': 'Undo merge',
+  'merge.undoMoved': (base: string) => `${base} moved after the merge: it can no longer be undone in one step.`,
+  'merge.undoPushed': 'The merge is already pushed: undoing it would need a force push, which this panel never does.',
+  'merge.undone': (base: string) => `Undid the merge: ${base} is back where it was.`
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

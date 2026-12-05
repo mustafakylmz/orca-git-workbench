@@ -2,9 +2,10 @@
 // not pushed yet, incoming ones not pulled yet, and the recent ones before them. Each opens to its
 // files and each file to its diff, read from the commit itself, never from the working tree.
 import { t } from '../i18n.ts'
-import type { BranchCommits, CommitFile, CommitRow } from '../protocol.ts'
+import type { BranchCommits, CommitFile, CommitRow, DiffPage } from '../protocol.ts'
 import { gitReason, run } from './exec.ts'
-import { hunksOf, type Status } from './changes.ts'
+import { DIFF_BUFFER, type Status } from './changes.ts'
+import { diffCache, pageOf, parseNumstat } from './stats.ts'
 
 /** Commits a list shows at most: the rest are counted, not drawn. */
 export const MAX_COMMITS = 50
@@ -16,12 +17,46 @@ export const MAX_COMMIT_FILES = 1_000
 const FIELD = '\x1f'
 const LOG_FORMAT = ['%H', '%h', '%an', '%aI', '%s'].join('%x1f')
 
-function git(dir: string, args: string[], okExitCodes?: number[]) {
+function git(dir: string, args: string[], okExitCodes?: number[], maxBuffer?: number) {
   return run('git', ['--no-optional-locks', '-C', dir, ...args], {
     timeoutMs: 30_000,
     reason: gitReason,
-    ...(okExitCodes ? { okExitCodes } : {})
+    ...(okExitCodes ? { okExitCodes } : {}),
+    ...(maxBuffer ? { maxBuffer } : {})
   })
+}
+
+/** Reads `git log --format=%x1e%H --shortstat`: each commit's files, insertions and deletions. */
+export function parseShortstat(out: string): Map<string, { files: number; added: number; removed: number }> {
+  const stats = new Map<string, { files: number; added: number; removed: number }>()
+  for (const record of out.split('\x1e')) {
+    const [oid = '', ...rest] = record.trim().split(/\r?\n/)
+    if (!/^[0-9a-f]{7,64}$/i.test(oid.trim())) continue
+    const line = rest.join(' ')
+    const number = (pattern: RegExp) => Number(pattern.exec(line)?.[1] ?? 0)
+    stats.set(oid.trim(), {
+      files: number(/(\d+) files? changed/),
+      added: number(/(\d+) insertions?\(\+\)/),
+      removed: number(/(\d+) deletions?\(-\)/)
+    })
+  }
+  return stats
+}
+
+/** Adds each commit's line and file counts against its first parent; a failed count leaves them out. */
+export async function withStats(dir: string, commits: CommitRow[]): Promise<CommitRow[]> {
+  if (commits.length === 0) return commits
+  const out = await git(dir, [
+    'log',
+    '--no-walk=unsorted',
+    '--diff-merges=first-parent',
+    '--format=%x1e%H',
+    '--shortstat',
+    ...commits.map((commit) => commit.oid),
+    '--'
+  ]).catch(() => '')
+  const stats = parseShortstat(out)
+  return commits.map((commit) => ({ ...commit, ...stats.get(commit.oid) }))
 }
 
 /** Reads `git log -z --format=<LOG_FORMAT>`: one record per commit, fields split by US. */
@@ -104,10 +139,15 @@ export async function branchCommits(dir: string, status: Status): Promise<Branch
     : (await log(dir, ['HEAD'], RECENT_COMMITS + shownOutgoing.length))
         .filter((commit) => !seen.has(commit.oid))
         .slice(0, RECENT_COMMITS)
+  const [withOutgoing, withIncoming, withRecent] = await Promise.all([
+    withStats(dir, shownOutgoing),
+    withStats(dir, incoming.slice(0, MAX_COMMITS)),
+    withStats(dir, recent)
+  ])
   return {
-    outgoing: shownOutgoing,
-    incoming: incoming.slice(0, MAX_COMMITS),
-    recent,
+    outgoing: withOutgoing,
+    incoming: withIncoming,
+    recent: withRecent,
     outgoingMore,
     incomingMore: incoming.length > MAX_COMMITS,
     against
@@ -133,29 +173,38 @@ async function commitArgs(dir: string, oid: string): Promise<string[]> {
 /** The files one commit changed. */
 export async function commitFiles(dir: string, oid: string): Promise<{ files: CommitFile[]; truncated: boolean }> {
   const base = await commitArgs(dir, oid)
-  return parseNameStatus(await git(dir, [...base, '-z', '-M', '--name-status', '--no-color', '--no-ext-diff']))
+  const flags = ['-z', '-M', '--no-color', '--no-ext-diff']
+  const [names, numbers] = await Promise.all([
+    git(dir, [...base, ...flags, '--name-status']),
+    git(dir, [...base, ...flags, '--numstat']).catch(() => '')
+  ])
+  return withCounts(parseNameStatus(names), parseNumstat(numbers))
 }
 
+/** Puts each file's counts beside it. */
+export function withCounts<T extends { files: CommitFile[] }>(
+  list: T,
+  counts: Map<string, { added: number | null; removed: number | null }>
+): T {
+  return { ...list, files: list.files.map((file) => ({ ...file, ...counts.get(file.path) })) }
+}
+
+const diffs = diffCache()
+
 /** One file's diff in one commit; the path must be one the commit lists. */
-export async function commitFileDiff(
-  dir: string,
-  oid: string,
-  path: string
-): Promise<{ patch: string | null; truncated: boolean }> {
+export async function commitFileDiff(dir: string, oid: string, path: string, offset = 0): Promise<DiffPage> {
   const { files } = await commitFiles(dir, oid)
   const file = files.find((each) => each.path === path)
   if (!file) throw new Error(t('git.noSuchChange', path))
   const base = await commitArgs(dir, oid)
   const paths = file.from ? [file.from, file.path] : [file.path]
-  const out = await git(dir, [
-    '--literal-pathspecs',
-    ...base,
-    '-M',
-    '-p',
-    '--no-color',
-    '--no-ext-diff',
-    '--',
-    ...paths
-  ])
-  return hunksOf(out)
+  const out = await diffs(`${dir}|${oid}|${path}`, offset, () =>
+    git(
+      dir,
+      ['--literal-pathspecs', ...base, '-M', '-p', '--no-color', '--no-ext-diff', '--', ...paths],
+      undefined,
+      DIFF_BUFFER
+    )
+  )
+  return pageOf(out, offset)
 }
