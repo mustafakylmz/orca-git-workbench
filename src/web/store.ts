@@ -1558,7 +1558,54 @@ export async function actOnChanges(label: string, action: ChangeAction): Promise
 export function changeCount(): number {
   const changes = state.changes
   if (changes?.status !== 'ready') return 0
-  return new Set(changes.changes.map((change) => change.path)).size
+  // a nested worktree or repository is not a change of this one
+  return new Set(changes.changes.filter((change) => !change.nested).map((change) => change.path)).size
+}
+
+/** Files at most that Stage all stages without first saying what it will stage. */
+export const STAGE_QUIETLY_FILES = 50
+/** Added and removed lines at most that Stage all stages without first saying so. */
+export const STAGE_QUIETLY_LINES = 5_000
+
+/**
+ * What Stage all would stage from these rows: every file not staged yet, never a nested worktree or
+ * repository (those are left out and named). `confirm` is whether the set is large or surprising
+ * enough to be shown before it is staged.
+ */
+export type StagePlan = {
+  paths: string[]
+  files: number
+  added: number
+  removed: number
+  /** New folders Git tracks nothing in, each with how many of the files it holds. */
+  folders: { path: string; files: number }[]
+  /** Nested worktrees and repositories left out. */
+  leftOut: string[]
+  confirm: boolean
+}
+
+export function stagePlan(rows: readonly WorkingChange[]): StagePlan {
+  const candidates = rows.filter((row) => row.area !== 'staged')
+  const leftOut = [...new Set(candidates.filter((row) => row.nested).map((row) => row.path))]
+  const staged = candidates.filter((row) => !row.nested)
+  const paths = [...new Set(staged.map((row) => row.path))]
+  const folders = new Map<string, number>()
+  for (const row of staged) if (row.folder) folders.set(row.folder, (folders.get(row.folder) ?? 0) + 1)
+  let added = 0
+  let removed = 0
+  for (const row of staged) {
+    added += row.added ?? 0
+    removed += row.removed ?? 0
+  }
+  return {
+    paths,
+    files: paths.length,
+    added,
+    removed,
+    folders: [...folders].map(([path, files]) => ({ path, files })).sort((a, b) => b.files - a.files),
+    leftOut,
+    confirm: leftOut.length > 0 || paths.length > STAGE_QUIETLY_FILES || added + removed > STAGE_QUIETLY_LINES
+  }
 }
 
 /** The one action the commit box's main button runs, chosen as Orca's Source Control chooses it. */
@@ -1581,11 +1628,7 @@ export function primaryAction(tree: WorkingTree, amend: boolean): PrimaryAction 
   const conflicts = tree.changes.some((change) => change.area === 'conflict')
   if (amend && !tree.unborn) return { kind: 'amend' }
   if (staged > 0 || conflicts) return { kind: 'commit', count: staged }
-  const unstaged = new Set(
-    tree.changes
-      .filter((change) => change.area === 'unstaged' || change.area === 'untracked')
-      .map((change) => change.path)
-  ).size
+  const unstaged = stagePlan(tree.changes).files
   if (unstaged > 0) return { kind: 'stageAll', count: unstaged }
   if (tree.branch && !tree.upstream && tree.pushRemote) return { kind: 'publish', remote: tree.pushRemote }
   if (tree.upstream && tree.ahead > 0 && tree.behind > 0) return { kind: 'sync' }

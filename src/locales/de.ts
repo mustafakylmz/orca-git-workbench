@@ -370,6 +370,10 @@ export const de: Messages = {
   'git.noFile': 'Es wurde keine Datei angegeben.',
   'git.noSuchChange': (path) => `${path} hat diese Änderung nicht mehr.`,
   'git.outside': (path) => `${path} liegt außerhalb des Arbeitsbereichs.`,
+  'git.nestedStage': (path) =>
+    `${path} ist ein weiterer Git-Checkout in diesem: Vormerken würde ein eingebettetes Repository statt seiner Dateien eintragen. Bestätige es im Panel, um es trotzdem vorzumerken.`,
+  'git.nestedDiscard': (path) => `${path} ist ein weiterer Git-Checkout in diesem: Das Panel löscht ihn nie.`,
+  'git.nestedNoDiff': (path) => `${path} ist ein weiterer Git-Checkout in diesem: Hier gibt es keinen Diff dafür.`,
   'git.staged': (n) => `${P(n, '# Datei', '# Dateien')} vorgemerkt`,
   'git.unstaged': (n) => `Vormerkung für ${P(n, '# Datei', '# Dateien')} aufgehoben`,
   'git.discarded': (n) => `${P(n, '# Datei', '# Dateien')} verworfen`,
@@ -520,6 +524,31 @@ export const de: Messages = {
     `${P(added, '# Zeile', '# Zeilen')} hinzugefügt, ${P(removed, '# Zeile', '# Zeilen')} entfernt`,
   'changes.moreLines': (shown, total) => `Mehr anzeigen (${N(shown)} von ${N(total)} Zeilen)`,
   'changes.stageAllCount': (n) => `Alle vormerken (${N(n)})`,
+  'changes.fileCount': (n) => P(n, '# Datei', '# Dateien'),
+  'changes.nestedWorktree': 'verschachtelter Worktree',
+  'changes.nestedRepo': 'verschachteltes Repository',
+  'changes.nestedCount': (n) => `+ ${P(n, '# verschachtelter Checkout', '# verschachtelte Checkouts')}`,
+  'changes.nestedTitle': (name) =>
+    `${name} ist ein weiterer Git-Checkout in diesem Ordner (ein Worktree oder ein Repository), nicht deine Änderungen hier. „Alle vormerken“ lässt ihn aus. Zum Ausblenden ${name}/ in .gitignore oder .git/info/exclude eintragen.`,
+  'changes.nestedStagedTitle': (name) =>
+    `${name} ist als eingebettetes Repository (Gitlink) vorgemerkt, nicht mit seinen Dateien. Heb die Vormerkung auf, außer du wolltest ein Submodul hinzufügen.`,
+  'changes.embeddedTag': 'eingebettetes Repo',
+  'changes.notYourEdits': 'nicht deine Änderungen',
+  'changes.confirmStageNested': (name) =>
+    `${name} ist ein eigener Git-Checkout. Vormerken trägt ihn hier als eingebettetes Repository (Gitlink) ein, nicht seine Dateien, was selten gewollt ist. Trotzdem vormerken?`,
+  'changes.stageAnyway': 'Trotzdem vormerken',
+  'changes.newFolder': (n) => `neuer Ordner · ${P(n, '# Datei', '# Dateien')}`,
+  'changes.folderTitle': (folder, n) =>
+    `${folder}: ein neuer Ordner, in dem Git nichts verfolgt, mit ${P(n, '# nicht versionierten Datei', '# nicht versionierten Dateien')}. Klicken, um sie aufzulisten.`,
+  'changes.deleteFolder': 'Nicht versionierte Dateien des Ordners löschen',
+  'changes.stageFolder': 'Ordner vormerken',
+  'changes.stageSummary': (files, added, removed) =>
+    `${P(files, '# Datei', '# Dateien')} vormerken, +${N(added)} −${N(removed)} Zeilen?`,
+  'changes.stageFolders': (list) => `Neue Ordner: ${list}.`,
+  'changes.stageLeftOut': (n, list) =>
+    `Ausgelassen: ${P(n, '# verschachtelter Checkout', '# verschachtelte Checkouts')} (${list}), andere Worktrees oder Repositorys, nicht deine Änderungen.`,
+  'changes.stageListed': 'Jede Datei ist unten aufgelistet.',
+  'changes.stageFiles': (n) => `${P(n, '# Datei', '# Dateien')} vormerken`,
   'changes.aheadBehind': (upstream, ahead, behind) => `${upstream} · ${N(ahead)}↑ ${N(behind)}↓`,
   'changes.upToDateWith': (upstream) => `Auf dem Stand von ${upstream}`,
   'changes.moreActions': 'Weitere Aktionen',

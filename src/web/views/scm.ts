@@ -168,7 +168,8 @@ export function SectionHead({
   actions = [],
   disabled = false,
   hint,
-  icon
+  icon,
+  note
 }: {
   id: string
   title: string
@@ -178,6 +179,8 @@ export function SectionHead({
   disabled?: boolean
   hint?: string
   icon?: IconName
+  /** A word after the count, such as how many nested checkouts the section also holds. */
+  note?: string | null
 }) {
   const { collapsed } = useAppState()
   const closed = collapsed.includes(id)
@@ -187,7 +190,11 @@ export function SectionHead({
       ${icon ? html`<${Icon} name=${icon} size=${13} class="muted" />` : null}
       <h2 class="section-label truncate">${title}</h2>
       ${count === null ? null : html`<span class="pill">${count}</span>`}
-      ${totals ? html`<${Counts} added=${totals.added} removed=${totals.removed} />` : null}
+      ${note ? html`<span class="xxs muted truncate">${note}</span>` : null}
+      ${
+        // a folded section shows no line total: a number never stands without the rows behind it
+        totals && !closed ? html`<${Counts} added=${totals.added} removed=${totals.removed} />` : null
+      }
     </button>
     <span class="row-actions">
       ${actions.map((action) => html`<${ActionButton} action=${action} disabled=${disabled} />`)}

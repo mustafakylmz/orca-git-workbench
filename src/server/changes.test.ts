@@ -1,9 +1,10 @@
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
 import {
+  describeUntracked,
   diffOf,
   lineCounts,
   listBranches,
@@ -84,6 +85,49 @@ async function repo(): Promise<string> {
   await git('commit', '-q', '-m', 'first')
   return dir
 }
+
+test('a nested worktree or repository is one row, never staged or deleted by mistake; a new folder names its files', async () => {
+  const dir = await repo()
+  const git = (...args: string[]) => run('git', ['-C', dir, ...args])
+  // a worktree checked out inside the main checkout, as Orca's worktrees sit in a project folder
+  await git('worktree', 'add', '-q', '-b', 'side', 'side')
+  await mkdir(join(dir, 'other'))
+  await run('git', ['-C', join(dir, 'other'), 'init', '-q'])
+  await mkdir(join(dir, 'fresh', 'deep'), { recursive: true })
+  await writeFile(join(dir, 'fresh', 'a.txt'), 'a\n')
+  await writeFile(join(dir, 'fresh', 'deep', 'b.txt'), 'b\nb\n')
+  await writeFile(join(dir, 'loose.txt'), 'loose\n')
+
+  const changes = await describeUntracked(dir, await lineCounts(dir, (await readStatus(dir)).changes))
+  const shown = changes.map((change) => [change.path, change.nested?.kind ?? null, change.folder ?? null])
+  assert.deepEqual(shown, [
+    ['fresh/a.txt', null, 'fresh/'],
+    ['fresh/deep/b.txt', null, 'fresh/'],
+    ['loose.txt', null, null],
+    ['other/', 'repo', null],
+    ['side/', 'worktree', null]
+  ])
+  assert.equal(changes.find((change) => change.path === 'side/')?.nested?.files, 1)
+  assert.equal(changes.find((change) => change.path === 'fresh/deep/b.txt')?.added, 2)
+
+  // staging or deleting a nested checkout is refused unless staging it is asked for on purpose
+  await assert.rejects(runChangeAction(dir, { kind: 'stage', paths: ['side/'] }), /another Git checkout/)
+  await assert.rejects(runChangeAction(dir, { kind: 'discard', paths: ['side/'] }), /never deletes/)
+  assert.equal(existsSync(join(dir, 'side', 'tracked.txt')), true)
+
+  // staged on purpose, it shows as the embedded repository it became, and unstages in one step
+  await runChangeAction(dir, { kind: 'stage', paths: ['side/'], nested: true })
+  const staged = await describeUntracked(dir, (await readStatus(dir)).changes)
+  assert.deepEqual(
+    staged.filter((change) => change.area === 'staged').map((change) => [change.path, change.nested?.kind]),
+    [['side', 'worktree']]
+  )
+  await runChangeAction(dir, { kind: 'unstage', paths: ['side'] })
+  assert.equal(
+    (await readStatus(dir)).changes.some((change) => change.area === 'staged'),
+    false
+  )
+})
 
 test('stage, unstage, discard and commit act only on what git status lists', async () => {
   const dir = await repo()

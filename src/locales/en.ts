@@ -380,6 +380,11 @@ export const en = {
   'git.noFile': 'No file was named.',
   'git.noSuchChange': (path: string) => `${path} has no such change any more.`,
   'git.outside': (path: string) => `${path} is outside the workspace.`,
+  'git.nestedStage': (path: string) =>
+    `${path} is another Git checkout nested in this one: staging it would record an embedded repository, not its files. Confirm it in the panel to stage it anyway.`,
+  'git.nestedDiscard': (path: string) =>
+    `${path} is another Git checkout nested in this one: the panel never deletes it.`,
+  'git.nestedNoDiff': (path: string) => `${path} is another Git checkout nested in this one: it has no diff here.`,
   'git.staged': (n: number) => `Staged ${s(n, 'file', 'files')}`,
   'git.unstaged': (n: number) => `Unstaged ${s(n, 'file', 'files')}`,
   'git.discarded': (n: number) => `Discarded ${s(n, 'file', 'files')}`,
@@ -533,6 +538,31 @@ export const en = {
     `${s(added, 'line', 'lines')} added, ${s(removed, 'line', 'lines')} removed`,
   'changes.moreLines': (shown: number, total: number) => `Show more (${N(shown)} of ${N(total)} lines)`,
   'changes.stageAllCount': (n: number) => `Stage all (${N(n)})`,
+  'changes.fileCount': (n: number) => s(n, 'file', 'files'),
+  'changes.nestedWorktree': 'nested worktree',
+  'changes.nestedRepo': 'nested repository',
+  'changes.nestedCount': (n: number) => `+ ${s(n, 'nested checkout', 'nested checkouts')}`,
+  'changes.nestedTitle': (name: string) =>
+    `${name} is another Git checkout inside this folder (a worktree or a repository), not your edits here. Stage all leaves it out. To hide it, add ${name}/ to .gitignore or .git/info/exclude.`,
+  'changes.nestedStagedTitle': (name: string) =>
+    `${name} is staged as an embedded repository (a gitlink), not as its files. Unstage it unless you meant to add a submodule.`,
+  'changes.embeddedTag': 'embedded repo',
+  'changes.notYourEdits': 'not your edits',
+  'changes.confirmStageNested': (name: string) =>
+    `${name} is a separate Git checkout. Staging it records it here as an embedded repository (a gitlink), not its files, which is rarely what you want. Stage it anyway?`,
+  'changes.stageAnyway': 'Stage anyway',
+  'changes.newFolder': (n: number) => `new folder · ${s(n, 'file', 'files')}`,
+  'changes.folderTitle': (folder: string, n: number) =>
+    `${folder}: a new folder Git tracks nothing in, with ${s(n, 'untracked file', 'untracked files')}. Click to list them.`,
+  'changes.deleteFolder': "Delete the folder's untracked files",
+  'changes.stageFolder': 'Stage the folder',
+  'changes.stageSummary': (files: number, added: number, removed: number) =>
+    `Stage ${s(files, 'file', 'files')}, +${N(added)} −${N(removed)} lines?`,
+  'changes.stageFolders': (list: string) => `New folders: ${list}.`,
+  'changes.stageLeftOut': (n: number, list: string) =>
+    `Left out: ${s(n, 'nested checkout', 'nested checkouts')} (${list}), other worktrees or repositories, not your edits.`,
+  'changes.stageListed': 'Every file is listed below.',
+  'changes.stageFiles': (n: number) => `Stage ${s(n, 'file', 'files')}`,
   'changes.aheadBehind': (upstream: string, ahead: number, behind: number) =>
     `${upstream} · ${N(ahead)}↑ ${N(behind)}↓`,
   'changes.upToDateWith': (upstream: string) => `Up to date with ${upstream}`,

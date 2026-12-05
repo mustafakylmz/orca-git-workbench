@@ -2,7 +2,7 @@
 // conflicts, staged, unstaged and untracked, each file's diff, and the writes that panel offers.
 // Every path the panel sends must be one `git status` lists in the folder the worker resolved.
 import { t } from '../i18n.ts'
-import { rm } from 'node:fs/promises'
+import { readFile, rm, stat } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import type {
   ChangeAction,
@@ -82,7 +82,16 @@ export function parseStatus(out: string, max = MAX_CHANGES): Status {
     }
     const from = kind === '2' ? (records[++i] ?? null) : null
     const [index, worktree] = [xy[0] ?? '.', xy[1] ?? '.']
-    if (index !== '.') push({ area: 'staged', path, from, status: index })
+    // a checkout added as an embedded repository (a gitlink, `S...`): another worktree or repository staged whole
+    const embedded = index === 'A' && (parts[2] ?? '').startsWith('S')
+    if (index !== '.')
+      push({
+        area: 'staged',
+        path,
+        from,
+        status: index,
+        ...(embedded ? { nested: { kind: 'repo' as const, files: null } } : {})
+      })
     if (worktree !== '.') push({ area: 'unstaged', path, from: null, status: worktree })
   }
   return status
@@ -172,6 +181,9 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
     switch (action.kind) {
       case 'stage': {
         const rows = listed(status.changes, action.paths, ['conflict', 'unstaged', 'untracked'])
+        // another checkout inside this one would be recorded as an embedded repository: only on purpose
+        const nested = rows.find((row) => row.area === 'untracked' && isFolderRow(row.path))
+        if (nested && !action.nested) throw new Error(t('git.nestedStage', nested.path))
         await git(dir, ['add', '--all', ...fromFile], { input: pathspecs(rows.map((row) => row.path)) })
         return t('git.staged', rows.length)
       }
@@ -188,6 +200,9 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
         const tracked = rows.filter((row) => row.area === 'unstaged').map((row) => row.path)
         // restores the staged version where there is one: what is staged stays
         if (tracked.length > 0) await git(dir, ['restore', '--worktree', ...fromFile], { input: pathspecs(tracked) })
+        const nested = rows.find((row) => row.area === 'untracked' && isFolderRow(row.path))
+        // a nested worktree or repository is someone's whole checkout: the panel never deletes it
+        if (nested) throw new Error(t('git.nestedDiscard', nested.path))
         for (const row of rows.filter((each) => each.area === 'untracked')) {
           const file = resolve(dir, row.path)
           if (!file.startsWith(resolve(dir) + sep)) throw new Error(t('git.outside', row.path))
@@ -475,13 +490,85 @@ export async function lineCounts(dir: string, changes: WorkingChange[]): Promise
     changes.map(async (change): Promise<WorkingChange> => {
       if (change.area === 'staged') return { ...change, ...staged.get(change.path) }
       if (change.area === 'unstaged') return { ...change, ...unstaged.get(change.path) }
-      if (change.area === 'untracked' && counted++ < COUNTED_UNTRACKED) {
+      if (change.area === 'untracked' && !isFolderRow(change.path) && counted++ < COUNTED_UNTRACKED) {
         const file = resolve(dir, change.path)
         if (file.startsWith(root)) return { ...change, ...(await countLines(file)) }
       }
       return change
     })
   )
+}
+
+/**
+ * With `--untracked-files=all` Git lists every untracked file, except inside another checkout: a
+ * folder holding its own `.git` comes as one row, its path ending in `/`.
+ */
+export const isFolderRow = (path: string) => path.endsWith('/')
+
+/** Whether a nested checkout is a worktree (its `.git` a file pointing into a `worktrees/` folder) or a repository. */
+async function nestedKind(dir: string): Promise<'worktree' | 'repo'> {
+  const dotGit = resolve(dir, '.git')
+  try {
+    if ((await stat(dotGit)).isDirectory()) return 'repo'
+    const pointer = await readFile(dotGit, 'utf8')
+    return /^gitdir:.*[\\/]worktrees[\\/]/m.test(pointer) ? 'worktree' : 'repo'
+  } catch {
+    return 'repo'
+  }
+}
+
+/** How many files a nested checkout tracks, null when Git cannot say quickly. */
+async function trackedFiles(dir: string): Promise<number | null> {
+  try {
+    const out = await run('git', ['--no-optional-locks', '-C', dir, 'ls-files', '-z'], {
+      timeoutMs: 10_000,
+      reason: gitReason
+    })
+    return out.split('\0').filter(Boolean).length
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Marks what the rows really are: a nested worktree or repository, untracked or staged by mistake
+ * as an embedded repository (one row, never the user's edits here), and the files inside folders Git does not track at all, with that folder, so
+ * the panel lists such a folder as one row instead of thousands.
+ */
+export async function describeUntracked(dir: string, changes: WorkingChange[]): Promise<WorkingChange[]> {
+  const root = resolve(dir) + sep
+  const nested = new Map<string, WorkingChange['nested']>()
+  await Promise.all(
+    changes
+      .filter((change) => (change.area === 'untracked' && isFolderRow(change.path)) || change.nested)
+      .map(async (change) => {
+        const folder = resolve(dir, change.path)
+        if (!(folder + sep).startsWith(root)) return
+        const [kind, files] = await Promise.all([nestedKind(folder), trackedFiles(folder)])
+        nested.set(change.path, { kind, files })
+      })
+  )
+  // `--directory` names a folder Git tracks nothing in once, as `--untracked-files=normal` would
+  const deep = changes.some(
+    (change) => change.area === 'untracked' && !isFolderRow(change.path) && change.path.includes('/')
+  )
+  const folders = deep
+    ? (
+        await git(dir, ['ls-files', '--others', '--exclude-standard', '--directory', '--no-empty-directory', '-z'], {
+          timeoutMs: 20_000
+        }).catch(() => '')
+      )
+        .split('\0')
+        .filter((path) => isFolderRow(path) && !nested.has(path))
+        .sort((a, b) => a.length - b.length)
+    : []
+  return changes.map((change) => {
+    const own = nested.get(change.path)
+    if (own && (change.nested || change.area === 'untracked')) return { ...change, nested: own }
+    if (change.area !== 'untracked') return change
+    const folder = folders.find((each) => change.path.startsWith(each))
+    return folder ? { ...change, folder } : change
+  })
 }
 
 /** What the panel shows of a folder, with where a branch without upstream would be published. */
@@ -498,7 +585,7 @@ export async function workingTree(dir: string, project: string | null): Promise<
     pushRemote: target?.remote ?? null,
     checkedAt: Date.now(),
     ...status,
-    changes: await lineCounts(dir, status.changes),
+    changes: await describeUntracked(dir, await lineCounts(dir, status.changes)),
     stashes: stashes.map(({ ref: _ref, ...entry }) => entry)
   }
 }

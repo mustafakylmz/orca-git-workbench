@@ -364,6 +364,10 @@ export const tr: Messages = {
   'git.noFile': 'Hiçbir dosya belirtilmedi.',
   'git.noSuchChange': (path) => `${path} için bu değişiklik artık yok.`,
   'git.outside': (path) => `${path} çalışma alanının dışında.`,
+  'git.nestedStage': (path) =>
+    `${path} bu klasörün içindeki başka bir Git checkout'u: stage'e almak dosyalarını değil, gömülü bir repository kaydeder. Yine de almak için panelde onaylayın.`,
+  'git.nestedDiscard': (path) => `${path} bu klasörün içindeki başka bir Git checkout'u: panel onu asla silmez.`,
+  'git.nestedNoDiff': (path) => `${path} bu klasörün içindeki başka bir Git checkout'u: burada diff'i yok.`,
   'git.staged': (n) => `${N(n)} dosya stage'e alındı`,
   'git.unstaged': (n) => `${N(n)} dosya stage'den çıkarıldı`,
   'git.discarded': (n) => `${N(n)} dosyadaki değişiklikler geri alındı`,
@@ -513,6 +517,31 @@ export const tr: Messages = {
   'changes.linesTitle': (added, removed) => `${N(added)} satır eklendi, ${N(removed)} satır silindi`,
   'changes.moreLines': (shown, total) => `Devamını göster (${N(total)} satırın ${N(shown)} tanesi)`,
   'changes.stageAllCount': (n) => `Tümünü stage'e al (${N(n)})`,
+  'changes.fileCount': (n) => `${N(n)} dosya`,
+  'changes.nestedWorktree': 'iç içe worktree',
+  'changes.nestedRepo': 'iç içe repository',
+  'changes.nestedCount': (n) => `+ ${N(n)} iç içe checkout`,
+  'changes.nestedTitle': (name) =>
+    `${name} bu klasörün içindeki başka bir Git checkout'u (bir worktree ya da repository); buradaki düzenlemeleriniz değil. Tümünü stage'e al onu dışarıda bırakır. Gizlemek için ${name}/ satırını .gitignore ya da .git/info/exclude dosyasına ekleyin.`,
+  'changes.nestedStagedTitle': (name) =>
+    `${name} dosyaları olarak değil, gömülü bir repository (gitlink) olarak stage'de. Submodule eklemek istemediyseniz stage'den çıkarın.`,
+  'changes.embeddedTag': 'gömülü repo',
+  'changes.notYourEdits': 'sizin düzenlemeniz değil',
+  'changes.confirmStageNested': (name) =>
+    `${name} ayrı bir Git checkout'u. Stage'e almak onu dosyalarıyla değil, gömülü bir repository (gitlink) olarak kaydeder; bu nadiren istenir. Yine de stage'e alınsın mı?`,
+  'changes.stageAnyway': "Yine de stage'e al",
+  'changes.newFolder': (n) => `yeni klasör · ${N(n)} dosya`,
+  'changes.folderTitle': (folder, n) =>
+    `${folder}: Git'in hiçbir şeyini izlemediği yeni bir klasör, içinde izlenmeyen ${N(n)} dosya var. Listelemek için tıklayın.`,
+  'changes.deleteFolder': 'Klasördeki izlenmeyen dosyaları sil',
+  'changes.stageFolder': "Klasörü stage'e al",
+  'changes.stageSummary': (files, added, removed) =>
+    `${N(files)} dosya stage'e alınsın mı? +${N(added)} −${N(removed)} satır.`,
+  'changes.stageFolders': (list) => `Yeni klasörler: ${list}.`,
+  'changes.stageLeftOut': (n, list) =>
+    `Dışarıda bırakılanlar: ${N(n)} iç içe checkout (${list}); başka worktree ya da repository'ler, sizin düzenlemeleriniz değil.`,
+  'changes.stageListed': 'Dosyaların hepsi aşağıda listeleniyor.',
+  'changes.stageFiles': (n) => `${N(n)} dosyayı stage'e al`,
   'changes.aheadBehind': (upstream, ahead, behind) => `${upstream} · ${N(ahead)}↑ ${N(behind)}↓`,
   'changes.upToDateWith': (upstream) => `${upstream} ile güncel`,
   'changes.moreActions': 'Diğer işlemler',

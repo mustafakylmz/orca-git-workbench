@@ -393,6 +393,10 @@ export const ru: Messages = {
   'git.noFile': 'Файл не указан.',
   'git.noSuchChange': (path) => `В ${path} больше нет такого изменения.`,
   'git.outside': (path) => `${path} находится вне рабочего пространства.`,
+  'git.nestedStage': (path) =>
+    `${path} — другой checkout Git внутри этого: добавление в индекс запишет встроенный репозиторий, а не его файлы. Подтвердите это в панели, чтобы всё равно добавить.`,
+  'git.nestedDiscard': (path) => `${path} — другой checkout Git внутри этого: панель никогда его не удаляет.`,
+  'git.nestedNoDiff': (path) => `${path} — другой checkout Git внутри этого: здесь у него нет diff.`,
   'git.staged': (n) => `В индекс: ${P(n, '# файл', '# файла', '# файлов')}`,
   'git.unstaged': (n) => `Из индекса: ${P(n, '# файл', '# файла', '# файлов')}`,
   'git.discarded': (n) => `Изменения отменены: ${P(n, '# файл', '# файла', '# файлов')}`,
@@ -543,6 +547,31 @@ export const ru: Messages = {
     `Добавлено: ${P(added, '# строка', '# строки', '# строк')}, удалено: ${P(removed, '# строка', '# строки', '# строк')}`,
   'changes.moreLines': (shown, total) => `Показать ещё (${N(shown)} из ${N(total)} строк)`,
   'changes.stageAllCount': (n) => `Добавить всё в индекс (${N(n)})`,
+  'changes.fileCount': (n) => P(n, '# файл', '# файла', '# файлов'),
+  'changes.nestedWorktree': 'вложенный worktree',
+  'changes.nestedRepo': 'вложенный репозиторий',
+  'changes.nestedCount': (n) => `+ вложенных checkout: ${N(n)}`,
+  'changes.nestedTitle': (name) =>
+    `${name} — другой checkout Git в этой папке (worktree или репозиторий), а не ваши правки здесь. «Добавить всё в индекс» его пропускает. Чтобы скрыть его, добавьте ${name}/ в .gitignore или .git/info/exclude.`,
+  'changes.nestedStagedTitle': (name) =>
+    `${name} добавлен в индекс как встроенный репозиторий (gitlink), а не его файлы. Уберите его из индекса, если не собирались добавлять подмодуль.`,
+  'changes.embeddedTag': 'встроенный репозиторий',
+  'changes.notYourEdits': 'не ваши правки',
+  'changes.confirmStageNested': (name) =>
+    `${name} — отдельный checkout Git. Добавление в индекс запишет его здесь как встроенный репозиторий (gitlink), а не его файлы; обычно это не нужно. Всё равно добавить?`,
+  'changes.stageAnyway': 'Всё равно добавить',
+  'changes.newFolder': (n) => `новая папка · ${P(n, '# файл', '# файла', '# файлов')}`,
+  'changes.folderTitle': (folder, n) =>
+    `${folder}: новая папка, в которой Git ничего не отслеживает; неотслеживаемых файлов: ${N(n)}. Нажмите, чтобы показать их.`,
+  'changes.deleteFolder': 'Удалить неотслеживаемые файлы папки',
+  'changes.stageFolder': 'Добавить папку в индекс',
+  'changes.stageSummary': (files, added, removed) =>
+    `Добавить в индекс ${P(files, '# файл', '# файла', '# файлов')}, +${N(added)} −${N(removed)} строк?`,
+  'changes.stageFolders': (list) => `Новые папки: ${list}.`,
+  'changes.stageLeftOut': (n, list) =>
+    `Пропущены вложенные checkout (${N(n)}): ${list} — другие worktree или репозитории, а не ваши правки.`,
+  'changes.stageListed': 'Все файлы перечислены ниже.',
+  'changes.stageFiles': (n) => `Добавить в индекс: ${P(n, '# файл', '# файла', '# файлов')}`,
   'changes.aheadBehind': (upstream, ahead, behind) => `${upstream} · ${N(ahead)}↑ ${N(behind)}↓`,
   'changes.upToDateWith': (upstream) => `Совпадает с ${upstream}`,
   'changes.moreActions': 'Другие действия',

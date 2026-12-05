@@ -364,6 +364,11 @@ export const ja: Messages = {
   'git.noFile': 'ファイルが指定されていません。',
   'git.noSuchChange': (path) => `${path} にその変更はもうありません。`,
   'git.outside': (path) => `${path} はワークスペースの外にあります。`,
+  'git.nestedStage': (path) =>
+    `${path} はこの中にある別の Git チェックアウトです。ステージするとファイルではなく埋め込みリポジトリとして記録されます。それでもステージするにはパネルで確認してください。`,
+  'git.nestedDiscard': (path) =>
+    `${path} はこの中にある別の Git チェックアウトです。パネルから削除することはありません。`,
+  'git.nestedNoDiff': (path) => `${path} はこの中にある別の Git チェックアウトです。ここでは差分がありません。`,
   'git.staged': (n) => `${N(n)} 件のファイルをステージしました`,
   'git.unstaged': (n) => `${N(n)} 件のファイルのステージを解除しました`,
   'git.discarded': (n) => `${N(n)} 件のファイルの変更を破棄しました`,
@@ -514,6 +519,31 @@ export const ja: Messages = {
   'changes.linesTitle': (added, removed) => `${N(added)} 行追加、${N(removed)} 行削除`,
   'changes.moreLines': (shown, total) => `さらに表示 (${N(total)} 行中 ${N(shown)} 行)`,
   'changes.stageAllCount': (n) => `すべてステージ (${N(n)})`,
+  'changes.fileCount': (n) => `${N(n)} 件のファイル`,
+  'changes.nestedWorktree': '入れ子のワークツリー',
+  'changes.nestedRepo': '入れ子のリポジトリ',
+  'changes.nestedCount': (n) => `+ 入れ子のチェックアウト ${N(n)} 件`,
+  'changes.nestedTitle': (name) =>
+    `${name} はこのフォルダー内の別の Git チェックアウト (ワークツリーまたはリポジトリ) で、ここでのあなたの変更ではありません。「すべてステージ」では除外されます。隠すには ${name}/ を .gitignore か .git/info/exclude に追加してください。`,
+  'changes.nestedStagedTitle': (name) =>
+    `${name} はファイルではなく埋め込みリポジトリ (gitlink) としてステージされています。サブモジュールを追加するつもりでなければステージを解除してください。`,
+  'changes.embeddedTag': '埋め込みリポジトリ',
+  'changes.notYourEdits': 'あなたの変更ではありません',
+  'changes.confirmStageNested': (name) =>
+    `${name} は別の Git チェックアウトです。ステージするとファイルではなく埋め込みリポジトリ (gitlink) として記録され、通常は望ましくありません。それでもステージしますか？`,
+  'changes.stageAnyway': 'それでもステージ',
+  'changes.newFolder': (n) => `新しいフォルダー · ${N(n)} 件のファイル`,
+  'changes.folderTitle': (folder, n) =>
+    `${folder}: Git が何も追跡していない新しいフォルダーで、未追跡のファイルが ${N(n)} 件あります。クリックすると一覧表示します。`,
+  'changes.deleteFolder': 'フォルダーの未追跡ファイルを削除',
+  'changes.stageFolder': 'フォルダーをステージ',
+  'changes.stageSummary': (files, added, removed) =>
+    `${N(files)} 件のファイル (+${N(added)} −${N(removed)} 行) をステージしますか？`,
+  'changes.stageFolders': (list) => `新しいフォルダー: ${list}。`,
+  'changes.stageLeftOut': (n, list) =>
+    `除外: 入れ子のチェックアウト ${N(n)} 件 (${list})。別のワークツリーやリポジトリで、あなたの変更ではありません。`,
+  'changes.stageListed': 'すべてのファイルは下に一覧表示されています。',
+  'changes.stageFiles': (n) => `${N(n)} 件のファイルをステージ`,
   'changes.aheadBehind': (upstream, ahead, behind) => `${upstream} · ${N(ahead)}↑ ${N(behind)}↓`,
   'changes.upToDateWith': (upstream) => `${upstream} と同期済み`,
   'changes.moreActions': 'その他の操作',

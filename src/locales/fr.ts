@@ -381,6 +381,11 @@ export const fr: Messages = {
   'git.noFile': 'Aucun fichier indiqué.',
   'git.noSuchChange': (path) => `${path} n’a plus cette modification.`,
   'git.outside': (path) => `${path} est en dehors de l’espace de travail.`,
+  'git.nestedStage': (path) =>
+    `${path} est un autre checkout Git imbriqué dans celui-ci : le stager enregistrerait un dépôt embarqué, pas ses fichiers. Confirmez dans le panneau pour le stager quand même.`,
+  'git.nestedDiscard': (path) =>
+    `${path} est un autre checkout Git imbriqué dans celui-ci : le panneau ne le supprime jamais.`,
+  'git.nestedNoDiff': (path) => `${path} est un autre checkout Git imbriqué dans celui-ci : il n’a pas de diff ici.`,
   'git.staged': (n) => plural(L, n, { one: '# fichier stagé', other: '# fichiers stagés' }),
   'git.unstaged': (n) => plural(L, n, { one: '# fichier déstagé', other: '# fichiers déstagés' }),
   'git.discarded': (n) => `Modifications abandonnées dans ${P(n, '# fichier', '# fichiers')}`,
@@ -531,6 +536,31 @@ export const fr: Messages = {
     `${P(added, '# ligne ajoutée', '# lignes ajoutées')}, ${P(removed, '# supprimée', '# supprimées')}`,
   'changes.moreLines': (shown, total) => `Afficher plus (${N(shown)} lignes sur ${N(total)})`,
   'changes.stageAllCount': (n) => `Tout stager (${N(n)})`,
+  'changes.fileCount': (n) => P(n, '# fichier', '# fichiers'),
+  'changes.nestedWorktree': 'worktree imbriqué',
+  'changes.nestedRepo': 'dépôt imbriqué',
+  'changes.nestedCount': (n) => `+ ${P(n, '# checkout imbriqué', '# checkouts imbriqués')}`,
+  'changes.nestedTitle': (name) =>
+    `${name} est un autre checkout Git dans ce dossier (un worktree ou un dépôt), pas vos modifications ici. Tout stager le laisse de côté. Pour le masquer, ajoutez ${name}/ à .gitignore ou .git/info/exclude.`,
+  'changes.nestedStagedTitle': (name) =>
+    `${name} est stagé comme dépôt embarqué (un gitlink), pas avec ses fichiers. Déstagez-le, sauf si vous vouliez ajouter un sous-module.`,
+  'changes.embeddedTag': 'dépôt embarqué',
+  'changes.notYourEdits': 'pas vos modifications',
+  'changes.confirmStageNested': (name) =>
+    `${name} est un checkout Git distinct. Le stager l’enregistre ici comme dépôt embarqué (un gitlink), pas ses fichiers, ce qui est rarement voulu. Le stager quand même ?`,
+  'changes.stageAnyway': 'Stager quand même',
+  'changes.newFolder': (n) => `nouveau dossier · ${P(n, '# fichier', '# fichiers')}`,
+  'changes.folderTitle': (folder, n) =>
+    `${folder} : un nouveau dossier où Git ne suit rien, avec ${P(n, '# fichier non suivi', '# fichiers non suivis')}. Cliquez pour les lister.`,
+  'changes.deleteFolder': 'Supprimer les fichiers non suivis du dossier',
+  'changes.stageFolder': 'Stager le dossier',
+  'changes.stageSummary': (files, added, removed) =>
+    `Stager ${P(files, '# fichier', '# fichiers')}, +${N(added)} −${N(removed)} lignes ?`,
+  'changes.stageFolders': (list) => `Nouveaux dossiers : ${list}.`,
+  'changes.stageLeftOut': (n, list) =>
+    `Laissés de côté : ${P(n, '# checkout imbriqué', '# checkouts imbriqués')} (${list}), d’autres worktrees ou dépôts, pas vos modifications.`,
+  'changes.stageListed': 'Chaque fichier est listé ci-dessous.',
+  'changes.stageFiles': (n) => `Stager ${P(n, '# fichier', '# fichiers')}`,
   'changes.aheadBehind': (upstream, ahead, behind) => `${upstream} · ${N(ahead)}↑ ${N(behind)}↓`,
   'changes.upToDateWith': (upstream) => `À jour avec ${upstream}`,
   'changes.moreActions': 'Plus d’actions',

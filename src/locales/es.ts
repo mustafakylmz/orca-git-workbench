@@ -372,6 +372,10 @@ export const es: Messages = {
   'git.noFile': 'No se indicó ningún archivo.',
   'git.noSuchChange': (path) => `${path} ya no tiene ese cambio.`,
   'git.outside': (path) => `${path} está fuera del espacio de trabajo.`,
+  'git.nestedStage': (path) =>
+    `${path} es otro checkout de Git dentro de este: agregarlo al stage registraría un repositorio embebido, no sus archivos. Confírmalo en el panel para agregarlo de todos modos.`,
+  'git.nestedDiscard': (path) => `${path} es otro checkout de Git dentro de este: el panel nunca lo elimina.`,
+  'git.nestedNoDiff': (path) => `${path} es otro checkout de Git dentro de este: aquí no tiene diff.`,
   'git.staged': (n) => plural(L, n, { one: '# archivo agregado al stage', other: '# archivos agregados al stage' }),
   'git.unstaged': (n) => plural(L, n, { one: '# archivo quitado del stage', other: '# archivos quitados del stage' }),
   'git.discarded': (n) => plural(L, n, { one: '# archivo descartado', other: '# archivos descartados' }),
@@ -522,6 +526,31 @@ export const es: Messages = {
     `${P(added, '# línea añadida', '# líneas añadidas')}, ${P(removed, '# eliminada', '# eliminadas')}`,
   'changes.moreLines': (shown, total) => `Ver más (${N(shown)} de ${N(total)} líneas)`,
   'changes.stageAllCount': (n) => `Agregar todo al stage (${N(n)})`,
+  'changes.fileCount': (n) => P(n, '# archivo', '# archivos'),
+  'changes.nestedWorktree': 'worktree anidado',
+  'changes.nestedRepo': 'repositorio anidado',
+  'changes.nestedCount': (n) => `+ ${P(n, '# checkout anidado', '# checkouts anidados')}`,
+  'changes.nestedTitle': (name) =>
+    `${name} es otro checkout de Git dentro de esta carpeta (un worktree o un repositorio), no son tus cambios aquí. Agregar todo al stage lo deja fuera. Para ocultarlo, agrega ${name}/ a .gitignore o .git/info/exclude.`,
+  'changes.nestedStagedTitle': (name) =>
+    `${name} está en el stage como repositorio embebido (un gitlink), no con sus archivos. Quítalo del stage salvo que quisieras agregar un submódulo.`,
+  'changes.embeddedTag': 'repo embebido',
+  'changes.notYourEdits': 'no son tus cambios',
+  'changes.confirmStageNested': (name) =>
+    `${name} es un checkout de Git aparte. Agregarlo al stage lo registra aquí como repositorio embebido (un gitlink), no sus archivos, y rara vez es lo que quieres. ¿Agregarlo de todos modos?`,
+  'changes.stageAnyway': 'Agregar de todos modos',
+  'changes.newFolder': (n) => `carpeta nueva · ${P(n, '# archivo', '# archivos')}`,
+  'changes.folderTitle': (folder, n) =>
+    `${folder}: una carpeta nueva en la que Git no sigue nada, con ${P(n, '# archivo sin seguimiento', '# archivos sin seguimiento')}. Haz clic para listarlos.`,
+  'changes.deleteFolder': 'Eliminar los archivos sin seguimiento de la carpeta',
+  'changes.stageFolder': 'Agregar la carpeta al stage',
+  'changes.stageSummary': (files, added, removed) =>
+    `¿Agregar ${P(files, '# archivo', '# archivos')} al stage, +${N(added)} −${N(removed)} líneas?`,
+  'changes.stageFolders': (list) => `Carpetas nuevas: ${list}.`,
+  'changes.stageLeftOut': (n, list) =>
+    `Quedan fuera: ${P(n, '# checkout anidado', '# checkouts anidados')} (${list}), otros worktrees o repositorios, no tus cambios.`,
+  'changes.stageListed': 'Todos los archivos aparecen abajo.',
+  'changes.stageFiles': (n) => `Agregar ${P(n, '# archivo', '# archivos')} al stage`,
   'changes.aheadBehind': (upstream, ahead, behind) => `${upstream} · ${N(ahead)}↑ ${N(behind)}↓`,
   'changes.upToDateWith': (upstream) => `Al día con ${upstream}`,
   'changes.moreActions': 'Más acciones',

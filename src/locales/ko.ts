@@ -361,6 +361,11 @@ export const ko: Messages = {
   'git.noFile': '지정된 파일이 없습니다.',
   'git.noSuchChange': (path) => `${path}에 더 이상 그 변경 사항이 없습니다.`,
   'git.outside': (path) => `${path}은(는) 워크스페이스 밖에 있습니다.`,
+  'git.nestedStage': (path) =>
+    `${path}은(는) 이 안에 있는 다른 Git 체크아웃입니다. 스테이징하면 파일이 아니라 임베디드 저장소로 기록됩니다. 그래도 스테이징하려면 패널에서 확인하세요.`,
+  'git.nestedDiscard': (path) =>
+    `${path}은(는) 이 안에 있는 다른 Git 체크아웃입니다. 패널은 이를 절대 삭제하지 않습니다.`,
+  'git.nestedNoDiff': (path) => `${path}은(는) 이 안에 있는 다른 Git 체크아웃입니다. 여기에는 diff가 없습니다.`,
   'git.staged': (n) => `파일 ${N(n)}개를 스테이징했습니다`,
   'git.unstaged': (n) => `파일 ${N(n)}개의 스테이징을 해제했습니다`,
   'git.discarded': (n) => `파일 ${N(n)}개의 변경 사항을 버렸습니다`,
@@ -510,6 +515,31 @@ export const ko: Messages = {
   'changes.linesTitle': (added, removed) => `${N(added)}줄 추가, ${N(removed)}줄 삭제`,
   'changes.moreLines': (shown, total) => `더 보기 (${N(total)}줄 중 ${N(shown)}줄)`,
   'changes.stageAllCount': (n) => `모두 스테이징 (${N(n)})`,
+  'changes.fileCount': (n) => `파일 ${N(n)}개`,
+  'changes.nestedWorktree': '중첩된 워크트리',
+  'changes.nestedRepo': '중첩된 저장소',
+  'changes.nestedCount': (n) => `+ 중첩된 체크아웃 ${N(n)}개`,
+  'changes.nestedTitle': (name) =>
+    `${name}은(는) 이 폴더 안의 다른 Git 체크아웃(워크트리 또는 저장소)이며, 여기서 한 변경이 아닙니다. 모두 스테이징에서 제외됩니다. 숨기려면 ${name}/을(를) .gitignore 또는 .git/info/exclude에 추가하세요.`,
+  'changes.nestedStagedTitle': (name) =>
+    `${name}은(는) 파일이 아니라 임베디드 저장소(gitlink)로 스테이징되었습니다. 서브모듈을 추가하려던 것이 아니라면 스테이징을 해제하세요.`,
+  'changes.embeddedTag': '임베디드 저장소',
+  'changes.notYourEdits': '내 변경 아님',
+  'changes.confirmStageNested': (name) =>
+    `${name}은(는) 별도의 Git 체크아웃입니다. 스테이징하면 파일이 아니라 임베디드 저장소(gitlink)로 기록되며, 대개 원하는 결과가 아닙니다. 그래도 스테이징할까요?`,
+  'changes.stageAnyway': '그래도 스테이징',
+  'changes.newFolder': (n) => `새 폴더 · 파일 ${N(n)}개`,
+  'changes.folderTitle': (folder, n) =>
+    `${folder}: Git이 아무것도 추적하지 않는 새 폴더이며, 추적되지 않는 파일이 ${N(n)}개 있습니다. 클릭하면 목록을 표시합니다.`,
+  'changes.deleteFolder': '폴더의 추적되지 않는 파일 삭제',
+  'changes.stageFolder': '폴더 스테이징',
+  'changes.stageSummary': (files, added, removed) =>
+    `파일 ${N(files)}개(+${N(added)} −${N(removed)}줄)를 스테이징할까요?`,
+  'changes.stageFolders': (list) => `새 폴더: ${list}.`,
+  'changes.stageLeftOut': (n, list) =>
+    `제외됨: 중첩된 체크아웃 ${N(n)}개(${list}). 다른 워크트리나 저장소이며 내 변경이 아닙니다.`,
+  'changes.stageListed': '모든 파일이 아래에 나열되어 있습니다.',
+  'changes.stageFiles': (n) => `파일 ${N(n)}개 스테이징`,
   'changes.aheadBehind': (upstream, ahead, behind) => `${upstream} · ${N(ahead)}↑ ${N(behind)}↓`,
   'changes.upToDateWith': (upstream) => `${upstream}과(와) 최신 상태`,
   'changes.moreActions': '추가 작업',

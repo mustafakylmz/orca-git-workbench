@@ -312,6 +312,17 @@ export type WorkingChange = {
   path: string
   from: string | null
   status: string
+  /**
+   * An untracked file inside a folder Git does not track at all: the folder, ending in `/`. The
+   * panel lists such a folder as one row with its files under it.
+   */
+  folder?: string
+  /**
+   * An untracked folder that is a Git checkout of its own, a worktree or a repository nested in
+   * this one: never the user's edits here, and staging it would record an embedded repository.
+   * `files` is how many files that checkout tracks, null when it could not be read.
+   */
+  nested?: { kind: 'worktree' | 'repo'; files: number | null }
 } & Partial<LineCounts>
 
 /** Lines a change adds and removes, as `git diff --numstat` counts them; null for a binary file. */
@@ -496,7 +507,8 @@ export type BranchCommits = {
 export type WorkingTreeAnswer = WorkingTree | { status: 'none'; reason: string }
 
 export type ChangeAction =
-  | { kind: 'stage'; paths: string[] }
+  /** `nested` must be true to stage a nested worktree or repository, which Git records as an embedded repository. */
+  | { kind: 'stage'; paths: string[]; nested?: boolean }
   | { kind: 'unstage'; paths: string[] }
   /** Throws away unstaged edits of tracked files and deletes untracked ones; never touches what is staged. */
   | { kind: 'discard'; paths: string[] }

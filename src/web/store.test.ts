@@ -18,6 +18,9 @@ const {
   askedKeys,
   botRepos,
   changeCount,
+  STAGE_QUIETLY_FILES,
+  STAGE_QUIETLY_LINES,
+  stagePlan,
   focusedChatOf,
   mergeRecipients,
   check,
@@ -225,6 +228,28 @@ test('the Changes sections fold, the other branches shut until opened', () => {
   assert.equal(getState().collapsed.includes('branches'), true)
 })
 
+test('Stage all leaves nested checkouts out and asks first when the set is large or surprising', () => {
+  const row = (path: string, extra: Record<string, unknown> = {}) =>
+    ({ area: 'untracked', path, from: null, status: '?', added: 10, removed: 0, ...extra }) as const
+  const small = stagePlan([
+    row('a.txt'),
+    { ...row('b.txt'), area: 'unstaged', status: 'M' },
+    { ...row('c'), area: 'staged' }
+  ])
+  assert.deepEqual([small.paths, small.files, small.added, small.confirm], [['a.txt', 'b.txt'], 2, 20, false])
+
+  const nested = stagePlan([row('a.txt'), row('wt/', { nested: { kind: 'worktree', files: 400 }, added: undefined })])
+  assert.deepEqual([nested.paths, nested.leftOut, nested.confirm], [['a.txt'], ['wt/'], true])
+
+  const many = stagePlan(
+    Array.from({ length: STAGE_QUIETLY_FILES + 1 }, (_, i) => row(`gen/${i}.txt`, { folder: 'gen/', added: 1 }))
+  )
+  assert.deepEqual([many.files, many.folders, many.confirm], [51, [{ path: 'gen/', files: 51 }], true])
+
+  const long = stagePlan([row('big.txt', { added: STAGE_QUIETLY_LINES + 1 })])
+  assert.equal(long.confirm, true)
+})
+
 test("the commit box's main button does what comes next, as Orca's Source Control picks it", () => {
   const base = { ...tree([]), branch: 'main', upstream: 'origin/main', changes: [] } as unknown as Parameters<
     typeof primaryAction
@@ -240,6 +265,10 @@ test("the commit box's main button does what comes next, as Orca's Source Contro
     count: 2
   })
   assert.deepEqual(primaryAction(withChanges(change('unstaged', 'a')), true), { kind: 'amend' })
+  // a nested checkout is no file to stage: with nothing else, Stage all is not offered
+  const nested = { ...change('untracked', 'wt/'), nested: { kind: 'worktree' as const, files: 9 } }
+  assert.deepEqual(primaryAction(withChanges(change('untracked', 'b'), nested), false), { kind: 'stageAll', count: 1 })
+  assert.deepEqual(primaryAction(withChanges(nested), false), { kind: 'none' })
   assert.deepEqual(primaryAction({ ...base, ahead: 2 }, false), { kind: 'push', count: 2 })
   assert.deepEqual(primaryAction({ ...base, behind: 3 }, false), { kind: 'pull', count: 3 })
   assert.deepEqual(primaryAction({ ...base, ahead: 1, behind: 1 }, false), { kind: 'sync' })

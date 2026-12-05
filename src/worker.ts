@@ -18,7 +18,15 @@ import type {
 } from './protocol.ts'
 import { setLang, t } from './i18n.ts'
 import { runAction } from './server/actions.ts'
-import { diffOf, listBranches, readStatus, runChangeAction, switchBranch, workingTree } from './server/changes.ts'
+import {
+  diffOf,
+  isFolderRow,
+  listBranches,
+  readStatus,
+  runChangeAction,
+  switchBranch,
+  workingTree
+} from './server/changes.ts'
 import { generateCommitMessage } from './server/commit-message.ts'
 import { branchCommits, commitFileDiff, commitFiles } from './server/history.ts'
 import {
@@ -455,6 +463,8 @@ export default function activate(orca: OrcaWorkerApi): void {
     // only a change git status lists: the panel's word names it, it does not choose a file
     const row = (await readStatus(dir)).changes.find((change) => change.path === path && change.area === area)
     if (!row) throw new Error(t('git.noSuchChange', path))
+    // a nested worktree or repository is a whole checkout of its own: it has no diff here
+    if (area === 'untracked' && isFolderRow(path)) throw new Error(t('git.nestedNoDiff', path))
     // a conflict is resolved in the file itself, its markers in view
     if (area === 'conflict') return openFile(dir, path, null)
     return openDiff(dir, path, area === 'staged')

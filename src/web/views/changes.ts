@@ -16,15 +16,215 @@ import {
   type PrimaryAction,
   setAmend,
   setCommitMessage,
+  type StagePlan,
+  stagePlan,
   toggleMenu,
+  toggleSection,
   undoLastMerge,
   useAppState
 } from '../store'
 import { BranchesSection } from './branches'
 import { KindTabs } from './list'
-import { CommitItem, Counts, FileRow, Menu, type MenuItem, type RowAction, SectionHead } from './scm'
+import {
+  ActionButton,
+  CommitItem,
+  Counts,
+  FileRow,
+  Menu,
+  type MenuItem,
+  type RowAction,
+  SectionHead,
+  statusLabel
+} from './scm'
 
 const AREAS: ChangeArea[] = ['conflict', 'staged', 'unstaged', 'untracked']
+/** A new folder with at most this many files opens with them listed; a larger one opens on a click. */
+const FOLDER_OPEN_FILES = 10
+/** Names a summary spells out before it says there are more. */
+const NAMED = 3
+
+const named = (items: string[]) => items.slice(0, NAMED).join(', ') + (items.length > NAMED ? ', …' : '')
+
+/**
+ * What Stage all is about to stage, said before it does when the set is large or surprising: how
+ * many files and lines, the new folders that hold most of them, and the nested checkouts left out.
+ */
+function StageSummary({ plan, onYes, onNo }: { plan: StagePlan; onYes: () => void; onNo: () => void }) {
+  const folders = plan.folders.map((folder) => `${folder.path} (${t('changes.fileCount', folder.files)})`)
+  return html`<div class="notice warning stack" style="gap:4px;margin:2px 0 6px" role="alert">
+    <span>${t('changes.stageSummary', plan.files, plan.added, plan.removed)}</span>
+    ${folders.length > 0 ? html`<span class="xs">${t('changes.stageFolders', named(folders))}</span>` : null}
+    ${
+      plan.leftOut.length > 0
+        ? html`<span class="xs">${t('changes.stageLeftOut', plan.leftOut.length, named(plan.leftOut))}</span>`
+        : null
+    }
+    <span class="xs muted">${t('changes.stageListed')}</span>
+    <div class="row wrap" style="gap:6px;margin-top:2px">
+      <button class="btn sm primary" disabled=${plan.files === 0} onClick=${onYes}>
+        ${t('changes.stageFiles', plan.files)}
+      </button>
+      <button class="btn sm ghost" onClick=${onNo}>${t('common.cancel')}</button>
+    </div>
+  </div>`
+}
+
+/** Stages a plan's files, never its nested checkouts. */
+const stageFiles = (plan: StagePlan) => void actOnChanges(t('busy.staging'), { kind: 'stage', paths: plan.paths })
+
+/**
+ * Stage all: at once when the set is small and plain, else after its summary; the sections it
+ * stages from open, so every file it counts is listed.
+ */
+function useStageAll(): { plan: StagePlan | null; ask: (rows: WorkingChange[]) => void; close: () => void } {
+  const { collapsed } = useAppState()
+  const [plan, setPlan] = useState<StagePlan | null>(null)
+  return {
+    plan,
+    ask: (rows) => {
+      const next = stagePlan(rows)
+      if (!next.confirm) return stageFiles(next)
+      for (const area of ['unstaged', 'untracked'] as const) if (collapsed.includes(area)) toggleSection(area)
+      setPlan(next)
+    },
+    close: () => setPlan(null)
+  }
+}
+
+const nestedLabel = (nested: NonNullable<WorkingChange['nested']>) =>
+  [
+    nested.kind === 'worktree' ? t('changes.nestedWorktree') : t('changes.nestedRepo'),
+    nested.files === null ? null : t('changes.fileCount', nested.files)
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+/**
+ * A worktree or repository inside this one: one row, marked as not the user's edits. Staging it
+ * records an embedded repository, so it asks first; it is never deleted from here.
+ */
+function NestedRow({ change }: { change: WorkingChange }) {
+  const { busy } = useAppState()
+  const [confirming, setConfirming] = useState(false)
+  const name = change.path.replace(/\/$/, '')
+  const staged = change.area === 'staged'
+  const action: RowAction = staged
+    ? {
+        icon: 'minus',
+        label: t('changes.unstage'),
+        run: () => void actOnChanges(t('busy.unstaging'), { kind: 'unstage', paths: [change.path] })
+      }
+    : { icon: 'plus', label: t('changes.stage'), run: () => setConfirming(true) }
+  return html`<div>
+    <div class="file-row" title=${staged ? t('changes.nestedStagedTitle', name) : t('changes.nestedTitle', name)}>
+      <span class="file-main" style="cursor:default">
+        <${Icon} name="folderGit" size=${14} class="muted" />
+        <span class="file-text">
+          <span class="file-name">${name}/</span>
+          <span class="file-dir">${change.nested ? nestedLabel(change.nested) : null}</span>
+        </span>
+        <span class="tag">${staged ? t('changes.embeddedTag') : t('changes.notYourEdits')}</span>
+      </span>
+      <span class="row-actions"><${ActionButton} action=${action} disabled=${busy !== null} /></span>
+    </div>
+    ${
+      confirming
+        ? html`<${Confirm}
+            text=${t('changes.confirmStageNested', name)}
+            yes=${t('changes.stageAnyway')}
+            onYes=${() => {
+              setConfirming(false)
+              void actOnChanges(t('busy.staging'), { kind: 'stage', paths: [change.path], nested: true })
+            }}
+            onNo=${() => setConfirming(false)}
+          />`
+        : null
+    }
+  </div>`
+}
+
+/** A new folder Git tracks nothing in: one row with its file count and lines, its files listed under it. */
+function FolderRow({ folder, rows }: { folder: string; rows: WorkingChange[] }) {
+  const { busy } = useAppState()
+  const [open, setOpen] = useState(rows.length <= FOLDER_OPEN_FILES)
+  const [confirming, setConfirming] = useState(false)
+  const paths = rows.map((row) => row.path)
+  const sum = totals(rows)
+  const actions: RowAction[] = [
+    { icon: 'trash', label: t('changes.deleteFolder'), run: () => setConfirming(true), danger: true },
+    {
+      icon: 'plus',
+      label: t('changes.stageFolder'),
+      run: () => void actOnChanges(t('busy.staging'), { kind: 'stage', paths })
+    }
+  ]
+  return html`<div>
+    <div class="file-row">
+      <button
+        class="file-main"
+        style="padding-left:4px"
+        aria-expanded=${open}
+        title=${t('changes.folderTitle', folder, rows.length)}
+        onClick=${() => setOpen(!open)}
+      >
+        <${Icon} name="chevronRight" size=${12} class=${`chev muted${open ? ' open' : ''}`} />
+        <${Icon} name="folder" size=${14} class="muted" />
+        <span class="file-text">
+          <span class="file-name">${folder}</span>
+          <span class="file-dir">${t('changes.newFolder', rows.length)}</span>
+        </span>
+        ${sum ? html`<${Counts} added=${sum.added} removed=${sum.removed} />` : null}
+        <span class="file-status tone-success" title=${statusLabel('?')}>U</span>
+      </button>
+      <span class="row-actions">
+        ${actions.map((action) => html`<${ActionButton} action=${action} disabled=${busy !== null} />`)}
+      </span>
+    </div>
+    ${
+      confirming
+        ? html`<${Confirm}
+            text=${t('changes.confirmDeleteMany', rows.length)}
+            onYes=${() => {
+              setConfirming(false)
+              void actOnChanges(t('busy.discarding'), { kind: 'discard', paths })
+            }}
+            onNo=${() => setConfirming(false)}
+          />`
+        : null
+    }
+    ${
+      open
+        ? html`<div class="files nested">
+            ${rows.map((change) => html`<${ChangeRow} key=${change.path} change=${change} />`)}
+          </div>`
+        : null
+    }
+  </div>`
+}
+
+/** A group's rows as drawn: loose files, new folders as one row each, nested checkouts last. */
+function GroupRows({ rows }: { rows: WorkingChange[] }) {
+  const out: unknown[] = []
+  const folders = new Map<string, WorkingChange[]>()
+  for (const row of rows) {
+    if (row.nested) continue
+    if (!row.folder) {
+      out.push(html`<${ChangeRow} key=${`${row.area}:${row.path}`} change=${row} />`)
+      continue
+    }
+    const known = folders.get(row.folder)
+    if (known) {
+      known.push(row)
+      continue
+    }
+    const list = [row]
+    folders.set(row.folder, list)
+    out.push(html`<${FolderRow} key=${`folder:${row.folder}`} folder=${row.folder} rows=${list} />`)
+  }
+  for (const row of rows)
+    if (row.nested) out.push(html`<${NestedRow} key=${`${row.area}:${row.path}`} change=${row} />`)
+  return html`${out}`
+}
 
 /** Discarding cannot be undone: it asks once, in place, naming what goes. */
 export function Confirm({
@@ -102,17 +302,21 @@ function ChangeRow({ change }: { change: WorkingChange }) {
 function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
   const { busy, collapsed } = useAppState()
   const [confirming, setConfirming] = useState(false)
-  const paths = rows.map((row) => row.path)
+  const stageAll = useStageAll()
+  // a nested checkout is counted apart: it is not a file of this one
+  const files = rows.filter((row) => !row.nested)
+  const nested = rows.length - files.length
+  const paths = files.map((row) => row.path)
   const actions: RowAction[] =
     area === 'staged'
       ? [
           {
             icon: 'minus',
             label: t('changes.unstageAll'),
-            run: () => void actOnChanges(t('busy.unstaging'), { kind: 'unstage', paths })
+            run: () => void actOnChanges(t('busy.unstaging'), { kind: 'unstage', paths: rows.map((row) => row.path) })
           }
         ]
-      : area === 'conflict'
+      : area === 'conflict' || files.length === 0
         ? []
         : [
             {
@@ -121,25 +325,35 @@ function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
               run: () => setConfirming(true),
               danger: true
             },
-            {
-              icon: 'plus',
-              label: t('changes.stageAll'),
-              run: () => void actOnChanges(t('busy.staging'), { kind: 'stage', paths })
-            }
+            { icon: 'plus', label: t('changes.stageAll'), run: () => stageAll.ask(rows) }
           ]
   return html`<section class="group">
     <${SectionHead}
       id=${area}
       title=${t(`changes.section.${area}`)}
-      count=${rows.length}
-      totals=${totals(rows)}
+      count=${files.length > 0 || nested === 0 ? files.length : null}
+      note=${nested > 0 ? t('changes.nestedCount', nested) : null}
+      totals=${totals(files)}
       actions=${actions}
       disabled=${busy !== null}
     />
     ${
+      stageAll.plan
+        ? html`<${StageSummary}
+            plan=${stageAll.plan}
+            onYes=${() => {
+              const plan = stageAll.plan!
+              stageAll.close()
+              stageFiles(plan)
+            }}
+            onNo=${stageAll.close}
+          />`
+        : null
+    }
+    ${
       confirming
         ? html`<${Confirm}
-            text=${area === 'untracked' ? t('changes.confirmDeleteMany', rows.length) : t('changes.confirmDiscardMany', rows.length)}
+            text=${area === 'untracked' ? t('changes.confirmDeleteMany', files.length) : t('changes.confirmDiscardMany', files.length)}
             onYes=${() => {
               setConfirming(false)
               void actOnChanges(t('busy.discarding'), { kind: 'discard', paths })
@@ -148,13 +362,7 @@ function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
           />`
         : null
     }
-    ${
-      collapsed.includes(area)
-        ? null
-        : html`<div class="files">
-            ${rows.map((change) => html`<${ChangeRow} key=${`${change.area}:${change.path}`} change=${change} />`)}
-          </div>`
-    }
+    ${collapsed.includes(area) ? null : html`<div class="files"><${GroupRows} rows=${rows} /></div>`}
   </section>`
 }
 
@@ -203,16 +411,14 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
     if (canCommit) void actOnChanges(t('busy.committing'), { kind: 'commit', message: commitMessage, amend, push })
   }
   const action = primaryAction(tree, amend)
+  const stageAll = useStageAll()
   const run = () => {
     switch (action.kind) {
       case 'commit':
       case 'amend':
         return commit(false)
       case 'stageAll':
-        return void actOnChanges(t('busy.staging'), {
-          kind: 'stage',
-          paths: [...new Set(tree.changes.filter((change) => change.area !== 'staged').map((change) => change.path))]
-        })
+        return stageAll.ask(tree.changes)
       case 'push':
       case 'publish':
         return void actOnChanges(t('busy.pushing'), { kind: 'push' })
@@ -341,6 +547,19 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
       </button>
       <${Menu} id="commit" items=${items} />
     </div>
+    ${
+      stageAll.plan
+        ? html`<${StageSummary}
+            plan=${stageAll.plan}
+            onYes=${() => {
+              const plan = stageAll.plan!
+              stageAll.close()
+              stageFiles(plan)
+            }}
+            onNo=${stageAll.close}
+          />`
+        : null
+    }
   </div>`
 }
 

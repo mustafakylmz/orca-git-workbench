@@ -359,6 +359,10 @@ export const zhHant: Messages = {
   'git.noFile': '沒有指定檔案。',
   'git.noSuchChange': (path) => `${path} 已經沒有這項變更。`,
   'git.outside': (path) => `${path} 不在工作區內。`,
+  'git.nestedStage': (path) =>
+    `${path} 是巢狀在此處的另一個 Git 簽出：暫存它會記錄一個內嵌儲存庫，而不是其中的檔案。若仍要暫存，請在面板中確認。`,
+  'git.nestedDiscard': (path) => `${path} 是巢狀在此處的另一個 Git 簽出：面板從不刪除它。`,
+  'git.nestedNoDiff': (path) => `${path} 是巢狀在此處的另一個 Git 簽出：這裡沒有它的差異。`,
   'git.staged': (n) => `已暫存 ${N(n)} 個檔案`,
   'git.unstaged': (n) => `已取消暫存 ${N(n)} 個檔案`,
   'git.discarded': (n) => `已捨棄 ${N(n)} 個檔案的變更`,
@@ -504,6 +508,30 @@ export const zhHant: Messages = {
   'changes.linesTitle': (added, removed) => `新增 ${N(added)} 行，刪除 ${N(removed)} 行`,
   'changes.moreLines': (shown, total) => `顯示更多（${N(total)} 行中的 ${N(shown)} 行）`,
   'changes.stageAllCount': (n) => `全部暫存（${N(n)}）`,
+  'changes.fileCount': (n) => `${N(n)} 個檔案`,
+  'changes.nestedWorktree': '巢狀工作樹',
+  'changes.nestedRepo': '巢狀儲存庫',
+  'changes.nestedCount': (n) => `+ ${N(n)} 個巢狀簽出`,
+  'changes.nestedTitle': (name) =>
+    `${name} 是此資料夾中的另一個 Git 簽出（工作樹或儲存庫），不是你在這裡的修改。「全部暫存」會略過它。若要隱藏它，請將 ${name}/ 加入 .gitignore 或 .git/info/exclude。`,
+  'changes.nestedStagedTitle': (name) =>
+    `${name} 以內嵌儲存庫（gitlink）的形式被暫存，而不是其中的檔案。除非你想新增子模組，否則請取消暫存。`,
+  'changes.embeddedTag': '內嵌儲存庫',
+  'changes.notYourEdits': '不是你的修改',
+  'changes.confirmStageNested': (name) =>
+    `${name} 是一個獨立的 Git 簽出。暫存它會在這裡記錄一個內嵌儲存庫（gitlink），而不是其中的檔案，這通常不是你想要的。仍要暫存嗎？`,
+  'changes.stageAnyway': '仍然暫存',
+  'changes.newFolder': (n) => `新資料夾 · ${N(n)} 個檔案`,
+  'changes.folderTitle': (folder, n) =>
+    `${folder}：Git 未追蹤其中任何內容的新資料夾，包含 ${N(n)} 個未追蹤的檔案。點選即可列出。`,
+  'changes.deleteFolder': '刪除該資料夾中未追蹤的檔案',
+  'changes.stageFolder': '暫存該資料夾',
+  'changes.stageSummary': (files, added, removed) => `暫存 ${N(files)} 個檔案（+${N(added)} −${N(removed)} 行）？`,
+  'changes.stageFolders': (list) => `新資料夾：${list}。`,
+  'changes.stageLeftOut': (n, list) =>
+    `已略過：${N(n)} 個巢狀簽出（${list}），它們是其他工作樹或儲存庫，不是你的修改。`,
+  'changes.stageListed': '所有檔案都列在下方。',
+  'changes.stageFiles': (n) => `暫存 ${N(n)} 個檔案`,
   'changes.aheadBehind': (upstream, ahead, behind) => `${upstream} · ${N(ahead)}↑ ${N(behind)}↓`,
   'changes.upToDateWith': (upstream) => `與 ${upstream} 同步`,
   'changes.moreActions': '更多動作',
