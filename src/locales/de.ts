@@ -706,7 +706,7 @@ export const de: Messages = {
   'merge.inTheWay': (files) =>
     `Git verfolgt diese Dateien von Ihnen nicht, und der Merge würde sie überschreiben: ${files}. Nichts wurde geändert. Verschieben oder benennen Sie sie zuerst um.`,
   'merge.notRestored': (files) =>
-    `Der Merge brach mittendrin ab, und diese Dateien ließen sich nicht wiederherstellen: ${files}.`,
+    `Git brach mittendrin ab. Diese Dateien blieben, wie sie jetzt sind, da sie neuere Änderungen enthalten können: ${files}. Prüfen Sie sie, bevor Sie weitermachen.`,
   'changes.alsoIn': (name) => `auch in ${name}`,
   'changes.alsoInMany': (n) => `in ${P(n, '# weiterem Worktree', '# weiteren Worktrees')}`,
   'changes.alsoInTitle': (worktrees) =>
@@ -733,5 +733,8 @@ export const de: Messages = {
   'changes.stageShown': (n) => `${P(n, '# angezeigte Datei', '# angezeigte Dateien')} vormerken`,
   'changes.unstageShown': (n) => `Vormerkung für ${P(n, '# angezeigte Datei', '# angezeigte Dateien')} aufheben`,
   'changes.explainStageShown': (n, hidden) =>
-    `Merkt nur ${P(n, 'die # angezeigte Datei', 'die # angezeigten Dateien')} vor. ${P(hidden, '# weitere blendet der Filter aus, sie bleibt', '# weitere blendet der Filter aus, sie bleiben')} unverändert.`
+    `Merkt nur ${P(n, 'die # angezeigte Datei', 'die # angezeigten Dateien')} vor. ${P(hidden, '# weitere blendet der Filter aus, sie bleibt', '# weitere blendet der Filter aus, sie bleiben')} unverändert.`,
+  'merge.wouldStop': (reason) => `Nichts wurde geändert, weil Git mittendrin abgebrochen hätte: ${reason}`,
+  'merge.inUse': (files) =>
+    `Ein anderes Programm hat diese Dateien geöffnet, daher wurde nichts geändert: ${files}. Schließen Sie sie dort und versuchen Sie es erneut.`
 }

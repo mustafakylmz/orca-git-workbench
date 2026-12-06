@@ -684,7 +684,8 @@ export const ko: Messages = {
   'sync.nothingNew': (upstream) => `${upstream}에 더 이상 새로운 것이 없습니다. 푸시를 눌러 커밋을 보내세요.`,
   'merge.inTheWay': (files) =>
     `Git이 추적하지 않는 내 파일을 병합이 덮어쓰게 됩니다: ${files}. 아무것도 변경되지 않았습니다. 먼저 옮기거나 이름을 바꾸세요.`,
-  'merge.notRestored': (files) => `병합이 도중에 멈췄고 다음 파일을 원래대로 되돌리지 못했습니다: ${files}.`,
+  'merge.notRestored': (files) =>
+    `Git이 도중에 멈췄습니다. 다음 파일은 더 새로운 편집이 있을 수 있어 지금 그대로 두었습니다: ${files}. 계속하기 전에 확인하세요.`,
   'changes.alsoIn': (name) => `${name}에도`,
   'changes.alsoInMany': (n) => `다른 워크트리 ${N(n)}개에도`,
   'changes.alsoInTitle': (worktrees) =>
@@ -708,5 +709,8 @@ export const ko: Messages = {
   'changes.stageShown': (n) => `표시된 파일 ${N(n)}개 스테이징`,
   'changes.unstageShown': (n) => `표시된 파일 ${N(n)}개 스테이징 해제`,
   'changes.explainStageShown': (n, hidden) =>
-    `화면에 있는 파일 ${N(n)}개만 스테이징합니다. 필터로 숨겨진 ${N(hidden)}개는 그대로 둡니다.`
+    `화면에 있는 파일 ${N(n)}개만 스테이징합니다. 필터로 숨겨진 ${N(hidden)}개는 그대로 둡니다.`,
+  'merge.wouldStop': (reason) => `Git이 도중에 멈추게 되어 아무것도 변경하지 않았습니다: ${reason}`,
+  'merge.inUse': (files) =>
+    `다른 프로그램이 다음 파일을 열고 있어 아무것도 변경하지 않았습니다: ${files}. 그 프로그램에서 닫고 다시 시도하세요.`
 }

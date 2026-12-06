@@ -662,7 +662,8 @@ export const zhHant: Messages = {
   'sync.nothingNew': (upstream) => `${upstream} 已沒有新內容。按推送即可傳送你的提交。`,
   'merge.inTheWay': (files) =>
     `Git 未追蹤你的這些檔案，合併會覆寫它們：${files}。未做任何變更。請先移動或重新命名它們。`,
-  'merge.notRestored': (files) => `合併中途停止，以下檔案未能恢復原狀：${files}。`,
+  'merge.notRestored': (files) =>
+    `Git 中途停止。以下檔案可能含有較新的編輯，因此保持現狀：${files}。繼續之前請先檢查它們。`,
   'changes.alsoIn': (name) => `也在 ${name}`,
   'changes.alsoInMany': (n) => `也在另外 ${N(n)} 個工作樹`,
   'changes.alsoInTitle': (worktrees) =>
@@ -683,5 +684,7 @@ export const zhHant: Messages = {
   'changes.shownOf': (shown, all) => `${N(shown)} / ${N(all)} 個檔案`,
   'changes.stageShown': (n) => `暫存顯示的 ${N(n)} 個檔案`,
   'changes.unstageShown': (n) => `取消暫存顯示的 ${N(n)} 個檔案`,
-  'changes.explainStageShown': (n, hidden) => `僅暫存畫面上的 ${N(n)} 個檔案。被篩選隱藏的 ${N(hidden)} 個保持不變。`
+  'changes.explainStageShown': (n, hidden) => `僅暫存畫面上的 ${N(n)} 個檔案。被篩選隱藏的 ${N(hidden)} 個保持不變。`,
+  'merge.wouldStop': (reason) => `Git 會中途停止，因此未做任何變更：${reason}`,
+  'merge.inUse': (files) => `其他程式正開啟這些檔案，因此未做任何變更：${files}。請在那裡關閉後再試。`
 }

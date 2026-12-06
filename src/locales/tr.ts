@@ -692,7 +692,8 @@ export const tr: Messages = {
     `${upstream} üzerinde artık yeni bir şey yok. Commit'lerinizi göndermek için Push'a basın.`,
   'merge.inTheWay': (files) =>
     `Git'in izlemediği şu dosyalarınızın üzerine merge yazardı: ${files}. Hiçbir şey değiştirilmedi. Önce onları taşıyın ya da yeniden adlandırın.`,
-  'merge.notRestored': (files) => `Merge yarıda kaldı ve şu dosyalar eski haline getirilemedi: ${files}.`,
+  'merge.notRestored': (files) =>
+    `Git yarıda kaldı. Şu dosyalar, daha yeni düzenlemeler içerebileceği için şu anki halleriyle bırakıldı: ${files}. Devam etmeden önce onlara bakın.`,
   'changes.alsoIn': (name) => `${name} içinde de`,
   'changes.alsoInMany': (n) => `${N(n)} worktree'de daha`,
   'changes.alsoInTitle': (worktrees) =>
@@ -716,5 +717,8 @@ export const tr: Messages = {
   'changes.stageShown': (n) => `Görünen ${N(n)} dosyayı stage'e al`,
   'changes.unstageShown': (n) => `Görünen ${N(n)} dosyayı stage'den çıkar`,
   'changes.explainStageShown': (n, hidden) =>
-    `Yalnızca ekrandaki ${N(n)} dosyayı stage'e alır. Filtrenin gizlediği ${N(hidden)} dosya olduğu gibi kalır.`
+    `Yalnızca ekrandaki ${N(n)} dosyayı stage'e alır. Filtrenin gizlediği ${N(hidden)} dosya olduğu gibi kalır.`,
+  'merge.wouldStop': (reason) => `Git yarıda kalacağı için hiçbir şey değiştirilmedi: ${reason}`,
+  'merge.inUse': (files) =>
+    `Şu dosyalar başka bir programda açık olduğu için hiçbir şey değiştirilmedi: ${files}. Onları orada kapatıp yeniden deneyin.`
 }

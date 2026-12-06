@@ -717,7 +717,7 @@ export const en = {
   'merge.inTheWay': (files: string) =>
     `Git does not track these files of yours, and the merge would overwrite them: ${files}. Nothing was changed. Move or rename them first.`,
   'merge.notRestored': (files: string) =>
-    `The merge stopped halfway, and these files could not be put back as they were: ${files}.`,
+    `Git stopped halfway. These files were left as they are now, since they may hold newer edits: ${files}. Check them before you go on.`,
   'changes.alsoIn': (name: string) => `also in ${name}`,
   'changes.alsoInMany': (n: number) => `in ${s(n, 'other worktree', 'other worktrees')}`,
   'changes.alsoInTitle': (worktrees: string) =>
@@ -741,7 +741,10 @@ export const en = {
   'changes.stageShown': (n: number) => `Stage the ${s(n, 'file', 'files')} shown`,
   'changes.unstageShown': (n: number) => `Unstage the ${s(n, 'file', 'files')} shown`,
   'changes.explainStageShown': (n: number, hidden: number) =>
-    `Stages only the ${s(n, 'file', 'files')} on screen. The filter hides ${s(hidden, 'other', 'others')}, left as they are.`
+    `Stages only the ${s(n, 'file', 'files')} on screen. The filter hides ${s(hidden, 'other', 'others')}, left as they are.`,
+  'merge.wouldStop': (reason: string) => `Nothing was changed, because Git would have stopped halfway: ${reason}`,
+  'merge.inUse': (files: string) =>
+    `Another program has these files open, so nothing was changed: ${files}. Close them there and try again.`
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

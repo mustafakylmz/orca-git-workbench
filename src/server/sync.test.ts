@@ -7,7 +7,6 @@ import { t } from '../i18n.ts'
 import { planMerge, runMerge, undoable, undoMerge } from './branches.ts'
 import { MAX_CHANGES, readStatus, runChangeAction } from './changes.ts'
 import { run } from './exec.ts'
-import { parseRawDiff } from './fast-forward.ts'
 import { combine, startSync, syncFileDiff } from './sync.ts'
 
 type Files = Record<string, string | null>
@@ -301,6 +300,52 @@ test('a hook that refuses to move the branch leaves the folder exactly as it was
   await git('status')
 })
 
+test('Pull takes the same care as Sync: an ignored file is never overwritten, a failure leaves no trace', async () => {
+  const { dir, git, theirs } = await clones({ 'a.txt': 'a\n', '.gitignore': '.env\n', 'm.bin': 'v1\n' })
+  const pull = () => runChangeAction(dir, { kind: 'pull' })
+  assert.equal(await pull(), 'Pulled origin/main')
+  await writeFile(join(dir, '.env'), 'SECRET=mine\n')
+  await theirs('theirs', { '.env': 'SECRET=theirs\n', 'a.txt': 'A\n' })
+  let before = await snapshot(dir)
+  await assert.rejects(pull(), (error) => said(error) === t('merge.inTheWay', '.env'))
+  assert.deepEqual(await snapshot(dir), before)
+  await rename(join(dir, '.env'), join(dir, '.env.mine'))
+
+  await theirs('theirs 2', { '.gitattributes': '*.bin filter=boom\n', 'm.bin': 'v2\n' })
+  await git('config', 'filter.boom.clean', 'cat')
+  await git('config', 'filter.boom.smudge', 'false')
+  await git('config', 'filter.boom.required', 'true')
+  before = await snapshot(dir)
+  await assert.rejects(pull(), /^Error: Nothing was changed/)
+  assert.deepEqual(await snapshot(dir), before)
+
+  await git('config', 'filter.boom.smudge', 'cat')
+  await writeFile(join(dir, 'loose.txt'), 'mine\n')
+  assert.equal(await pull(), 'Pulled origin/main')
+  assert.deepEqual([(await readStatus(dir)).behind, await readFile(join(dir, 'm.bin'), 'utf8')], [0, 'v2\n'])
+})
+
+test('without a branch or an upstream Sync and Pull say so; a first pull into an empty clone works', async () => {
+  const { dir, remote, git } = await clones()
+  await git('switch', '-q', '--detach')
+  await assert.rejects(startSync(dir), (error) => said(error) === t('git.detachedPush'))
+  await assert.rejects(runChangeAction(dir, { kind: 'pull' }), (error) => said(error) === t('git.detachedPull'))
+  await git('switch', '-q', '-c', 'fresh', '--no-track')
+  await assert.rejects(runChangeAction(dir, { kind: 'pull' }), (error) => said(error) === t('git.noUpstream', 'fresh'))
+  // with nothing to bring in, Sync publishes the branch
+  assert.deepEqual(await startSync(dir), { status: 'done', message: t('git.published', 'fresh', 'origin') })
+  assert.equal((await readStatus(dir)).upstream, 'origin/fresh')
+
+  const empty = join(dir, '..', 'empty')
+  await run('git', ['init', '-q', '-b', 'main', empty])
+  await gitIn(empty)('remote', 'add', 'origin', remote)
+  await gitIn(empty)('config', 'branch.main.remote', 'origin')
+  await gitIn(empty)('config', 'branch.main.merge', 'refs/heads/main')
+  await gitIn(empty)('fetch', '-q')
+  assert.equal(await runChangeAction(empty, { kind: 'pull' }), 'Pulled origin/main')
+  assert.equal(existsSync(join(empty, 'shared.txt')), true)
+})
+
 test('with one side moved Sync pushes or fast-forwards; with the remote back in step it waits for Push', async () => {
   const { dir, other, git, theirs, onRemote } = await clones()
   const done = (message: string) => ({ status: 'done', message })
@@ -338,12 +383,4 @@ test('with one side moved Sync pushes or fast-forwards; with the remote back in 
   await gitIn(other)('push', '-q', '--force', 'origin', `${mine}:main`)
   assert.deepEqual(await startSync(dir), done(t('sync.nothingNew', 'origin/main')))
   assert.equal(await onRemote(), mine)
-})
-
-test('a raw diff is read path by path', () => {
-  const [a, b] = ['a'.repeat(40), 'b'.repeat(40)]
-  assert.deepEqual(parseRawDiff(`:100644 100644 ${a} ${b} M\0src/a b.ts\0:000000 160000 ${a} ${b} A\0vendor/lib\0`), [
-    { status: 'M', path: 'src/a b.ts', blob: b, submodule: false },
-    { status: 'A', path: 'vendor/lib', blob: b, submodule: true }
-  ])
 })

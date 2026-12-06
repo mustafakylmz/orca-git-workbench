@@ -721,7 +721,7 @@ export const fr: Messages = {
   'merge.inTheWay': (files) =>
     `Git ne suit pas ces fichiers à vous, et la fusion les écraserait : ${files}. Rien n’a été modifié. Déplacez-les ou renommez-les d’abord.`,
   'merge.notRestored': (files) =>
-    `La fusion s’est arrêtée à mi-chemin et ces fichiers n’ont pas pu être remis en état : ${files}.`,
+    `Git s’est arrêté à mi-chemin. Ces fichiers ont été laissés tels quels, car ils peuvent contenir des modifications plus récentes : ${files}. Vérifiez-les avant de continuer.`,
   'changes.alsoIn': (name) => `aussi dans ${name}`,
   'changes.alsoInMany': (n) => `dans ${P(n, '# autre worktree', '# autres worktrees')}`,
   'changes.alsoInTitle': (worktrees) =>
@@ -747,5 +747,8 @@ export const fr: Messages = {
   'changes.stageShown': (n) => `Stager ${P(n, '# fichier affiché', '# fichiers affichés')}`,
   'changes.unstageShown': (n) => `Déstager ${P(n, '# fichier affiché', '# fichiers affichés')}`,
   'changes.explainStageShown': (n, hidden) =>
-    `Stage uniquement ${P(n, 'le # fichier affiché', 'les # fichiers affichés')}. Le filtre en masque ${P(hidden, '# autre, laissé tel quel', '# autres, laissés tels quels')}.`
+    `Stage uniquement ${P(n, 'le # fichier affiché', 'les # fichiers affichés')}. Le filtre en masque ${P(hidden, '# autre, laissé tel quel', '# autres, laissés tels quels')}.`,
+  'merge.wouldStop': (reason) => `Rien n’a été modifié, car Git se serait arrêté à mi-chemin : ${reason}`,
+  'merge.inUse': (files) =>
+    `Un autre programme a ces fichiers ouverts, rien n’a donc été modifié : ${files}. Fermez-les là-bas et réessayez.`
 }

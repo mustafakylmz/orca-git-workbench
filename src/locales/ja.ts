@@ -692,7 +692,8 @@ export const ja: Messages = {
   'sync.nothingNew': (upstream) => `${upstream} に新しいものはもうありません。プッシュを押すとコミットを送信します。`,
   'merge.inTheWay': (files) =>
     `Git が追跡していない次のファイルがマージで上書きされます: ${files}。何も変更していません。先に移動するか名前を変えてください。`,
-  'merge.notRestored': (files) => `マージが途中で止まり、次のファイルを元に戻せませんでした: ${files}。`,
+  'merge.notRestored': (files) =>
+    `Git が途中で止まりました。次のファイルは新しい編集を含む可能性があるため、今のまま残しています: ${files}。続ける前に確認してください。`,
   'changes.alsoIn': (name) => `${name} にも`,
   'changes.alsoInMany': (n) => `他の ${N(n)} ワークツリーにも`,
   'changes.alsoInTitle': (worktrees) =>
@@ -717,5 +718,8 @@ export const ja: Messages = {
   'changes.stageShown': (n) => `表示中の ${N(n)} ファイルをステージ`,
   'changes.unstageShown': (n) => `表示中の ${N(n)} ファイルのステージを解除`,
   'changes.explainStageShown': (n, hidden) =>
-    `画面に表示中の ${N(n)} ファイルだけをステージします。フィルターで隠れている ${N(hidden)} ファイルはそのままです。`
+    `画面に表示中の ${N(n)} ファイルだけをステージします。フィルターで隠れている ${N(hidden)} ファイルはそのままです。`,
+  'merge.wouldStop': (reason) => `Git が途中で止まるため、何も変更していません: ${reason}`,
+  'merge.inUse': (files) =>
+    `次のファイルを別のプログラムが開いているため、何も変更していません: ${files}。そちらで閉じてからやり直してください。`
 }

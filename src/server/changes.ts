@@ -17,6 +17,7 @@ import type {
 } from '../protocol.ts'
 import { gitReason, run } from './exec.ts'
 import { dropStash, popStash } from './stash.ts'
+import { pullUpstream } from './sync.ts'
 import { countLines, diffCache, pageOf, parseNumstat } from './stats.ts'
 
 /** More rows than a panel can show: a build folder nobody ignored would list thousands. */
@@ -235,13 +236,8 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
       }
       case 'push':
         return push(dir, status)
-      case 'pull': {
-        if (!status.branch) throw new Error(t('git.detachedPull'))
-        if (!status.upstream) throw new Error(t('git.noUpstream', status.branch))
-        // only a fast-forward: a merge or rebase with conflicts belongs in the editor, not a click
-        await git(dir, ['pull', '--ff-only', '--no-rebase'], { timeoutMs: 120_000 })
-        return t('git.pulled', status.upstream)
-      }
+      case 'pull':
+        return pullUpstream(dir)
       case 'fetch':
         await git(dir, ['fetch', '--quiet'], { timeoutMs: 120_000 })
         return t('git.fetched')

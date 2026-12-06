@@ -713,7 +713,7 @@ export const pt: Messages = {
   'merge.inTheWay': (files) =>
     `O Git não rastreia estes seus arquivos e o merge os sobrescreveria: ${files}. Nada foi alterado. Mova-os ou renomeie-os primeiro.`,
   'merge.notRestored': (files) =>
-    `O merge parou no meio e estes arquivos não puderam voltar a ser como eram: ${files}.`,
+    `O Git parou no meio. Estes arquivos ficaram como estão agora, pois podem ter edições mais novas: ${files}. Confira-os antes de continuar.`,
   'changes.alsoIn': (name) => `também em ${name}`,
   'changes.alsoInMany': (n) => `em ${P(n, 'outro # worktree', 'outros # worktrees')}`,
   'changes.alsoInTitle': (worktrees) =>
@@ -738,5 +738,8 @@ export const pt: Messages = {
   'changes.stageShown': (n) => `Adicionar ao stage ${P(n, 'o # arquivo exibido', 'os # arquivos exibidos')}`,
   'changes.unstageShown': (n) => `Remover do stage ${P(n, 'o # arquivo exibido', 'os # arquivos exibidos')}`,
   'changes.explainStageShown': (n, hidden) =>
-    `Adiciona ao stage só ${P(n, 'o # arquivo na tela', 'os # arquivos na tela')}. O filtro oculta ${P(hidden, 'mais #, que fica como está', 'mais #, que ficam como estão')}.`
+    `Adiciona ao stage só ${P(n, 'o # arquivo na tela', 'os # arquivos na tela')}. O filtro oculta ${P(hidden, 'mais #, que fica como está', 'mais #, que ficam como estão')}.`,
+  'merge.wouldStop': (reason) => `Nada foi alterado, porque o Git teria parado no meio: ${reason}`,
+  'merge.inUse': (files) =>
+    `Outro programa está com estes arquivos abertos, então nada foi alterado: ${files}. Feche-os lá e tente de novo.`
 }

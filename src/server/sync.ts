@@ -25,6 +25,27 @@ const tryCombining = async (dir: string, head: string, upstream: string, tip: st
 }
 
 /**
+ * Pull: fetches and fast-forwards, with the same care as Sync. Both sides having new commits is
+ * refused, as a merge is Sync's to preview. The caller holds the folder's turn.
+ */
+export async function pullUpstream(dir: string): Promise<string> {
+  const before = await readStatus(dir)
+  if (!before.branch) throw new Error(t('git.detachedPull'))
+  if (!before.upstream) throw new Error(t('git.noUpstream', before.branch))
+  if (before.unborn) {
+    // no commit to fast-forward from yet: Git checks the first one out
+    await git(dir, ['pull', '--ff-only', '--no-rebase'], 120_000)
+    return t('git.pulled', before.upstream)
+  }
+  await fetch(dir)
+  const { status, base, head } = await baseOf(dir)
+  if (base !== before.branch || status.upstream !== before.upstream) throw new Error(t('merge.moved', before.branch))
+  if (status.ahead > 0 && status.behind > 0) throw new Error(t('git.explainDiverged'))
+  if (status.behind > 0) await fastForward(dir, head, await upstreamTip(dir))
+  return t('git.pulled', before.upstream)
+}
+
+/**
  * Fetches, then does what is left: pushes when only this side has commits, fast-forwards when only
  * the upstream has, and answers a preview, changing nothing, when both have.
  */
