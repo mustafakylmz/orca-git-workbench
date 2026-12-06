@@ -61,7 +61,12 @@ const {
   toggleBranch,
   toggleCommit,
   openStash,
-  toggleStash
+  toggleStash,
+  FILTER_PAST,
+  isFiltering,
+  offersFilter,
+  setChangeFilter,
+  shownChanges
 } = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
@@ -445,6 +450,37 @@ test('a stash is read once and asking to drop it never folds it; a failed read i
   setWorkspace(main('term_other_stash'))
   assert.deepEqual(getState().stashFiles, {})
   answer = offline
+})
+
+test('the filter finds files by any part of their path, and what it hides is out of reach of Stage all', () => {
+  const row = (path: string, area = 'unstaged', extra = {}) =>
+    ({ area, path, from: null, status: 'M', ...extra }) as Parameters<typeof shownChanges>[0][number]
+  const rows = [
+    row('src/search/Tags.ts'),
+    row('src/ui/list.ts'),
+    row('docs/search.md', 'untracked'),
+    row('src/new.ts', 'staged', { status: 'R', from: 'src/search/old.ts' }),
+    row('search-wt/', 'untracked', { nested: { kind: 'worktree', files: 3 } })
+  ]
+  const paths = (filter: string) => shownChanges(rows, filter).map((each) => each.path)
+  assert.equal(shownChanges(rows, '  '), rows)
+  assert.deepEqual(paths('SEARCH/'), ['src/search/Tags.ts', 'src/new.ts'])
+  assert.deepEqual(paths('tags src'), ['src/search/Tags.ts'])
+  assert.deepEqual(paths('nothing'), [])
+  assert.deepEqual(stagePlan(shownChanges(rows, 'search')).paths, ['src/search/Tags.ts', 'docs/search.md'])
+
+  // offered past a length, and never gone while it is in use
+  const long = Array.from({ length: FILTER_PAST + 1 }, (_, i) => row(`${i}.ts`))
+  assert.deepEqual(
+    [offersFilter(long, ''), offersFilter(long.slice(1), ''), offersFilter([], 'x')],
+    [true, false, true]
+  )
+  // another worktree starts with every file shown
+  setWorkspace(main('term_filter'))
+  setChangeFilter('tags')
+  assert.equal(isFiltering(), true)
+  setWorkspace(main('term_filter_other'))
+  assert.equal(getState().changeFilter, '')
 })
 
 test('a diff shown in place grows a page at a time', () => {

@@ -708,5 +708,13 @@ export const tr: Messages = {
   'git.stashBusy': 'Stash listesi sürekli değişiyor, bu yüzden hiçbir şey silinmedi. Birazdan yeniden deneyin.',
   'git.stashConflicts':
     'Stash uygulandı ama bazı dosyalar buradaki halleriyle çakışıyor: onları Merge çakışmaları bölümünde çözün. Stash silinmedi.',
-  'git.stashAppliedKept': "Stash uygulandı. İçindeki stage'li bazı düzenlemeler artık buraya uymadığı için silinmedi."
+  'git.stashAppliedKept': "Stash uygulandı. İçindeki stage'li bazı düzenlemeler artık buraya uymadığı için silinmedi.",
+  'changes.findFile': 'Dosya ya da klasör bul',
+  'changes.clearFilter': 'Tüm dosyaları yeniden göster',
+  'changes.noneFound': 'Eşleşen değişmiş dosya yok.',
+  'changes.shownOf': (shown, all) => `${N(all)} dosyadan ${N(shown)} tanesi`,
+  'changes.stageShown': (n) => `Görünen ${N(n)} dosyayı stage'e al`,
+  'changes.unstageShown': (n) => `Görünen ${N(n)} dosyayı stage'den çıkar`,
+  'changes.explainStageShown': (n, hidden) =>
+    `Yalnızca ekrandaki ${N(n)} dosyayı stage'e alır. Filtrenin gizlediği ${N(hidden)} dosya olduğu gibi kalır.`
 }

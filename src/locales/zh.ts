@@ -675,5 +675,12 @@ export const zh: Messages = {
     `要删除储藏“${message}”及其 ${N(n)} 个文件（${list}）吗？无法恢复。`,
   'git.stashBusy': '储藏列表一直在变化，因此未删除任何内容。请稍后重试。',
   'git.stashConflicts': '储藏已应用，但部分文件与当前内容冲突：请在“合并冲突”中解决。储藏已保留。',
-  'git.stashAppliedKept': '已应用储藏。其中部分已暂存的编辑不再适用，因此保留了该储藏。'
+  'git.stashAppliedKept': '已应用储藏。其中部分已暂存的编辑不再适用，因此保留了该储藏。',
+  'changes.findFile': '查找文件或文件夹',
+  'changes.clearFilter': '重新显示所有文件',
+  'changes.noneFound': '没有匹配的已更改文件。',
+  'changes.shownOf': (shown, all) => `${N(shown)} / ${N(all)} 个文件`,
+  'changes.stageShown': (n) => `暂存显示的 ${N(n)} 个文件`,
+  'changes.unstageShown': (n) => `取消暂存显示的 ${N(n)} 个文件`,
+  'changes.explainStageShown': (n, hidden) => `仅暂存屏幕上的 ${N(n)} 个文件。被筛选隐藏的 ${N(hidden)} 个保持不变。`
 }

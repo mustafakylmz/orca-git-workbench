@@ -700,5 +700,13 @@ export const ko: Messages = {
   'git.stashBusy': '스태시 목록이 계속 바뀌어 아무것도 삭제하지 않았습니다. 잠시 후 다시 시도하세요.',
   'git.stashConflicts':
     '스태시를 적용했지만 일부 파일이 현재 내용과 충돌합니다: 병합 충돌에서 해결하세요. 스태시는 그대로 있습니다.',
-  'git.stashAppliedKept': '스태시를 적용했습니다. 스테이징된 편집 일부가 더 이상 맞지 않아 스태시는 남겨 두었습니다.'
+  'git.stashAppliedKept': '스태시를 적용했습니다. 스테이징된 편집 일부가 더 이상 맞지 않아 스태시는 남겨 두었습니다.',
+  'changes.findFile': '파일 또는 폴더 찾기',
+  'changes.clearFilter': '모든 파일 다시 표시',
+  'changes.noneFound': '일치하는 변경 파일이 없습니다.',
+  'changes.shownOf': (shown, all) => `파일 ${N(all)}개 중 ${N(shown)}개`,
+  'changes.stageShown': (n) => `표시된 파일 ${N(n)}개 스테이징`,
+  'changes.unstageShown': (n) => `표시된 파일 ${N(n)}개 스테이징 해제`,
+  'changes.explainStageShown': (n, hidden) =>
+    `화면에 있는 파일 ${N(n)}개만 스테이징합니다. 필터로 숨겨진 ${N(hidden)}개는 그대로 둡니다.`
 }

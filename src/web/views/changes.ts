@@ -6,13 +6,15 @@
 import type { ChangeArea, CommitRow, StashEntry, StashFile, WorkingChange, WorkingTree } from '../../protocol'
 import { names, t } from '../../i18n'
 import { ago, totals } from '../../ui/format'
-import { html, useState } from '../../vendor/preact.mjs'
+import { html, useEffect, useState } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
 import {
   actOnChanges,
   cleanHint,
   commitShowsFiles,
   generateCommitMessage,
+  isFiltering,
+  offersFilter,
   openChange,
   openStash,
   pickTarget,
@@ -20,7 +22,9 @@ import {
   type PrimaryAction,
   primaryExplain,
   setAmend,
+  setChangeFilter,
   setCommitMessage,
+  shownChanges,
   type StagePlan,
   stagePlan,
   startSync,
@@ -88,8 +92,10 @@ const stageFiles = (plan: StagePlan) => void actOnChanges(t('busy.staging'), { k
  * stages from open, so every file it counts is listed.
  */
 function useStageAll(): { plan: StagePlan | null; ask: (rows: WorkingChange[]) => void; close: () => void } {
-  const { collapsed } = useAppState()
+  const { collapsed, changeFilter } = useAppState()
   const [plan, setPlan] = useState<StagePlan | null>(null)
+  // the question was about the files on screen: with others there, it is asked again
+  useEffect(() => setPlan(null), [changeFilter])
   return {
     plan,
     ask: (rows) => {
@@ -157,11 +163,12 @@ function NestedRow({ change }: { change: WorkingChange }) {
 /** The new folders of a group opened or folded by hand; the others open on their own while they are small. */
 type Folders = { isOpen: (folder: string, files: number) => boolean; toggle: (folder: string, open: boolean) => void }
 
-function useFolders(): Folders {
+function useFolders(filtering: boolean): Folders {
   const [picked, setPicked] = useState<Record<string, boolean>>({})
   return {
-    isOpen: (folder, files) => picked[folder] ?? files <= FOLDER_OPEN_FILES,
-    toggle: (folder, open) => setPicked({ ...picked, [folder]: open })
+    // what a filter finds is listed, and every folder is as it was once it is cleared
+    isOpen: (folder, files) => filtering || (picked[folder] ?? files <= FOLDER_OPEN_FILES),
+    toggle: (folder, open) => (filtering ? undefined : setPicked({ ...picked, [folder]: open }))
   }
 }
 
@@ -181,26 +188,32 @@ function byFolder(rows: WorkingChange[]): Map<string, WorkingChange[]> {
 function FolderRow({
   folder,
   rows,
+  of,
   open,
   onToggle
 }: {
   folder: string
   rows: WorkingChange[]
+  /** How many files the folder has in all; a filter can show fewer. */
+  of: number
   open: boolean
   onToggle: () => void
 }) {
-  const { busy } = useAppState()
+  const { busy, changeFilter } = useAppState()
+  const filtering = isFiltering(changeFilter)
   const [confirming, setConfirming] = useState(false)
   const paths = rows.map((row) => row.path)
   const sum = totals(rows)
-  const actions: RowAction[] = [
-    { icon: 'trash', label: t('changes.deleteFolder'), run: () => setConfirming(true), danger: true },
-    {
-      icon: 'plus',
-      label: t('changes.stageFolder'),
-      run: () => void actOnChanges(t('busy.staging'), { kind: 'stage', paths })
-    }
-  ]
+  useEffect(() => setConfirming(false), [changeFilter])
+  const stage: RowAction = {
+    icon: 'plus',
+    label: filtering ? t('changes.stageShown', rows.length) : t('changes.stageFolder'),
+    run: () => void actOnChanges(t('busy.staging'), { kind: 'stage', paths })
+  }
+  // while a filter hides files, only a file's own row deletes
+  const actions: RowAction[] = filtering
+    ? [stage]
+    : [{ icon: 'trash', label: t('changes.deleteFolder'), run: () => setConfirming(true), danger: true }, stage]
   return html`<div>
     <div class="file-row">
       <button
@@ -214,7 +227,9 @@ function FolderRow({
         <${Icon} name="folder" size=${14} class="muted" />
         <span class="file-text">
           <span class="file-name">${folder}</span>
-          <span class="file-dir">${t('changes.newFolder', rows.length)}</span>
+          <span class="file-dir"
+            >${filtering ? t('changes.shownOf', rows.length, of) : t('changes.newFolder', rows.length)}</span
+          >
         </span>
         ${open && sum ? html`<${Size} shown=${true} ...${sum} />` : null}
         <span class="file-status tone-success" title=${statusLabel('?')}>U</span>
@@ -246,7 +261,8 @@ function FolderRow({
 }
 
 /** A group's rows as drawn: loose files, new folders as one row each, nested checkouts last. */
-function GroupRows({ rows, folders }: { rows: WorkingChange[]; folders: Folders }) {
+function GroupRows({ rows, all, folders }: { rows: WorkingChange[]; all: WorkingChange[]; folders: Folders }) {
+  const whole = byFolder(all)
   const out: unknown[] = []
   const held = byFolder(rows)
   for (const row of rows) {
@@ -265,6 +281,7 @@ function GroupRows({ rows, folders }: { rows: WorkingChange[]; folders: Folders 
         key=${`folder:${folder}`}
         folder=${folder}
         rows=${list}
+        of=${whole.get(folder)?.length ?? list.length}
         open=${open}
         onToggle=${() => folders.toggle(folder, !open)}
       />`
@@ -396,19 +413,38 @@ function ChangeRow({ change }: { change: WorkingChange }) {
   </div>`
 }
 
-function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
-  const { busy, collapsed } = useAppState()
+/**
+ * One of Git's groups. While a filter is on, `rows` are the files it leaves on screen, all of them
+ * listed: staging and unstaging act on exactly those and say how many, and nothing is discarded or
+ * deleted but from a file's own row.
+ */
+function Group({ area, rows, all }: { area: ChangeArea; rows: WorkingChange[]; all: WorkingChange[] }) {
+  const { busy, collapsed, changeFilter } = useAppState()
+  const filtering = isFiltering(changeFilter)
   const [confirming, setConfirming] = useState(false)
+  useEffect(() => setConfirming(false), [changeFilter])
   const stageAll = useStageAll()
   // a nested checkout is counted apart: it is not a file of this one
   const files = rows.filter((row) => !row.nested)
   const nested = rows.length - files.length
-  const folders = useFolders()
+  const ofAll = all.filter((row) => !row.nested).length
+  const folders = useFolders(filtering)
   // a folded folder hides files the total would count
   const allListed = [...byFolder(rows)].every(([folder, held]) => folders.isOpen(folder, held.length))
   const paths = files.map((row) => row.path)
-  const actions: RowAction[] =
-    area === 'staged'
+  const actions: RowAction[] = filtering
+    ? area === 'conflict' || files.length === 0
+      ? []
+      : area === 'staged'
+        ? [
+            {
+              icon: 'minus',
+              label: t('changes.unstageShown', files.length),
+              run: () => void actOnChanges(t('busy.unstaging'), { kind: 'unstage', paths })
+            }
+          ]
+        : [{ icon: 'plus', label: t('changes.stageShown', files.length), run: () => stageAll.ask(rows) }]
+    : area === 'staged'
       ? [
           {
             icon: 'minus',
@@ -422,7 +458,11 @@ function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
             {
               icon: area === 'untracked' ? 'trash' : 'undo2',
               label: area === 'untracked' ? t('changes.deleteAllUntracked') : t('changes.discardAll'),
-              run: () => setConfirming(true),
+              run: () => {
+                // the files it would throw away are in sight while it asks
+                if (collapsed.includes(area)) toggleSection(area)
+                setConfirming(true)
+              },
               danger: true
             },
             { icon: 'plus', label: t('changes.stageAll'), run: () => stageAll.ask(rows) }
@@ -432,11 +472,12 @@ function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
       id=${area}
       title=${t(`changes.section.${area}`)}
       hint=${t(`changes.hint.${area}`)}
-      count=${files.length > 0 || nested === 0 ? files.length : null}
+      count=${filtering ? t('changes.shownOf', files.length, ofAll) : files.length > 0 || nested === 0 ? files.length : null}
       note=${nested > 0 ? t('changes.nestedCount', nested) : null}
       totals=${allListed ? totals(files) : null}
       actions=${actions}
       disabled=${busy !== null}
+      locked=${filtering}
     />
     ${
       stageAll.plan
@@ -452,7 +493,7 @@ function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
         : null
     }
     ${
-      confirming
+      confirming && !filtering
         ? html`<${Confirm}
             text=${area === 'untracked' ? t('changes.confirmDeleteMany', files.length) : t('changes.confirmDiscardMany', files.length)}
             onYes=${() => {
@@ -464,10 +505,10 @@ function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
         : null
     }
     ${
-      collapsed.includes(area)
+      !filtering && collapsed.includes(area)
         ? null
         : html`<${Mostly} rows=${files} onOpen=${(row: WorkingChange) => void openChange(row)} />
-            <div class="files"><${GroupRows} rows=${rows} folders=${folders} /></div>`
+            <div class="files"><${GroupRows} rows=${rows} all=${all} folders=${folders} /></div>`
     }
   </section>`
 }
@@ -507,7 +548,7 @@ function primaryLabel(action: PrimaryAction, busy: string | null): string {
 
 /** The commit box: the message, the button that does what comes next, and the rest in its menu. */
 function CommitBox({ tree }: { tree: WorkingTree }) {
-  const { busy, commitMessage, amend, generatedBy } = useAppState()
+  const { busy, commitMessage, amend, generatedBy, changeFilter } = useAppState()
   const staged = tree.changes.filter((change) => change.area === 'staged').length
   const conflicts = tree.changes.some((change) => change.area === 'conflict')
   const hasMessage = commitMessage.trim() !== ''
@@ -518,13 +559,16 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
   }
   const action = primaryAction(tree, amend)
   const stageAll = useStageAll()
+  // with a filter on, the button stages what is on screen, as the groups do
+  const shown = shownChanges(tree.changes, changeFilter)
+  const stageShown = action.kind === 'stageAll' && isFiltering(changeFilter) ? stagePlan(shown).files : null
   const run = () => {
     switch (action.kind) {
       case 'commit':
       case 'amend':
         return commit(false)
       case 'stageAll':
-        return stageAll.ask(tree.changes)
+        return stageAll.ask(shown)
       case 'push':
       case 'publish':
         return void actOnChanges(t('busy.pushing'), { kind: 'push' })
@@ -537,7 +581,9 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
     }
   }
   const enabled =
-    busy === null && (action.kind === 'commit' || action.kind === 'amend' ? canCommit : action.kind !== 'none')
+    busy === null &&
+    stageShown !== 0 &&
+    (action.kind === 'commit' || action.kind === 'amend' ? canCommit : action.kind !== 'none')
   const publish = tree.branch !== null && tree.upstream === null
   const items: MenuItem[] = [
     {
@@ -649,9 +695,16 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
     </div>
     ${generatedBy ? html`<p class="xxs muted" style="margin:0">${t('changes.generated', generatedBy)}</p>` : null}
     <div class="split">
-      <button class="btn primary grow" disabled=${!enabled} onClick=${run} title=${primaryExplain(action, tree)}>
+      <button
+        class="btn primary grow"
+        disabled=${!enabled}
+        onClick=${run}
+        title=${stageShown !== null && action.kind === 'stageAll' ? t('changes.explainStageShown', stageShown, action.count - stageShown) : primaryExplain(action, tree)}
+      >
         <${Icon} name=${PRIMARY_ICON[action.kind]} size=${14} />
-        <span class="truncate">${primaryLabel(action, busy)}</span>
+        <span class="truncate"
+          >${stageShown !== null ? t('changes.stageShown', stageShown) : primaryLabel(action, busy)}</span
+        >
       </button>
       <button
         class="btn primary split-menu"
@@ -873,15 +926,50 @@ function UndoMerge() {
   </div>`
 }
 
+/** Finds files in a long list by any part of their path; Escape or the cross shows them all again. */
+function FilterBar({ found }: { found: number }) {
+  const { changeFilter } = useAppState()
+  return html`<div class="filter-bar">
+    <${Icon} name="search" size=${13} class="muted" />
+    <input
+      aria-label=${t('changes.findFile')}
+      placeholder=${t('changes.findFile')}
+      value=${changeFilter}
+      onInput=${(event: Event) => setChangeFilter((event.target as HTMLInputElement).value)}
+      onKeyDown=${(event: KeyboardEvent) => {
+        if (event.key === 'Escape') setChangeFilter('')
+      }}
+    />
+    ${
+      changeFilter
+        ? html`<button
+            class="icon-btn"
+            title=${t('changes.clearFilter')}
+            aria-label=${t('changes.clearFilter')}
+            onClick=${() => setChangeFilter('')}
+          >
+            <${Icon} name="x" size=${13} />
+          </button>`
+        : null
+    }
+    ${found === 0 ? html`<span class="xs muted" role="status">${t('changes.noneFound')}</span>` : null}
+  </div>`
+}
+
 function Tree({ tree }: { tree: WorkingTree }) {
-  const groups = AREAS.map((area) => ({ area, rows: tree.changes.filter((change) => change.area === area) })).filter(
-    (group) => group.rows.length > 0
-  )
+  const { changeFilter } = useAppState()
+  const shown = shownChanges(tree.changes, changeFilter)
+  const groups = AREAS.map((area) => ({
+    area,
+    rows: shown.filter((change) => change.area === area),
+    all: tree.changes.filter((change) => change.area === area)
+  })).filter((group) => group.all.length > 0)
   return html`<div class="stack" style="gap:10px">
     <${CommitBox} tree=${tree} />
     <${SyncPreview} tree=${tree} />
     <${UndoMerge} />
     ${tree.truncated ? html`<p class="notice warning">${t('changes.truncated', tree.changes.length)}</p>` : null}
+    ${offersFilter(tree.changes, changeFilter) ? html`<${FilterBar} found=${shown.length} />` : null}
     <div class="groups">
       ${
         groups.length === 0

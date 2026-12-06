@@ -733,7 +733,15 @@ export const en = {
   'git.stashBusy': 'The stash list keeps changing, so nothing was dropped. Try again in a moment.',
   'git.stashConflicts':
     'The stash is applied, but some files conflict with what is here now: resolve them under Merge conflicts. The stash is kept.',
-  'git.stashAppliedKept': 'Applied the stash. It is kept, because some staged edits in it no longer fit here.'
+  'git.stashAppliedKept': 'Applied the stash. It is kept, because some staged edits in it no longer fit here.',
+  'changes.findFile': 'Find a file or folder',
+  'changes.clearFilter': 'Show every file again',
+  'changes.noneFound': 'No changed file matches.',
+  'changes.shownOf': (shown: number, all: number) => `${N(shown)} of ${s(all, 'file', 'files')}`,
+  'changes.stageShown': (n: number) => `Stage the ${s(n, 'file', 'files')} shown`,
+  'changes.unstageShown': (n: number) => `Unstage the ${s(n, 'file', 'files')} shown`,
+  'changes.explainStageShown': (n: number, hidden: number) =>
+    `Stages only the ${s(n, 'file', 'files')} on screen. The filter hides ${s(hidden, 'other', 'others')}, left as they are.`
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

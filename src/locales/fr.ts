@@ -739,5 +739,13 @@ export const fr: Messages = {
   'git.stashConflicts':
     'Le stash est appliqué, mais certains fichiers sont en conflit avec l’état actuel : résolvez-les sous Conflits de fusion. Le stash est conservé.',
   'git.stashAppliedKept':
-    'Stash appliqué. Il est conservé, car certaines modifications stagées qu’il contient ne s’appliquent plus ici.'
+    'Stash appliqué. Il est conservé, car certaines modifications stagées qu’il contient ne s’appliquent plus ici.',
+  'changes.findFile': 'Trouver un fichier ou un dossier',
+  'changes.clearFilter': 'Afficher de nouveau tous les fichiers',
+  'changes.noneFound': 'Aucun fichier modifié ne correspond.',
+  'changes.shownOf': (shown, all) => `${N(shown)} sur ${P(all, '# fichier', '# fichiers')}`,
+  'changes.stageShown': (n) => `Stager ${P(n, '# fichier affiché', '# fichiers affichés')}`,
+  'changes.unstageShown': (n) => `Déstager ${P(n, '# fichier affiché', '# fichiers affichés')}`,
+  'changes.explainStageShown': (n, hidden) =>
+    `Stage uniquement ${P(n, 'le # fichier affiché', 'les # fichiers affichés')}. Le filtre en masque ${P(hidden, '# autre, laissé tel quel', '# autres, laissés tels quels')}.`
 }

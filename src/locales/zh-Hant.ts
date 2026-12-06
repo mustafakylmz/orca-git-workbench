@@ -676,5 +676,12 @@ export const zhHant: Messages = {
     `要刪除擱置「${message}」及其 ${N(n)} 個檔案（${list}）嗎？無法復原。`,
   'git.stashBusy': '擱置清單一直在變化，因此未刪除任何內容。請稍後再試。',
   'git.stashConflicts': '擱置已套用，但部分檔案與目前內容衝突：請在「合併衝突」中解決。擱置已保留。',
-  'git.stashAppliedKept': '已套用擱置。其中部分已暫存的編輯不再適用，因此保留了該擱置。'
+  'git.stashAppliedKept': '已套用擱置。其中部分已暫存的編輯不再適用，因此保留了該擱置。',
+  'changes.findFile': '尋找檔案或資料夾',
+  'changes.clearFilter': '重新顯示所有檔案',
+  'changes.noneFound': '沒有符合的已變更檔案。',
+  'changes.shownOf': (shown, all) => `${N(shown)} / ${N(all)} 個檔案`,
+  'changes.stageShown': (n) => `暫存顯示的 ${N(n)} 個檔案`,
+  'changes.unstageShown': (n) => `取消暫存顯示的 ${N(n)} 個檔案`,
+  'changes.explainStageShown': (n, hidden) => `僅暫存畫面上的 ${N(n)} 個檔案。被篩選隱藏的 ${N(hidden)} 個保持不變。`
 }

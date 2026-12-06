@@ -209,7 +209,8 @@ export function SectionHead({
   disabled = false,
   hint,
   icon,
-  note
+  note,
+  locked = false
 }: {
   id: string
   title: string
@@ -221,11 +222,18 @@ export function SectionHead({
   icon?: IconName
   /** A word after the count, such as how many nested checkouts the section also holds. */
   note?: string | null
+  /** Open whatever its fold says, while a filter shows what it found; the fold comes back after. */
+  locked?: boolean
 }) {
   const { collapsed } = useAppState()
-  const closed = collapsed.includes(id)
+  const closed = !locked && collapsed.includes(id)
   return html`<div class="section-bar">
-    <button class="section-toggle" aria-expanded=${!closed} title=${hint ?? title} onClick=${() => toggleSection(id)}>
+    <button
+      class="section-toggle"
+      aria-expanded=${!closed}
+      title=${hint ?? title}
+      onClick=${() => (locked ? undefined : toggleSection(id))}
+    >
       <${Icon} name="chevronRight" size=${12} class=${`chev muted${closed ? '' : ' open'}`} />
       ${icon ? html`<${Icon} name=${icon} size=${13} class="muted" />` : null}
       <h2 class="section-label truncate">${title}</h2>

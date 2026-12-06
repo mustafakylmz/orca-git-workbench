@@ -722,5 +722,13 @@ export const es: Messages = {
   'git.stashConflicts':
     'El stash se aplicó, pero algunos archivos entran en conflicto con lo que hay ahora: resuélvelos en Conflictos de merge. El stash se conserva.',
   'git.stashAppliedKept':
-    'Stash aplicado. Se conserva porque algunos cambios del stage que contiene ya no encajan aquí.'
+    'Stash aplicado. Se conserva porque algunos cambios del stage que contiene ya no encajan aquí.',
+  'changes.findFile': 'Buscar un archivo o carpeta',
+  'changes.clearFilter': 'Volver a mostrar todos los archivos',
+  'changes.noneFound': 'Ningún archivo cambiado coincide.',
+  'changes.shownOf': (shown, all) => `${N(shown)} de ${P(all, '# archivo', '# archivos')}`,
+  'changes.stageShown': (n) => `Agregar al stage ${P(n, 'el # archivo mostrado', 'los # archivos mostrados')}`,
+  'changes.unstageShown': (n) => `Quitar del stage ${P(n, 'el # archivo mostrado', 'los # archivos mostrados')}`,
+  'changes.explainStageShown': (n, hidden) =>
+    `Agrega al stage solo ${P(n, 'el # archivo en pantalla', 'los # archivos en pantalla')}. El filtro oculta ${P(hidden, '# más, que queda como está', '# más, que quedan como están')}.`
 }

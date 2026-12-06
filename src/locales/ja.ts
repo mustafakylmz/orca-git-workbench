@@ -709,5 +709,13 @@ export const ja: Messages = {
   'git.stashConflicts':
     'スタッシュを適用しましたが、一部のファイルが現在の内容と競合しています: 「マージ競合」で解決してください。スタッシュは残してあります。',
   'git.stashAppliedKept':
-    'スタッシュを適用しました。ステージ済みの編集の一部がここに合わなくなったため、スタッシュは残してあります。'
+    'スタッシュを適用しました。ステージ済みの編集の一部がここに合わなくなったため、スタッシュは残してあります。',
+  'changes.findFile': 'ファイルやフォルダーを検索',
+  'changes.clearFilter': 'すべてのファイルを再び表示',
+  'changes.noneFound': '一致する変更ファイルはありません。',
+  'changes.shownOf': (shown, all) => `${N(all)} ファイル中 ${N(shown)}`,
+  'changes.stageShown': (n) => `表示中の ${N(n)} ファイルをステージ`,
+  'changes.unstageShown': (n) => `表示中の ${N(n)} ファイルのステージを解除`,
+  'changes.explainStageShown': (n, hidden) =>
+    `画面に表示中の ${N(n)} ファイルだけをステージします。フィルターで隠れている ${N(hidden)} ファイルはそのままです。`
 }

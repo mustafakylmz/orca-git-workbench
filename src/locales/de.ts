@@ -725,5 +725,13 @@ export const de: Messages = {
   'git.stashConflicts':
     'Der Stash ist angewendet, aber einige Dateien stehen in Konflikt mit dem jetzigen Stand: lösen Sie sie unter Merge-Konflikte. Der Stash bleibt erhalten.',
   'git.stashAppliedKept':
-    'Stash angewendet. Er bleibt erhalten, weil einige vorgemerkte Änderungen darin hier nicht mehr passen.'
+    'Stash angewendet. Er bleibt erhalten, weil einige vorgemerkte Änderungen darin hier nicht mehr passen.',
+  'changes.findFile': 'Datei oder Ordner finden',
+  'changes.clearFilter': 'Wieder alle Dateien anzeigen',
+  'changes.noneFound': 'Keine geänderte Datei passt.',
+  'changes.shownOf': (shown, all) => `${N(shown)} von ${P(all, '# Datei', '# Dateien')}`,
+  'changes.stageShown': (n) => `${P(n, '# angezeigte Datei', '# angezeigte Dateien')} vormerken`,
+  'changes.unstageShown': (n) => `Vormerkung für ${P(n, '# angezeigte Datei', '# angezeigte Dateien')} aufheben`,
+  'changes.explainStageShown': (n, hidden) =>
+    `Merkt nur ${P(n, 'die # angezeigte Datei', 'die # angezeigten Dateien')} vor. ${P(hidden, '# weitere blendet der Filter aus, sie bleibt', '# weitere blendet der Filter aus, sie bleiben')} unverändert.`
 }

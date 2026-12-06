@@ -131,6 +131,8 @@ export type State = {
   syncPlan: SyncPlan | null
   /** The last merge, while one click can still take it back. */
   mergeUndo: MergeUndo | null
+  /** What is typed in the Changes tab's filter; empty shows every file. */
+  changeFilter: string
   commitMessage: string
   /** The folders the Changes tab can show, as the worker last listed them, and when. */
   changeTargets: { targets: ChangeTarget[]; selected: string | null; at: number } | null
@@ -204,6 +206,7 @@ let state: State = {
   mergePlan: null,
   syncPlan: null,
   mergeUndo: null,
+  changeFilter: '',
   commitMessage: '',
   changeTargets: null,
   changeDir: null,
@@ -1016,7 +1019,8 @@ function resetFolder(): void {
     selectedBranches: [],
     mergePlan: null,
     syncPlan: null,
-    mergeUndo: null
+    mergeUndo: null,
+    changeFilter: ''
   })
   branchesAt = 0
 }
@@ -1087,6 +1091,23 @@ export function matchesQuery(query: string, ...texts: (string | null | undefined
   const hay = texts.filter(Boolean).join(' ').toLowerCase()
   return words.every((word) => hay.includes(word))
 }
+
+/** Rows past which the Changes tab offers its filter. */
+export const FILTER_PAST = 20
+
+export function setChangeFilter(changeFilter: string): void {
+  setState({ changeFilter })
+}
+
+/** Whether the filter is offered: a long list has it, and a filter in use stays in sight however short the list gets. */
+export const offersFilter = (changes: readonly WorkingChange[], filter: string = state.changeFilter): boolean =>
+  changes.length > FILTER_PAST || filter !== ''
+
+export const isFiltering = (filter: string = state.changeFilter): boolean => filter.trim() !== ''
+
+/** The changes the filter leaves on screen, by any part of their path. What is not here is never acted on by a group. */
+export const shownChanges = (changes: WorkingChange[], filter: string = state.changeFilter): WorkingChange[] =>
+  isFiltering(filter) ? changes.filter((change) => matchesQuery(filter, change.path, change.from)) : changes
 
 /** The branch name typed in the branch picker, when it names no branch yet and so can be created. */
 export function newBranchName(query: string, branches: readonly { name: string }[]): string | null {
