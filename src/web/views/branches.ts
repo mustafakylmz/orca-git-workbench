@@ -194,7 +194,9 @@ function StepRow({ step, base }: { step: MergeStep; base: string }) {
     step.outcome === 'merge'
       ? t('merge.willMerge', step.commitCount, step.files.length)
       : step.outcome === 'conflict'
-        ? t('merge.conflicts', names(step.conflicts.slice(0, 3)) + (step.conflicts.length > 3 ? '…' : ''))
+        ? step.conflicts.length > 0
+          ? t('merge.conflicts', names(step.conflicts.slice(0, 3)) + (step.conflicts.length > 3 ? '…' : ''))
+          : t('merge.conflictNoFiles', base)
         : t('merge.alreadyIn', base)
   return html`<div>
     <button class="branch-main" aria-expanded=${open} onClick=${() => setOpen(!open)}>

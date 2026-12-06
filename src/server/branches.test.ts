@@ -33,8 +33,13 @@ test('the refs, counts and merge-tree output are read field by field', () => {
     conflicts: ['f.txt', 'g.txt'],
     clean: false
   })
-  // a conflict that lists no file is still one
-  assert.equal(parseMergeTree(`${tree}\0\x001\0old\0CONFLICT (directory rename split)\0split\n\0`).clean, false)
+  // a conflict that lists no file is still one, named from what Git says of it
+  const messages = ['1', 'a', 'Auto-merging', 'a', '2', 'old', 'new', 'CONFLICT (directory rename split)', 'split']
+  assert.deepEqual(parseMergeTree([tree, '', ...messages, ''].join(String.fromCharCode(0))), {
+    tree,
+    conflicts: ['old', 'new'],
+    clean: false
+  })
 })
 
 const lookups = { ownerOf: async () => null, nameOf: async (dir: string) => `wt:${dir.length > 0}` }
@@ -156,6 +161,22 @@ test('the preview finds the conflict first; the merge skips it, merges the rest 
   assert.equal((await git('rev-parse', 'HEAD')).trim(), head)
   await assert.rejects(readFile(join(dir, 'clean.txt'), 'utf8'))
   assert.equal(await undoable(dir, done.undo), false)
+})
+
+test('a file Git does not track stops the merge that would overwrite it, in the preview and after', async () => {
+  const { dir, git } = await project()
+  await writeFile(join(dir, '.git', 'info', 'exclude'), 'clean.txt\n')
+  const free = await planMerge(dir, ['feat/clean'])
+  assert.equal(free.blocked, null)
+  await writeFile(join(dir, 'clean.txt'), 'mine, and ignored\n')
+  const head = (await git('rev-parse', 'HEAD')).trim()
+  assert.match((await planMerge(dir, ['feat/clean'])).blocked ?? '', /would overwrite them: clean\.txt/)
+  await assert.rejects(
+    runMerge(dir, free.baseHead, [{ branch: 'feat/clean', tip: free.steps[0]!.tip }]),
+    /would overwrite them: clean\.txt/
+  )
+  assert.equal(await readFile(join(dir, 'clean.txt'), 'utf8'), 'mine, and ignored\n')
+  assert.equal((await git('rev-parse', 'HEAD')).trim(), head)
 })
 
 test('a base with uncommitted changes takes no merge, and a pushed merge is not undone', async () => {

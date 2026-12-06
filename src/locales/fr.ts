@@ -750,5 +750,8 @@ export const fr: Messages = {
     `Stage uniquement ${P(n, 'le # fichier affiché', 'les # fichiers affichés')}. Le filtre en masque ${P(hidden, '# autre, laissé tel quel', '# autres, laissés tels quels')}.`,
   'merge.wouldStop': (reason) => `Rien n’a été modifié, car Git se serait arrêté à mi-chemin : ${reason}`,
   'merge.inUse': (files) =>
-    `Un autre programme a ces fichiers ouverts, rien n’a donc été modifié : ${files}. Fermez-les là-bas et réessayez.`
+    `Un autre programme a ces fichiers ouverts, rien n’a donc été modifié : ${files}. Fermez-les là-bas et réessayez.`,
+  'sync.conflictNoFiles': (upstream) =>
+    `${upstream} et vos commits ont déplacé les mêmes fichiers à des endroits différents : impossible de les combiner ici.`,
+  'merge.conflictNoFiles': (base) => `A déplacé ailleurs les mêmes fichiers que ${base} : laissée de côté`
 }

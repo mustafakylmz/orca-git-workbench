@@ -736,5 +736,8 @@ export const de: Messages = {
     `Merkt nur ${P(n, 'die # angezeigte Datei', 'die # angezeigten Dateien')} vor. ${P(hidden, '# weitere blendet der Filter aus, sie bleibt', '# weitere blendet der Filter aus, sie bleiben')} unverändert.`,
   'merge.wouldStop': (reason) => `Nichts wurde geändert, weil Git mittendrin abgebrochen hätte: ${reason}`,
   'merge.inUse': (files) =>
-    `Ein anderes Programm hat diese Dateien geöffnet, daher wurde nichts geändert: ${files}. Schließen Sie sie dort und versuchen Sie es erneut.`
+    `Ein anderes Programm hat diese Dateien geöffnet, daher wurde nichts geändert: ${files}. Schließen Sie sie dort und versuchen Sie es erneut.`,
+  'sync.conflictNoFiles': (upstream) =>
+    `${upstream} und Ihre Commits haben dieselben Dateien an verschiedene Orte verschoben und lassen sich hier nicht zusammenführen.`,
+  'merge.conflictNoFiles': (base) => `Hat dieselben Dateien wie ${base} anderswohin verschoben: wird ausgelassen`
 }

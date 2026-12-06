@@ -686,5 +686,7 @@ export const zhHant: Messages = {
   'changes.unstageShown': (n) => `取消暫存顯示的 ${N(n)} 個檔案`,
   'changes.explainStageShown': (n, hidden) => `僅暫存畫面上的 ${N(n)} 個檔案。被篩選隱藏的 ${N(hidden)} 個保持不變。`,
   'merge.wouldStop': (reason) => `Git 會中途停止，因此未做任何變更：${reason}`,
-  'merge.inUse': (files) => `其他程式正開啟這些檔案，因此未做任何變更：${files}。請在那裡關閉後再試。`
+  'merge.inUse': (files) => `其他程式正開啟這些檔案，因此未做任何變更：${files}。請在那裡關閉後再試。`,
+  'sync.conflictNoFiles': (upstream) => `${upstream} 和你的提交將相同的檔案移到了不同的位置，無法在這裡合併。`,
+  'merge.conflictNoFiles': (base) => `與 ${base} 將相同的檔案移到了不同位置：將略過`
 }

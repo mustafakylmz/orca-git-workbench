@@ -712,5 +712,8 @@ export const ko: Messages = {
     `화면에 있는 파일 ${N(n)}개만 스테이징합니다. 필터로 숨겨진 ${N(hidden)}개는 그대로 둡니다.`,
   'merge.wouldStop': (reason) => `Git이 도중에 멈추게 되어 아무것도 변경하지 않았습니다: ${reason}`,
   'merge.inUse': (files) =>
-    `다른 프로그램이 다음 파일을 열고 있어 아무것도 변경하지 않았습니다: ${files}. 그 프로그램에서 닫고 다시 시도하세요.`
+    `다른 프로그램이 다음 파일을 열고 있어 아무것도 변경하지 않았습니다: ${files}. 그 프로그램에서 닫고 다시 시도하세요.`,
+  'sync.conflictNoFiles': (upstream) =>
+    `${upstream}과(와) 내 커밋이 같은 파일을 서로 다른 곳으로 옮겨 여기서는 합칠 수 없습니다.`,
+  'merge.conflictNoFiles': (base) => `${base}와(과) 같은 파일을 다른 곳으로 옮겼습니다: 제외됩니다`
 }

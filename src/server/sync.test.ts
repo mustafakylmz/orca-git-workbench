@@ -346,6 +346,18 @@ test('without a branch or an upstream Sync and Pull say so; a first pull into an
   assert.equal(existsSync(join(empty, 'shared.txt')), true)
 })
 
+test('a conflict Git lists no file for is still one, and names the folder it is about', async () => {
+  const { dir, theirs } = await clones({ 'old/a.txt': 'a\na\na\n', 'old/b.txt': 'b\nb\nb\n' })
+  // moved to two places here, while the other side adds to the folder that is gone
+  await commit(dir, 'split', { 'old/a.txt': null, 'old/b.txt': null, 'x/a.txt': 'a\na\na\n', 'y/b.txt': 'b\nb\nb\n' })
+  await theirs('theirs', { 'old/c.txt': 'c\n' })
+  const before = await snapshot(dir)
+  const plan = await preview(dir)
+  assert.deepEqual([plan.conflict, plan.conflicts], [true, ['old']])
+  await assert.rejects(combine(dir, plan), /Nothing was changed/)
+  assert.deepEqual(await snapshot(dir), before)
+})
+
 test('with one side moved Sync pushes or fast-forwards; with the remote back in step it waits for Push', async () => {
   const { dir, other, git, theirs, onRemote } = await clones()
   const done = (message: string) => ({ status: 'done', message })

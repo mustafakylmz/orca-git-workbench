@@ -16,7 +16,9 @@ export function SyncPreview({ tree }: { tree: WorkingTree }) {
     ? plan.conflicts.map((path) => ({ ...plan.files.find((file) => file.path === path), path, status: 'U' }))
     : plan.files
   const title = plan.conflict
-    ? t('sync.conflictTitle', plan.upstream, plan.conflicts.length)
+    ? plan.conflicts.length > 0
+      ? t('sync.conflictTitle', plan.upstream, plan.conflicts.length)
+      : t('sync.conflictNoFiles', plan.upstream)
     : t('sync.title', plan.upstream, plan.theirs, plan.fileCount, plan.mine)
   return html`<div class="status sync-preview" role="region" aria-label=${title}>
     <div class="status-head">

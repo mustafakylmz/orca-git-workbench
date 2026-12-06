@@ -744,7 +744,10 @@ export const en = {
     `Stages only the ${s(n, 'file', 'files')} on screen. The filter hides ${s(hidden, 'other', 'others')}, left as they are.`,
   'merge.wouldStop': (reason: string) => `Nothing was changed, because Git would have stopped halfway: ${reason}`,
   'merge.inUse': (files: string) =>
-    `Another program has these files open, so nothing was changed: ${files}. Close them there and try again.`
+    `Another program has these files open, so nothing was changed: ${files}. Close them there and try again.`,
+  'sync.conflictNoFiles': (upstream: string) =>
+    `${upstream} and your commits moved the same files to different places, so they cannot be combined here.`,
+  'merge.conflictNoFiles': (base: string) => `Moved the same files as ${base}, elsewhere: left out`
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

@@ -241,6 +241,16 @@ export function parseMergeTree(out: string): { tree: string; conflicts: string[]
     if (!conflicts.includes(field)) conflicts.push(field)
   }
   const clean = /^[0-9a-f]{40,64}$/.test(tree) && fields.slice(1).every((field) => field.trim() === '')
+  if (conflicts.length > 0 || clean) return { tree, conflicts, clean }
+  // no path listed: Git's messages name some, each as a count, that many paths, its kind and its words
+  for (let at = 2; at < fields.length;) {
+    const count = Number(fields[at])
+    if (!Number.isInteger(count) || fields[at] === '') break
+    const kind = fields[at + 1 + count] ?? ''
+    if (kind.startsWith('CONFLICT'))
+      for (const path of fields.slice(at + 1, at + 1 + count)) if (!conflicts.includes(path)) conflicts.push(path)
+    at += count + 3
+  }
   return { tree, conflicts, clean }
 }
 

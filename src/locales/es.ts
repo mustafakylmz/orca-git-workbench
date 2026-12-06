@@ -733,5 +733,8 @@ export const es: Messages = {
     `Agrega al stage solo ${P(n, 'el # archivo en pantalla', 'los # archivos en pantalla')}. El filtro oculta ${P(hidden, '# más, que queda como está', '# más, que quedan como están')}.`,
   'merge.wouldStop': (reason) => `No se cambió nada, porque Git se habría detenido a medias: ${reason}`,
   'merge.inUse': (files) =>
-    `Otro programa tiene abiertos estos archivos, así que no se cambió nada: ${files}. Ciérralos allí e inténtalo de nuevo.`
+    `Otro programa tiene abiertos estos archivos, así que no se cambió nada: ${files}. Ciérralos allí e inténtalo de nuevo.`,
+  'sync.conflictNoFiles': (upstream) =>
+    `${upstream} y tus commits movieron los mismos archivos a lugares distintos, así que no se pueden combinar aquí.`,
+  'merge.conflictNoFiles': (base) => `Movió los mismos archivos que ${base} a otro lugar: queda fuera`
 }

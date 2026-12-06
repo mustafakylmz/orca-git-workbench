@@ -685,5 +685,7 @@ export const zh: Messages = {
   'changes.unstageShown': (n) => `取消暂存显示的 ${N(n)} 个文件`,
   'changes.explainStageShown': (n, hidden) => `仅暂存屏幕上的 ${N(n)} 个文件。被筛选隐藏的 ${N(hidden)} 个保持不变。`,
   'merge.wouldStop': (reason) => `Git 会中途停止，因此未做任何更改：${reason}`,
-  'merge.inUse': (files) => `其他程序正打开这些文件，因此未做任何更改：${files}。请在那里关闭后重试。`
+  'merge.inUse': (files) => `其他程序正打开这些文件，因此未做任何更改：${files}。请在那里关闭后重试。`,
+  'sync.conflictNoFiles': (upstream) => `${upstream} 和你的提交将相同的文件移到了不同的位置，无法在这里合并。`,
+  'merge.conflictNoFiles': (base) => `与 ${base} 将相同的文件移到了不同位置：将跳过`
 }

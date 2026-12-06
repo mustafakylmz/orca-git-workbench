@@ -720,5 +720,8 @@ export const tr: Messages = {
     `Yalnızca ekrandaki ${N(n)} dosyayı stage'e alır. Filtrenin gizlediği ${N(hidden)} dosya olduğu gibi kalır.`,
   'merge.wouldStop': (reason) => `Git yarıda kalacağı için hiçbir şey değiştirilmedi: ${reason}`,
   'merge.inUse': (files) =>
-    `Şu dosyalar başka bir programda açık olduğu için hiçbir şey değiştirilmedi: ${files}. Onları orada kapatıp yeniden deneyin.`
+    `Şu dosyalar başka bir programda açık olduğu için hiçbir şey değiştirilmedi: ${files}. Onları orada kapatıp yeniden deneyin.`,
+  'sync.conflictNoFiles': (upstream) =>
+    `${upstream} ile sizin commit'leriniz aynı dosyaları farklı yerlere taşımış; bu yüzden burada birleştirilemez.`,
+  'merge.conflictNoFiles': (base) => `${base} ile aynı dosyaları başka yere taşımış: dışarıda bırakılır`
 }
