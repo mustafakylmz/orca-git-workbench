@@ -179,7 +179,8 @@ export const tr: Messages = {
   'changes.commitPush': 'Commit & Push',
   'changes.commitPushTitle': "Stage'dekini commit et, sonra push et (asla force değil)",
   'changes.sync': 'Senkronize et',
-  'changes.syncTitle': 'Önce pull (yalnızca fast-forward), sonra push',
+  'changes.syncTitle':
+    "Remote'a bakar, sonra push ya da pull eder. İki tarafta da yeni commit varsa önce gösterir ve sorar.",
   'changes.stash': "Tüm değişiklikleri stash'le",
   'changes.stashes': "Stash'ler",
   'changes.stashOn': (branch) => `${branch} üzerinde`,
@@ -388,7 +389,6 @@ export const tr: Messages = {
   'git.amendPushed':
     'Son commit zaten bir remote üzerinde: onu değiştirmek force push gerektirir, bu panel ise asla force push yapmaz.',
   'git.amended': (head) => `Son commit değiştirildi, yeni hali ${head}`,
-  'git.synced': (upstream) => `${upstream} ile senkronize edildi`,
   'git.nothingToStash': "Stash'lenecek değişiklik yok.",
   'git.stashDefault': (branch) => `Git Workbench: ${branch}`,
   'git.stashed': (n) => `${N(n)} değişiklik stash'lendi`,
@@ -638,7 +638,7 @@ export const tr: Messages = {
   'changes.explainPull': (n, upstream) =>
     `${upstream} üzerindeki ${N(n)} yeni commit'i getirir. Yalnızca fast-forward: işiniz asla merge edilmez ya da yeniden yazılmaz.`,
   'changes.explainSync': (upstream) =>
-    `${upstream} üzerindeki yeni commit'leri pull eder (yalnızca fast-forward), sonra sizinkileri push eder.`,
+    `${upstream} üzerine bakar ve yeni commit'lerin değiştirdiği dosyaları gösterir. Siz onaylamadan hiçbir şey birleştirilmez, hiçbir şey push edilmez.`,
   'changes.explainNone': 'Yapılacak bir şey yok: her şey commit ve push edildi.',
   'changes.commitTitle': "Stage'dekileri bu bilgisayarda yeni bir commit olarak kaydet",
   'changes.amendTitle': 'Bir sonraki commit yenisini eklemek yerine sonuncunun yerini alır',
@@ -651,7 +651,7 @@ export const tr: Messages = {
   'changes.cleanUnpublished': (branch, remote) =>
     `Her şey commit edildi. ${branch} henüz ${remote} üzerinde değil: Yayınla onu oraya koyar.`,
   'changes.cleanDiverged': (ahead, behind, upstream) =>
-    `Her şey commit edildi. Push edilecek ${N(ahead)} commit var ve ${upstream} üzerinde ${N(behind)} yeni commit var: Senkronize et onları getirir, sonra sizinkileri push eder.`,
+    `Her şey commit edildi. Push edilecek ${N(ahead)} commit'iniz var ve ${upstream} üzerinde ${N(behind)} yeni commit var: Senkronize et yenilikleri gösterir ve birleştirmeden önce sorar.`,
   'changes.cleanAhead': (n, upstream) =>
     `Her şey commit edildi. ${N(n)} commit henüz ${upstream} üzerinde değil: Push onları gönderir.`,
   'changes.cleanBehind': (n, upstream) =>
@@ -664,9 +664,9 @@ export const tr: Messages = {
   'git.undoPushed': 'Son commit zaten push edildi: geri almak force push gerektirir, bu panel bunu asla yapmaz.',
   'git.commitUndone': (head) => `${head} commit'i geri alındı: değişiklikleri yeniden stage'de.`,
   'git.explainBehind':
-    "Remote'ta sizde olmayan commit'ler var. Önce pull (ya da Senkronize et) yapın, sonra yeniden push edin.",
+    "Remote'ta sizde olmayan commit'ler var. Önce ana düğmenin yanındaki menüden Senkronize et'i seçin, sonra yeniden push edin.",
   'git.explainDiverged':
-    "Branch'iniz ve remote ikisi de ilerlemiş, bu yüzden fast-forward pull mümkün değil. Bir terminalde merge ya da rebase yapın veya bir agent'tan isteyin.",
+    "Branch'inizde de remote'ta da yeni commit'ler var, bu yüzden düz bir pull bunları getiremez. Senkronize et'i kullanın: yenilikleri gösterir ve onayladığınızda ikisini birleştirir.",
   'git.explainLocked':
     'Bu depoyu başka bir Git komutu kullanıyor. Bitmesini bekleyip yeniden deneyin; çalışan yoksa .git/index.lock dosyasını silin.',
   'git.explainLocalChanges':
@@ -675,5 +675,22 @@ export const tr: Messages = {
     'Git henüz adınızı ve e-postanızı bilmiyor. Bir terminalde bir kez git config --global user.name ve git config --global user.email ile ayarlayın.',
   'git.explainAuth':
     "Git remote'a giriş yapamadı. Erişiminizi kontrol edin (GitHub için: gh auth login ya da bir SSH anahtarı) ve yeniden deneyin.",
-  'git.explainOffline': "Remote'a ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin."
+  'git.explainOffline': "Remote'a ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
+  'sync.title': (upstream, theirs, files, mine) =>
+    `${upstream} üzerinde ${N(theirs)} yeni commit var (${N(files)} dosya). Sizin ${N(mine)} commit'inizle birleştirilsin mi?`,
+  'sync.conflictTitle': (upstream, files) =>
+    `${upstream} ile sizin commit'leriniz ${N(files)} dosyada aynı yerleri değiştirmiş; bu yüzden burada birleştirilemez.`,
+  'sync.conflictNext': (upstream, base) =>
+    `Hiçbir şey değiştirilmedi. Bu worktree'deki ajandan ${upstream} branch'ini ${base} branch'ine merge edip çakışmaları çözmesini isteyin ya da bunu terminalde yapın. Sonra Push'a basın.`,
+  'sync.combine': 'Birleştir',
+  'sync.combining': 'Birleştiriliyor...',
+  'sync.safety': (base) =>
+    `${base} branch'ine yalnızca bu bilgisayarda bir merge commit'i ekler. Siz Push'a basana kadar hiçbir şey push edilmez; o zamana kadar Merge'ü geri al bunu geri alır.`,
+  'sync.moved': (name) =>
+    `${name} önizlemeden sonra değişti. Hiçbir şey birleştirilmedi: yenilikleri görmek için yeniden Senkronize et'e basın.`,
+  'sync.nothingNew': (upstream) =>
+    `${upstream} üzerinde artık yeni bir şey yok. Commit'lerinizi göndermek için Push'a basın.`,
+  'merge.inTheWay': (files) =>
+    `Git'in izlemediği şu dosyalarınızın üzerine merge yazardı: ${files}. Hiçbir şey değiştirilmedi. Önce onları taşıyın ya da yeniden adlandırın.`,
+  'merge.notRestored': (files) => `Merge yarıda kaldı ve şu dosyalar eski haline getirilemedi: ${files}.`
 }

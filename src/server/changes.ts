@@ -239,16 +239,6 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
         await git(dir, ['pull', '--ff-only', '--no-rebase'], { timeoutMs: 120_000 })
         return t('git.pulled', status.upstream)
       }
-      case 'sync': {
-        if (!status.branch) throw new Error(t('git.detachedPush'))
-        // a branch without upstream has nothing to pull: syncing it publishes it
-        if (!status.upstream) return push(dir, status)
-        await git(dir, ['pull', '--ff-only', '--no-rebase'], { timeoutMs: 120_000 })
-        const after = await readStatus(dir)
-        if (after.ahead === 0) return t('git.pulled', status.upstream)
-        await push(dir, after)
-        return t('git.synced', status.upstream)
-      }
       case 'fetch':
         await git(dir, ['fetch', '--quiet'], { timeoutMs: 120_000 })
         return t('git.fetched')
@@ -408,7 +398,7 @@ async function restoreStash(dir: string, oid: string): Promise<boolean> {
 }
 
 /** Pushes the branch where it belongs; a new branch is published with its upstream, nothing is ever forced. */
-async function push(dir: string, status: Status): Promise<string> {
+export async function push(dir: string, status: Status): Promise<string> {
   if (!status.branch) throw new Error(t('git.detachedPush'))
   const target = await pushTarget(dir, status.branch)
   if (!target) throw new Error(t('git.noPushRemote'))

@@ -222,7 +222,7 @@ test('push publishes a new branch to its remote with an upstream, then pull fast
   assert.equal(await runChangeAction(dir, { kind: 'pull' }), 'Pulled origin/main')
 })
 
-test('commit & push, amend and sync: a pushed commit is never amended, nothing is forced', async () => {
+test('commit & push and amend: a pushed commit is never amended, nothing is forced', async () => {
   const remote = await mkdtemp(join(tmpdir(), 'orca-gh-remote-'))
   await run('git', ['-C', remote, 'init', '-q', '--bare', '-b', 'main'])
   const dir = await repo()
@@ -243,28 +243,6 @@ test('commit & push, amend and sync: a pushed commit is never amended, nothing i
   assert.match(await runChangeAction(dir, { kind: 'commit', message: 'third', push: true }), /Pushed main to origin$/)
   assert.equal((await readStatus(dir)).ahead, 0)
   await assert.rejects(runChangeAction(dir, { kind: 'commit', message: 'again', amend: true }), /force push/)
-
-  // a second clone moves origin on: sync pulls it, then pushes the local commit
-  const other = await mkdtemp(join(tmpdir(), 'orca-gh-other-'))
-  await run('git', ['clone', '-q', remote, other])
-  await run('git', [
-    '-C',
-    other,
-    '-c',
-    'user.name=T',
-    '-c',
-    'user.email=t@e',
-    'commit',
-    '-q',
-    '--allow-empty',
-    '-m',
-    'theirs'
-  ])
-  await run('git', ['-C', other, 'push', '-q'])
-  await runChangeAction(dir, { kind: 'fetch' })
-  assert.equal((await readStatus(dir)).behind, 1)
-  assert.equal(await runChangeAction(dir, { kind: 'sync' }), 'Pulled origin/main')
-  assert.deepEqual([(await readStatus(dir)).ahead, (await readStatus(dir)).behind], [0, 0])
 })
 
 test('the last commit is undone back into staged changes and its message, never once pushed', async () => {

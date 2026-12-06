@@ -179,7 +179,7 @@ export const zhHant: Messages = {
   'changes.commitPush': '提交並推送',
   'changes.commitPushTitle': '提交已暫存的內容，然後推送（絕不強制推送）',
   'changes.sync': '同步',
-  'changes.syncTitle': '先拉取（僅快轉），再推送',
+  'changes.syncTitle': '先檢查遠端，再推送或拉取。兩邊都有新提交時，會先顯示並詢問。',
   'changes.stash': '擱置所有變更',
   'changes.stashes': '擱置',
   'changes.stashOn': (branch) => `位於 ${branch}`,
@@ -382,7 +382,6 @@ export const zhHant: Messages = {
   'git.nothingToAmend': '還沒有可以修改的提交。',
   'git.amendPushed': '上一個提交已在遠端上：修改它需要強制推送，而此面板絕不強制推送。',
   'git.amended': (head) => `已修改上一個提交，現在是 ${head}`,
-  'git.synced': (upstream) => `已與 ${upstream} 同步`,
   'git.nothingToStash': '沒有可擱置的變更。',
   'git.stashDefault': (branch) => `Git Workbench（${branch}）`,
   'git.stashed': (n) => `已擱置 ${N(n)} 項變更`,
@@ -617,7 +616,8 @@ export const zhHant: Messages = {
   'changes.explainPublish': (branch, remote) =>
     `首次將 ${branch} 放到 ${remote} 上，讓其他人可以看到並可以開啟拉取請求。`,
   'changes.explainPull': (n, upstream) => `從 ${upstream} 拉取 ${N(n)} 個新提交。僅快轉：你的工作絕不會被合併或改寫。`,
-  'changes.explainSync': (upstream) => `先從 ${upstream} 拉取新提交（僅快轉），再推送你的提交。`,
+  'changes.explainSync': (upstream) =>
+    `檢查 ${upstream}，並顯示其新提交變更的檔案。在你確認之前不會合併任何內容，也不會推送。`,
   'changes.explainNone': '無事可做：所有內容都已提交並推送。',
   'changes.commitTitle': '將已暫存的內容在這台電腦上儲存為新提交',
   'changes.amendTitle': '下一次提交將取代上一次提交，而不是新增一個',
@@ -628,7 +628,7 @@ export const zhHant: Messages = {
   'changes.undo': '復原',
   'changes.cleanUnpublished': (branch, remote) => `所有內容都已提交。${branch} 還不在 ${remote} 上：發佈會把它放上去。`,
   'changes.cleanDiverged': (ahead, behind, upstream) =>
-    `所有內容都已提交。有 ${N(ahead)} 個提交待推送，${upstream} 上有 ${N(behind)} 個新提交：同步會先拉取，再推送你的提交。`,
+    `所有內容都已提交。有 ${N(ahead)} 個提交待推送，${upstream} 上有 ${N(behind)} 個新提交：同步會顯示新內容，並在合併前詢問。`,
   'changes.cleanAhead': (n, upstream) => `所有內容都已提交。有 ${N(n)} 個提交還不在 ${upstream} 上：推送會傳送它們。`,
   'changes.cleanBehind': (n, upstream) => `所有內容都已提交。${upstream} 上有 ${N(n)} 個新提交：拉取會把它們取回。`,
   'changes.cleanSynced': (upstream) =>
@@ -638,13 +638,29 @@ export const zhHant: Messages = {
   'git.undoMergeCommit': '上一次提交是合併：請使用「復原合併」，或在終端機中復原。',
   'git.undoPushed': '上一次提交已推送：復原它需要強制推送，而本面板從不這樣做。',
   'git.commitUndone': (head) => `已復原提交 ${head}：其修改重新處於暫存狀態。`,
-  'git.explainBehind': '遠端有你還沒有的提交。請先拉取（或同步），再重新推送。',
-  'git.explainDiverged': '你的分支和遠端都已前進，無法快轉拉取。請在終端機中合併或重定基底，或者請代理來做。',
+  'git.explainBehind': '遠端有你還沒有的提交。請先在主按鈕旁的選單中選擇同步，再重新推送。',
+  'git.explainDiverged':
+    '你的分支和遠端都有新提交，一般拉取無法取回它們。請使用同步：它會顯示新內容，並在你確認後將兩邊合併。',
   'git.explainLocked':
     '另一個 Git 命令正在使用這個儲存庫。等它結束後重試；如果沒有在執行的命令，請刪除 .git/index.lock。',
   'git.explainLocalChanges': '這會覆寫你修改過的檔案。請先提交或儲藏你的修改，然後重試。',
   'git.explainIdentity':
     'Git 還不知道你的姓名和電子郵件。請在終端機中用 git config --global user.name 和 git config --global user.email 設定一次。',
   'git.explainAuth': 'Git 無法登入遠端。請檢查你的存取權限（GitHub：gh auth login 或 SSH 金鑰）後重試。',
-  'git.explainOffline': '無法連線到遠端。請檢查網路連線後重試。'
+  'git.explainOffline': '無法連線到遠端。請檢查網路連線後重試。',
+  'sync.title': (upstream, theirs, files, mine) =>
+    `${upstream} 有 ${N(theirs)} 個新提交（${N(files)} 個檔案）。要與你的 ${N(mine)} 個提交合併嗎？`,
+  'sync.conflictTitle': (upstream, files) =>
+    `${upstream} 和你的提交在 ${N(files)} 個檔案中變更了相同的位置，無法在這裡合併。`,
+  'sync.conflictNext': (upstream, base) =>
+    `未做任何變更。請讓此工作樹中的代理將 ${upstream} 合併到 ${base} 並解決衝突，或在終端機中自行處理，然後按推送。`,
+  'sync.combine': '合併',
+  'sync.combining': '正在合併...',
+  'sync.safety': (base) =>
+    `僅在這台電腦上為 ${base} 新增一個合併提交。在你按下推送之前不會推送任何內容，在此之前可用「復原合併」還原。`,
+  'sync.moved': (name) => `${name} 在預覽後有了變化。未合併任何內容：請再按一次同步查看新內容。`,
+  'sync.nothingNew': (upstream) => `${upstream} 已沒有新內容。按推送即可傳送你的提交。`,
+  'merge.inTheWay': (files) =>
+    `Git 未追蹤你的這些檔案，合併會覆寫它們：${files}。未做任何變更。請先移動或重新命名它們。`,
+  'merge.notRestored': (files) => `合併中途停止，以下檔案未能恢復原狀：${files}。`
 }

@@ -40,6 +40,7 @@ import {
   undoable,
   undoMerge
 } from './server/branches.ts'
+import { combine, startSync, syncFileDiff } from './server/sync.ts'
 import { targetDescriber } from './server/targets.ts'
 import {
   type BotPlace,
@@ -551,16 +552,27 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (done.undo) await orca.host.call('storage.set', { key: undoKey(candidate), value: done.undo })
     return done
   })
+  orca.panels.handle('sync.start', async (scope) => startSync((await inChangesDir(scope)).dir))
+  orca.panels.handle('sync.combine', async ({ plan, ...scope }) => {
+    const candidate = await inChangesDir(scope)
+    const done = await combine(candidate.dir, plan)
+    await orca.host.call('storage.set', { key: undoKey(candidate), value: done.undo })
+    return done
+  })
+  orca.panels.handle('sync.diff', async ({ tip, path, offset, ...scope }) =>
+    syncFileDiff((await inChangesDir(scope)).dir, tip, path, offset ?? 0)
+  )
   orca.panels.handle('merge.undo', async ({ run, ...scope }) => {
     const candidate = await inChangesDir(scope)
     const undo = await readUndo(candidate)
-    if (!(await undoable(candidate.dir, undo))) {
+    if (!run) {
+      if (await undoable(candidate.dir, undo)) return { message: null, undo }
       if (undo) await orca.host.call('storage.delete', { key: undoKey(candidate) })
-      if (run) throw new Error(t('merge.undoMoved', undo?.base ?? ''))
       return { message: null, undo: null }
     }
-    if (!run) return { message: null, undo }
-    const message = await undoMerge(candidate.dir, undo!)
+    if (!undo) throw new Error(t('merge.undoMoved', ''))
+    // refused, with the reason, once the merge is pushed or something came after it
+    const message = await undoMerge(candidate.dir, undo)
     await orca.host.call('storage.delete', { key: undoKey(candidate) })
     return { message, undo: null }
   })

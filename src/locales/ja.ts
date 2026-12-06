@@ -181,7 +181,8 @@ export const ja: Messages = {
   'changes.commitPush': 'コミットしてプッシュ',
   'changes.commitPushTitle': 'ステージ済みの内容をコミットしてからプッシュ (強制プッシュはしません)',
   'changes.sync': '同期',
-  'changes.syncTitle': 'プル (fast-forward のみ) してからプッシュ',
+  'changes.syncTitle':
+    'リモートを確認してからプッシュまたはプルします。両方に新しいコミットがあるときは、先に見せて確認します。',
   'changes.stash': 'すべての変更をスタッシュ',
   'changes.stashes': 'スタッシュ',
   'changes.stashOn': (branch) => `${branch} 上`,
@@ -389,7 +390,6 @@ export const ja: Messages = {
   'git.amendPushed':
     '直前のコミットはすでにリモートにあります。修正するには強制プッシュが必要ですが、このパネルは強制プッシュを行いません。',
   'git.amended': (head) => `直前のコミットを修正しました (現在 ${head})`,
-  'git.synced': (upstream) => `${upstream} と同期しました`,
   'git.nothingToStash': 'スタッシュする変更がありません。',
   'git.stashDefault': (branch) => `Git Workbench (${branch})`,
   'git.stashed': (n) => `${N(n)} 件の変更をスタッシュしました`,
@@ -638,7 +638,7 @@ export const ja: Messages = {
   'changes.explainPull': (n, upstream) =>
     `${upstream} から ${N(n)} 件の新しいコミットを取り込みます。fast-forward のみ: あなたの作業がマージや書き換えをされることはありません。`,
   'changes.explainSync': (upstream) =>
-    `${upstream} の新しいコミットをプルし (fast-forward のみ)、その後あなたのコミットをプッシュします。`,
+    `${upstream} を確認し、新しいコミットが変更するファイルを表示します。確認するまで何も統合されず、プッシュもされません。`,
   'changes.explainNone': 'やることはありません: すべてコミット済みでプッシュ済みです。',
   'changes.commitTitle': 'ステージした内容をこのコンピューターに新しいコミットとして保存します',
   'changes.amendTitle': '次のコミットは新しく追加せず、直前のコミットを置き換えます',
@@ -651,7 +651,7 @@ export const ja: Messages = {
   'changes.cleanUnpublished': (branch, remote) =>
     `すべてコミット済みです。${branch} はまだ ${remote} にありません: 公開するとそこに置かれます。`,
   'changes.cleanDiverged': (ahead, behind, upstream) =>
-    `すべてコミット済みです。プッシュするコミットが ${N(ahead)} 件、${upstream} に新しいコミットが ${N(behind)} 件あります: 同期で取り込んでからあなたのコミットをプッシュします。`,
+    `すべてコミット済みです。プッシュするコミットが ${N(ahead)} 件、${upstream} に新しいコミットが ${N(behind)} 件あります: 同期で新しい内容を表示し、統合する前に確認します。`,
   'changes.cleanAhead': (n, upstream) =>
     `すべてコミット済みです。${N(n)} 件のコミットがまだ ${upstream} にありません: プッシュで送ります。`,
   'changes.cleanBehind': (n, upstream) =>
@@ -665,9 +665,9 @@ export const ja: Messages = {
     '直前のコミットは既にプッシュ済みです: 取り消すには強制プッシュが必要ですが、このパネルは決して行いません。',
   'git.commitUndone': (head) => `コミット ${head} を取り消しました: 変更は再びステージされています。`,
   'git.explainBehind':
-    'リモートにまだ手元にないコミットがあります。先にプル (または同期) してから、もう一度プッシュしてください。',
+    'リモートにまだ手元にないコミットがあります。先にメインボタンの横のメニューで同期を選び、その後もう一度プッシュしてください。',
   'git.explainDiverged':
-    'ブランチとリモートの両方が先に進んだため、fast-forward のプルはできません。ターミナルでマージかリベースをするか、エージェントに頼んでください。',
+    'ブランチとリモートの両方に新しいコミットがあるため、通常のプルでは取り込めません。同期を使ってください: 新しい内容を表示し、確認すると両方を統合します。',
   'git.explainLocked':
     '別の Git コマンドがこのリポジトリを使用中です。終わるのを待って再試行してください。何も動いていなければ .git/index.lock を削除してください。',
   'git.explainLocalChanges':
@@ -676,5 +676,21 @@ export const ja: Messages = {
     'Git はまだあなたの名前とメールを知りません。ターミナルで一度 git config --global user.name と git config --global user.email を設定してください。',
   'git.explainAuth':
     'Git がリモートにサインインできませんでした。アクセス権 (GitHub なら gh auth login か SSH キー) を確認して再試行してください。',
-  'git.explainOffline': 'リモートに接続できませんでした。接続を確認して再試行してください。'
+  'git.explainOffline': 'リモートに接続できませんでした。接続を確認して再試行してください。',
+  'sync.title': (upstream, theirs, files, mine) =>
+    `${upstream} に新しいコミットが ${N(theirs)} 件あります (${N(files)} ファイル)。あなたの ${N(mine)} 件のコミットと統合しますか?`,
+  'sync.conflictTitle': (upstream, files) =>
+    `${upstream} とあなたのコミットが ${N(files)} ファイルの同じ箇所を変更しているため、ここでは統合できません。`,
+  'sync.conflictNext': (upstream, base) =>
+    `何も変更されていません。このワークツリーのエージェントに ${upstream} を ${base} にマージして競合を解決するよう頼むか、ターミナルで行ってください。その後プッシュを押します。`,
+  'sync.combine': '統合する',
+  'sync.combining': '統合中...',
+  'sync.safety': (base) =>
+    `このコンピューター上の ${base} にだけマージコミットを 1 つ追加します。プッシュを押すまで何も送られず、それまではマージを取り消すで元に戻せます。`,
+  'sync.moved': (name) =>
+    `プレビューの後に ${name} が変わりました。何も統合していません: もう一度同期を押して新しい内容を確認してください。`,
+  'sync.nothingNew': (upstream) => `${upstream} に新しいものはもうありません。プッシュを押すとコミットを送信します。`,
+  'merge.inTheWay': (files) =>
+    `Git が追跡していない次のファイルがマージで上書きされます: ${files}。何も変更していません。先に移動するか名前を変えてください。`,
+  'merge.notRestored': (files) => `マージが途中で止まり、次のファイルを元に戻せませんでした: ${files}。`
 }

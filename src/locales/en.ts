@@ -189,7 +189,8 @@ export const en = {
   'changes.commitPush': 'Commit & Push',
   'changes.commitPushTitle': 'Commit what is staged, then push it (never forced)',
   'changes.sync': 'Sync',
-  'changes.syncTitle': 'Pull (fast-forward only), then push',
+  'changes.syncTitle':
+    'Check the remote, then push or pull. When both sides have new commits, shows them first and asks.',
   'changes.stash': 'Stash all changes',
   'changes.stashes': 'Stashes',
   'changes.stashOn': (branch: string) => `on ${branch}`,
@@ -405,7 +406,6 @@ export const en = {
   'git.amendPushed':
     'The last commit is already on a remote: amending it would need a force push, which this panel never does.',
   'git.amended': (head: string) => `Amended the last commit, now ${head}`,
-  'git.synced': (upstream: string) => `Synced with ${upstream}`,
   'git.nothingToStash': 'There are no changes to stash.',
   'git.stashDefault': (branch: string) => `Git Workbench on ${branch}`,
   'git.stashed': (n: number) => `Stashed ${s(n, 'change', 'changes')}`,
@@ -662,7 +662,7 @@ export const en = {
   'changes.explainPull': (n: number, upstream: string) =>
     `Brings in ${s(n, 'new commit', 'new commits')} from ${upstream}. Fast-forward only: your work is never merged or rewritten.`,
   'changes.explainSync': (upstream: string) =>
-    `Pulls the new commits from ${upstream} (fast-forward only), then pushes yours.`,
+    `Checks ${upstream} and shows the files its new commits change. Nothing is combined until you confirm, and nothing is pushed.`,
   'changes.explainNone': 'Nothing to do: everything is committed and pushed.',
   'changes.commitTitle': 'Save what is staged as a new commit on this computer',
   'changes.amendTitle': 'The next commit replaces the last one instead of adding a new one',
@@ -675,7 +675,7 @@ export const en = {
   'changes.cleanUnpublished': (branch: string, remote: string) =>
     `Everything is committed. ${branch} is not on ${remote} yet: Publish puts it there.`,
   'changes.cleanDiverged': (ahead: number, behind: number, upstream: string) =>
-    `Everything is committed. ${s(ahead, 'commit', 'commits')} to push, and ${upstream} has ${s(behind, 'new commit', 'new commits')}: Sync brings them in, then pushes yours.`,
+    `Everything is committed. You have ${s(ahead, 'commit', 'commits')} to push, and ${upstream} has ${s(behind, 'new commit', 'new commits')}: Sync shows what is new and asks before combining.`,
   'changes.cleanAhead': (n: number, upstream: string) =>
     `Everything is committed. ${s(n, 'commit is', 'commits are')} not on ${upstream} yet: Push sends them.`,
   'changes.cleanBehind': (n: number, upstream: string) =>
@@ -688,9 +688,10 @@ export const en = {
   'git.undoPushed':
     'The last commit is already pushed: undoing it would need a force push, which this panel never does.',
   'git.commitUndone': (head: string) => `Undid the commit ${head}: its changes are staged again.`,
-  'git.explainBehind': 'The remote has commits you do not have yet. Pull (or Sync) first, then push again.',
+  'git.explainBehind':
+    'The remote has commits you do not have yet. Choose Sync in the menu beside the main button first, then push again.',
   'git.explainDiverged':
-    'Your branch and the remote have both moved on, so a fast-forward pull is not possible. Merge or rebase in a terminal, or ask an agent to.',
+    'Your branch and the remote both have new commits, so a plain pull cannot bring them in. Use Sync: it shows what is new and combines the two once you confirm.',
   'git.explainLocked':
     'Another Git command is using this repository. Wait for it to finish and try again; if none is running, delete .git/index.lock.',
   'git.explainLocalChanges':
@@ -699,7 +700,24 @@ export const en = {
     'Git does not know your name and email yet. Set them once in a terminal with git config --global user.name and git config --global user.email.',
   'git.explainAuth':
     'Git could not sign in to the remote. Check your access (for GitHub: gh auth login, or an SSH key) and try again.',
-  'git.explainOffline': 'The remote could not be reached. Check your connection and try again.'
+  'git.explainOffline': 'The remote could not be reached. Check your connection and try again.',
+  'sync.title': (upstream: string, theirs: number, files: number, mine: number) =>
+    `${upstream} has ${s(theirs, 'new commit', 'new commits')} (${s(files, 'file', 'files')}). Combine ${theirs === 1 ? 'it' : 'them'} with your ${s(mine, 'commit', 'commits')}?`,
+  'sync.conflictTitle': (upstream: string, files: number) =>
+    `${upstream} and your commits changed the same places in ${s(files, 'file', 'files')}, so they cannot be combined here.`,
+  'sync.conflictNext': (upstream: string, base: string) =>
+    `Nothing was changed. Ask the agent in this worktree to merge ${upstream} into ${base} and resolve the conflicts, or do it in a terminal. Then press Push.`,
+  'sync.combine': 'Combine',
+  'sync.combining': 'Combining...',
+  'sync.safety': (base: string) =>
+    `Adds one merge commit to ${base}, on this computer only. Nothing is pushed until you press Push, and Undo merge takes it back until then.`,
+  'sync.moved': (name: string) =>
+    `${name} changed since the preview. Nothing was combined: press Sync again to see what is new.`,
+  'sync.nothingNew': (upstream: string) => `${upstream} has nothing new any more. Press Push to send your commits.`,
+  'merge.inTheWay': (files: string) =>
+    `Git does not track these files of yours, and the merge would overwrite them: ${files}. Nothing was changed. Move or rename them first.`,
+  'merge.notRestored': (files: string) =>
+    `The merge stopped halfway, and these files could not be put back as they were: ${files}.`
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

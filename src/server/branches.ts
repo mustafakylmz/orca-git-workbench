@@ -20,6 +20,7 @@ import type {
 import { eachLimited } from './cache.ts'
 import { DIFF_BUFFER, diffOf, inTurn, lineCounts, onARemote, readStatus, type Status } from './changes.ts'
 import { gitReason, run } from './exec.ts'
+import { blockedByUntracked, fastForward } from './fast-forward.ts'
 import { MAX_COMMIT_FILES, parseLog, parseNameStatus, withCounts, withStats } from './history.ts'
 import { diffCache, pageOf, parseNumstat, totalOf } from './stats.ts'
 import { samePath } from './workspace.ts'
@@ -69,7 +70,7 @@ async function refNamed(dir: string, name: string): Promise<LocalRef> {
 }
 
 /** The branch the shown folder is on: the base every other branch is compared with and merged into. */
-async function baseOf(dir: string): Promise<{ status: Status; base: string; head: string }> {
+export async function baseOf(dir: string): Promise<{ status: Status; base: string; head: string }> {
   const status = await readStatus(dir)
   if (!status.branch || status.unborn) throw new Error(t('branches.noBase'))
   const head = (await git(dir, ['rev-parse', '--verify', 'HEAD^{commit}'])).trim()
@@ -156,7 +157,7 @@ async function log(dir: string, range: string[], max: number): Promise<CommitRow
 }
 
 /** The files a diff between two commits changes, with their lines; `...` compares from where B left A. */
-async function filesBetween(dir: string, range: string): Promise<{ files: CommitFile[]; truncated: boolean }> {
+export async function filesBetween(dir: string, range: string): Promise<{ files: CommitFile[]; truncated: boolean }> {
   const flags = ['-z', '-M', '--no-color', '--no-ext-diff', range]
   const [names, numbers] = await Promise.all([
     git(dir, ['diff', '--name-status', ...flags]),
@@ -197,7 +198,11 @@ const diffs = diffCache()
 export async function branchFileDiff(dir: string, name: string, path: string, offset = 0): Promise<DiffPage> {
   const { head } = await baseOf(dir)
   const ref = await refNamed(dir, name)
-  const range = `${head}...${ref.tip}`
+  return rangeFileDiff(dir, `${head}...${ref.tip}`, path, offset)
+}
+
+/** One file of a range of commits; the path must be one the range changed. */
+export async function rangeFileDiff(dir: string, range: string, path: string, offset = 0): Promise<DiffPage> {
   const file = (await filesBetween(dir, range)).files.find((each) => each.path === path)
   if (!file) throw new Error(t('git.noSuchChange', path))
   const paths = file.from ? [file.from, file.path] : [file.path]
@@ -222,8 +227,12 @@ export async function branchWorktreeDiff(
   return diffOf(ref.worktree, area, path, offset)
 }
 
-/** Reads `git merge-tree --write-tree --name-only -z`: the tree, then the conflicted paths up to an empty field. */
-export function parseMergeTree(out: string): { tree: string; conflicts: string[] } {
+/**
+ * Reads `git merge-tree --write-tree --name-only -z`: the tree, then the conflicted paths up to an
+ * empty field, then Git's messages. A clean merge prints the tree alone; some conflicts (a folder
+ * renamed two ways) list no path, so anything after the tree means it is not clean.
+ */
+export function parseMergeTree(out: string): { tree: string; conflicts: string[]; clean: boolean } {
   const fields = out.split('\0')
   const tree = (fields[0] ?? '').trim()
   const conflicts: string[] = []
@@ -231,7 +240,8 @@ export function parseMergeTree(out: string): { tree: string; conflicts: string[]
     if (field === '') break
     if (!conflicts.includes(field)) conflicts.push(field)
   }
-  return { tree, conflicts }
+  const clean = /^[0-9a-f]{40,64}$/.test(tree) && fields.slice(1).every((field) => field.trim() === '')
+  return { tree, conflicts, clean }
 }
 
 type Simulated = {
@@ -248,14 +258,14 @@ type Simulated = {
  * worktree: `merge-tree` writes the merged tree and `commit-tree` a merge commit over it. A branch
  * already in the base is `merged`, one that conflicts is skipped and the next goes on without it.
  */
-async function simulate(
+export async function simulate(
   dir: string,
   head: string,
-  tips: { branch: string; tip: string }[]
+  tips: { branch: string; tip: string; message?: string }[]
 ): Promise<{ steps: Simulated[]; final: string }> {
   let running = head
   const steps: Simulated[] = []
-  for (const { branch, tip } of tips) {
+  for (const { branch, tip, message } of tips) {
     // exit 1 means "not an ancestor": anything else failing reads the same, and merge-tree says why next
     const ancestor = await run('git', ['--no-optional-locks', '-C', dir, 'merge-base', '--is-ancestor', tip, running], {
       timeoutMs: 15_000
@@ -271,13 +281,13 @@ async function simulate(
       okExitCodes: [1],
       timeoutMs: 60_000
     })
-    const { tree, conflicts } = parseMergeTree(out)
-    if (conflicts.length > 0 || !/^[0-9a-f]{40,64}$/.test(tree)) {
+    const { tree, conflicts, clean } = parseMergeTree(out)
+    if (!clean) {
       steps.push({ branch, tip, outcome: 'conflict', conflicts, before: running, after: running })
       continue
     }
     const commit = (
-      await git(dir, ['commit-tree', tree, '-p', running, '-p', tip, '-m', `Merge branch '${branch}'`])
+      await git(dir, ['commit-tree', tree, '-p', running, '-p', tip, '-m', message ?? `Merge branch '${branch}'`])
     ).trim()
     steps.push({ branch, tip, outcome: 'merge', conflicts: [], before: running, after: commit })
     running = commit
@@ -286,7 +296,7 @@ async function simulate(
 }
 
 /** Why the base cannot take a merge now: tracked files changed or a merge or rebase under way. */
-function blockedBy(status: Status): string | null {
+export function blockedBy(status: Status): string | null {
   if (status.changes.some((change) => change.area === 'conflict')) return t('git.resolveFirst')
   if (status.changes.some((change) => change.area === 'staged' || change.area === 'unstaged'))
     return t('merge.dirtyBase', status.branch ?? '')
@@ -313,7 +323,7 @@ async function tipsOf(dir: string, base: string, names: string[]): Promise<{ bra
 export async function planMerge(dir: string, names: string[]): Promise<MergePlan> {
   const { status, base, head } = await baseOf(dir)
   const tips = await tipsOf(dir, base, names)
-  const { steps } = await simulate(dir, head, tips)
+  const { steps, final } = await simulate(dir, head, tips)
   const refs = await localRefs(dir)
   const here = await samePath(dir)
   const detailed: MergeStep[] = []
@@ -350,7 +360,13 @@ export async function planMerge(dir: string, names: string[]): Promise<MergePlan
     )
     if (changes > 0) uncommitted.push({ branch: tip.branch, worktree: ref.worktree, changes })
   }
-  return { base, baseHead: head, steps: detailed, uncommitted, blocked: blockedBy(status) }
+  return {
+    base,
+    baseHead: head,
+    steps: detailed,
+    uncommitted,
+    blocked: blockedBy(status) ?? (await blockedByUntracked(dir, head, final))
+  }
 }
 
 /**
@@ -390,7 +406,7 @@ async function mergeNow(
     return { message: skipped.length > 0 ? t('merge.allConflict', names(skipped)) : t('merge.nothing'), undo: null }
   }
   // the base moves to what the dry run built, in one fast-forward: its worktree updates as a pull would
-  await git(dir, ['merge', '--ff-only', '--no-edit', final], { timeoutMs: 120_000 })
+  await fastForward(dir, head, final)
   const undo: MergeUndo = { base, before: head, after: final, merged, at: Date.now() }
   const message =
     skipped.length > 0
@@ -408,14 +424,14 @@ export async function undoable(dir: string, undo: MergeUndo | null): Promise<boo
     (out) => out.trim(),
     () => null
   )
-  return head === undo.after
+  return head === undo.after && !(await onARemote(dir, undo.after))
 }
 
 /** Takes the last merge back: the base returns to where it was, keeping any uncommitted change, refused once pushed. */
 export function undoMerge(dir: string, undo: MergeUndo): Promise<string> {
   return inTurn(dir, async () => {
-    if (!(await undoable(dir, undo))) throw new Error(t('merge.undoMoved', undo.base))
     if (await onARemote(dir, undo.after)) throw new Error(t('merge.undoPushed'))
+    if (!(await undoable(dir, undo))) throw new Error(t('merge.undoMoved', undo.base))
     await git(dir, ['reset', '--keep', undo.before])
     return t('merge.undone', undo.base)
   })

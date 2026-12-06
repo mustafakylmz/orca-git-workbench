@@ -50,7 +50,10 @@ const {
   worktreeLabel,
   fileList,
   switchTo,
-  dismissSwitchNotice
+  dismissSwitchNotice,
+  startSync,
+  confirmSync,
+  cancelSync
 } = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
@@ -292,6 +295,94 @@ test('a clean worktree says what comes next, and the main button says what it wi
   assert.match(cleanHint({ ...base, upstream: null, pushRemote: 'origin' }), /main is not on origin yet: Publish/)
   assert.match(primaryExplain({ kind: 'commit', count: 3 }, base), /3 staged files as a new commit on main/)
   assert.match(primaryExplain({ kind: 'push', count: 1 }, base), /1 commit to origin\/main/)
+})
+
+test('Sync shows what is new, combines only once confirmed, and any other write closes the preview', async () => {
+  const plan = {
+    base: 'main',
+    baseHead: 'a1',
+    upstream: 'origin/main',
+    tip: 'b2',
+    mine: 3,
+    theirs: 2,
+    files: [{ path: 'a.ts', from: null, status: 'M' }],
+    fileCount: 1,
+    conflict: false,
+    conflicts: [],
+    blocked: null as string | null
+  }
+  const undo = { base: 'main', before: 'a1', after: 'c3', merged: ['origin/main'], at: 1 }
+  let started: () => Promise<unknown> = () => Promise.resolve({ status: 'preview', plan })
+  let combined: () => Promise<unknown> = () => Promise.resolve({ undo })
+  answer = (name) =>
+    name === 'sync.start'
+      ? started()
+      : name === 'sync.combine'
+        ? combined()
+        : name === 'changes.get'
+          ? Promise.resolve(tree([]))
+          : name === 'merge.undo'
+            ? Promise.resolve({ message: null, undo })
+            : name === 'changes.action'
+              ? Promise.resolve({ message: 'ok' })
+              : offline()
+  const names = () => sent.map((each) => each.name)
+  setWorkspace(main('term_sync'))
+  await loadChanges()
+
+  sent.length = 0
+  await startSync()
+  assert.deepEqual([getState().syncPlan, getState().busy, getState().notice], [plan, null, null])
+  assert.ok(!names().includes('sync.combine'))
+  cancelSync()
+  assert.equal(await confirmSync(), false)
+  assert.ok(!names().includes('sync.combine'))
+
+  // the worker gets what was previewed, to refuse it if anything moved; nothing is pushed
+  await startSync()
+  sent.length = 0
+  assert.equal(await confirmSync(), true)
+  assert.deepEqual((sent.find((each) => each.name === 'sync.combine')!.input as { plan: unknown }).plan, {
+    base: 'main',
+    baseHead: 'a1',
+    upstream: 'origin/main',
+    tip: 'b2'
+  })
+  assert.ok(!names().includes('changes.action'))
+  assert.deepEqual([getState().syncPlan, getState().mergeUndo, getState().notice], [null, undo, null])
+
+  // a refusal says why and closes the preview it was about
+  combined = () => Promise.reject(new Error('origin/main changed since the preview'))
+  await startSync()
+  assert.equal(await confirmSync(), false)
+  assert.deepEqual(getState().notice, { tone: 'danger', text: 'origin/main changed since the preview' })
+  assert.deepEqual([getState().syncPlan, getState().busy], [null, null])
+
+  // what is blocked or conflicts is never sent
+  for (const stop of [{ blocked: 'commit first' }, { conflict: true, conflicts: ['a.ts'] }]) {
+    started = () => Promise.resolve({ status: 'preview', plan: { ...plan, ...stop } })
+    await startSync()
+    sent.length = 0
+    assert.equal(await confirmSync(), false)
+    assert.deepEqual(names(), [])
+  }
+  await actOnChanges('Fetching', { kind: 'fetch' })
+  assert.equal(getState().syncPlan, null)
+
+  // a terminal opened while the remote answered is still the same workspace; another worktree is not
+  started = async () => {
+    setWorkspace(main('term_sync', 'term_new'))
+    return { status: 'preview', plan }
+  }
+  await startSync()
+  assert.deepEqual(getState().syncPlan, plan)
+  started = async () => {
+    setWorkspace(main('term_elsewhere'))
+    return { status: 'preview', plan }
+  }
+  await startSync()
+  assert.equal(getState().syncPlan, null)
+  answer = offline
 })
 
 test('a diff shown in place grows a page at a time', () => {

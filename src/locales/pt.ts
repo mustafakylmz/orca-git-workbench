@@ -185,7 +185,8 @@ export const pt: Messages = {
   'changes.commitPush': 'Commit e push',
   'changes.commitPushTitle': 'Fazer commit do que está no stage e depois push (nunca forçado)',
   'changes.sync': 'Sincronizar',
-  'changes.syncTitle': 'Pull (somente fast-forward) e depois push',
+  'changes.syncTitle':
+    'Consulta o remoto e depois faz push ou pull. Se os dois lados têm commits novos, mostra antes e pergunta.',
   'changes.stash': 'Guardar todas as alterações no stash',
   'changes.stashes': 'Stashes',
   'changes.stashOn': (branch) => `em ${branch}`,
@@ -406,7 +407,6 @@ export const pt: Messages = {
   'git.amendPushed':
     'O último commit já está em um remote: corrigi-lo exigiria um push forçado, e este painel nunca faz isso.',
   'git.amended': (head) => `Último commit corrigido, agora ${head}`,
-  'git.synced': (upstream) => `Sincronizado com ${upstream}`,
   'git.nothingToStash': 'Não há alterações para guardar no stash.',
   'git.stashDefault': (branch) => `Git Workbench em ${branch}`,
   'git.stashed': (n) => `${P(n, '# alteração guardada', '# alterações guardadas')} no stash`,
@@ -659,7 +659,7 @@ export const pt: Messages = {
   'changes.explainPull': (n, upstream) =>
     `Traz ${P(n, '# commit novo', '# commits novos')} de ${upstream}. Só fast-forward: seu trabalho nunca é mesclado nem reescrito.`,
   'changes.explainSync': (upstream) =>
-    `Faz pull dos commits novos de ${upstream} (só fast-forward) e depois push dos seus.`,
+    `Consulta ${upstream} e mostra os arquivos que os commits novos alteram. Nada é combinado até você confirmar, e não há push.`,
   'changes.explainNone': 'Nada a fazer: tudo tem commit e push.',
   'changes.commitTitle': 'Salvar o que está no stage como um novo commit neste computador',
   'changes.amendTitle': 'O próximo commit substitui o último em vez de adicionar um novo',
@@ -672,7 +672,7 @@ export const pt: Messages = {
   'changes.cleanUnpublished': (branch, remote) =>
     `Tudo tem commit. ${branch} ainda não está em ${remote}: Publicar coloca lá.`,
   'changes.cleanDiverged': (ahead, behind, upstream) =>
-    `Tudo tem commit. ${P(ahead, '# commit', '# commits')} para enviar, e ${upstream} tem ${P(behind, '# commit novo', '# commits novos')}: Sincronizar traz e depois envia os seus.`,
+    `Tudo tem commit. ${P(ahead, '# commit', '# commits')} para enviar, e ${upstream} tem ${P(behind, '# commit novo', '# commits novos')}: Sincronizar mostra o que há de novo e pergunta antes de combinar.`,
   'changes.cleanAhead': (n, upstream) =>
     `Tudo tem commit. ${P(n, '# commit ainda não está', '# commits ainda não estão')} em ${upstream}: Push envia.`,
   'changes.cleanBehind': (n, upstream) =>
@@ -685,9 +685,9 @@ export const pt: Messages = {
   'git.undoPushed': 'O último commit já teve push: desfazê-lo exigiria um force push, que este painel nunca faz.',
   'git.commitUndone': (head) => `Commit ${head} desfeito: suas mudanças voltaram ao stage.`,
   'git.explainBehind':
-    'O remoto tem commits que você ainda não tem. Faça pull (ou Sincronizar) primeiro e depois push de novo.',
+    'O remoto tem commits que você ainda não tem. Escolha primeiro Sincronizar no menu ao lado do botão principal e depois faça push de novo.',
   'git.explainDiverged':
-    'Sua branch e o remoto avançaram os dois, então um pull fast-forward não é possível. Faça merge ou rebase num terminal, ou peça a um agente.',
+    'Sua branch e o remoto têm commits novos, então um pull simples não consegue trazê-los. Use Sincronizar: mostra o que há de novo e combina os dois quando você confirmar.',
   'git.explainLocked':
     'Outro comando do Git está usando este repositório. Espere terminar e tente de novo; se nenhum estiver rodando, apague .git/index.lock.',
   'git.explainLocalChanges':
@@ -696,5 +696,21 @@ export const pt: Messages = {
     'O Git ainda não sabe seu nome e e-mail. Defina-os uma vez num terminal com git config --global user.name e git config --global user.email.',
   'git.explainAuth':
     'O Git não conseguiu entrar no remoto. Verifique seu acesso (para o GitHub: gh auth login, ou uma chave SSH) e tente de novo.',
-  'git.explainOffline': 'Não foi possível alcançar o remoto. Verifique sua conexão e tente de novo.'
+  'git.explainOffline': 'Não foi possível alcançar o remoto. Verifique sua conexão e tente de novo.',
+  'sync.title': (upstream, theirs, files, mine) =>
+    `${upstream} tem ${P(theirs, '# commit novo', '# commits novos')} (${P(files, '# arquivo', '# arquivos')}). Combinar com ${P(mine, 'o seu # commit', 'os seus # commits')}?`,
+  'sync.conflictTitle': (upstream, files) =>
+    `${upstream} e os seus commits mudaram os mesmos lugares em ${P(files, '# arquivo', '# arquivos')}, então não dá para combinar aqui.`,
+  'sync.conflictNext': (upstream, base) =>
+    `Nada foi alterado. Peça ao agente deste worktree para fazer merge de ${upstream} em ${base} e resolver os conflitos, ou faça isso num terminal. Depois clique em Push.`,
+  'sync.combine': 'Combinar',
+  'sync.combining': 'Combinando...',
+  'sync.safety': (base) =>
+    `Adiciona um commit de merge a ${base}, só neste computador. Nada é enviado até você clicar em Push, e até lá Desfazer merge o desfaz.`,
+  'sync.moved': (name) =>
+    `${name} mudou desde a prévia. Nada foi combinado: clique em Sincronizar de novo para ver o que há de novo.`,
+  'sync.nothingNew': (upstream) => `${upstream} não tem mais nada de novo. Clique em Push para enviar os seus commits.`,
+  'merge.inTheWay': (files) =>
+    `O Git não rastreia estes seus arquivos e o merge os sobrescreveria: ${files}. Nada foi alterado. Mova-os ou renomeie-os primeiro.`,
+  'merge.notRestored': (files) => `O merge parou no meio e estes arquivos não puderam voltar a ser como eram: ${files}.`
 }

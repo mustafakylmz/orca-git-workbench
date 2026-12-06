@@ -28,6 +28,7 @@ import type {
   PullRequest,
   PullState,
   RepoPulls,
+  SyncPlan,
   WorkingChange,
   WorkingTree,
   WorkingTreeAnswer,
@@ -125,6 +126,8 @@ export type State = {
   selectedBranches: string[]
   /** The merge preview on screen. */
   mergePlan: MergePlan | { error: string } | 'loading' | null
+  /** What Sync found when both sides have new commits, until it is combined or closed. */
+  syncPlan: SyncPlan | null
   /** The last merge, while one click can still take it back. */
   mergeUndo: MergeUndo | null
   commitMessage: string
@@ -195,6 +198,7 @@ let state: State = {
   branchDetails: {},
   selectedBranches: [],
   mergePlan: null,
+  syncPlan: null,
   mergeUndo: null,
   commitMessage: '',
   changeTargets: null,
@@ -1003,6 +1007,7 @@ function resetFolder(): void {
     branchDetails: {},
     selectedBranches: [],
     mergePlan: null,
+    syncPlan: null,
     mergeUndo: null
   })
   branchesAt = 0
@@ -1023,6 +1028,10 @@ const BRANCHES_MAX_AGE_MS = 20_000
 const scopeOf = (): ChangesScope | null =>
   state.workspace ? { workspace: state.workspace, dir: state.changeDir } : null
 const stillOn = (scope: ChangesScope) => state.workspace === scope.workspace && state.changeDir === scope.dir
+
+/** As `stillOn`, for what takes long: a terminal opened or renamed meanwhile is still the same workspace. */
+const stillShows = (scope: ChangesScope) =>
+  sameWorkspace(state.workspace, scope.workspace) && state.changeDir === scope.dir
 
 let targetsLoading: Promise<void> | null = null
 /** Lists the folders of the workspace's project; the first answer also picks the one shown. */
@@ -1221,11 +1230,12 @@ export async function openChange(change: Pick<WorkingChange, 'area' | 'path'>): 
   }
 }
 
-/** A diff the panel shows in place: a commit's file, a branch's file against the base, or another worktree's change. */
+/** A diff the panel shows in place: a commit's file, a branch's against the base, another worktree's change, or what Sync would bring. */
 export type DiffSource =
   | { kind: 'commit'; oid: string; path: string }
   | { kind: 'branch'; name: string; path: string }
   | { kind: 'worktree'; name: string; area: ChangeArea; path: string }
+  | { kind: 'upstream'; tip: string; path: string }
 
 export const diffKey = (source: DiffSource): string => JSON.stringify(source)
 
@@ -1235,6 +1245,8 @@ async function readDiff(scope: ChangesScope, source: DiffSource, offset: number)
     return request('changes.commitDiff', { ...scope, oid: source.oid, path: source.path, offset }, options)
   if (source.kind === 'branch')
     return request('branches.diff', { ...scope, name: source.name, path: source.path, offset }, options)
+  if (source.kind === 'upstream')
+    return request('sync.diff', { ...scope, tip: source.tip, path: source.path, offset }, options)
   return request(
     'branches.worktreeDiff',
     { ...scope, name: source.name, area: source.area, path: source.path, offset },
@@ -1416,6 +1428,64 @@ export async function confirmMerge(): Promise<boolean> {
   }
 }
 
+/** Reads what Sync moved before the buttons come back: the folder, then its line in the picker and the pull request. */
+async function afterSync(): Promise<void> {
+  branchesAt = 0
+  await loadChanges()
+  setState({ busy: null })
+  void loadTargets()
+  if (state.mergeUndo) void loadUndo()
+  void check(true)
+}
+
+/**
+ * Sync: the worker fetches, then pushes or fast-forwards when one side moved. When both did, it
+ * answers what the upstream would bring, and nothing changes until that is confirmed.
+ */
+export async function startSync(): Promise<void> {
+  const scope = scopeOf()
+  if (!scope || state.busy) return
+  setState({ busy: t('busy.syncing'), notice: null, menu: null, syncPlan: null })
+  try {
+    const outcome = await request('sync.start', scope, { timeoutMs: 270_000 })
+    if (stillShows(scope)) {
+      if (outcome.status === 'preview') setState({ syncPlan: outcome.plan })
+      else setState({ notice: { tone: 'success', text: outcome.message } })
+    }
+  } catch (error) {
+    if (stillShows(scope)) setState({ notice: { tone: 'danger', text: errorText(error) } })
+  }
+  await afterSync()
+}
+
+export function cancelSync(): void {
+  setState({ syncPlan: null })
+}
+
+/** Combines what the preview shows into one local merge commit; the preview closes whether or not that worked. */
+export async function confirmSync(): Promise<boolean> {
+  const scope = scopeOf()
+  const plan = state.syncPlan
+  if (!scope || !plan || plan.conflict || plan.blocked || state.busy) return false
+  const { base, baseHead, upstream, tip } = plan
+  setState({ busy: t('busy.mergingBranches'), notice: null })
+  let combined = false
+  try {
+    const { undo } = await request(
+      'sync.combine',
+      { ...scope, plan: { base, baseHead, upstream, tip } },
+      { timeoutMs: 270_000 }
+    )
+    combined = true
+    // the Undo merge bar says what happened, and the main button, now Push, what comes next
+    if (stillShows(scope)) setState({ syncPlan: null, mergeUndo: undo })
+  } catch (error) {
+    if (stillShows(scope)) setState({ syncPlan: null, notice: { tone: 'danger', text: errorText(error) } })
+  }
+  await afterSync()
+  return combined
+}
+
 /** Whether the shown folder's last merge can still be taken back. */
 export async function loadUndo(): Promise<void> {
   const scope = scopeOf()
@@ -1432,7 +1502,7 @@ export async function loadUndo(): Promise<void> {
 export async function undoLastMerge(): Promise<void> {
   const scope = scopeOf()
   if (!scope || state.busy) return
-  setState({ busy: t('busy.undoingMerge'), notice: null })
+  setState({ busy: t('busy.undoingMerge'), notice: null, syncPlan: null })
   try {
     const { message } = await request('merge.undo', { ...scope, run: true }, { timeoutMs: 60_000 })
     if (stillOn(scope)) setState({ mergeUndo: null, notice: message ? { tone: 'success', text: message } : null })
@@ -1526,9 +1596,10 @@ export async function toggleBranchMenu(): Promise<void> {
 export async function actOnChanges(label: string, action: ChangeAction): Promise<boolean> {
   const scope = scopeOf()
   if (!scope || state.busy) return false
-  setState({ busy: label, notice: null, menu: null })
+  // a write moves what the Sync preview was about: it is asked for again
+  setState({ busy: label, notice: null, menu: null, syncPlan: null })
   try {
-    const remote = ['push', 'pull', 'fetch', 'sync'].includes(action.kind) || (action.kind === 'commit' && action.push)
+    const remote = ['push', 'pull', 'fetch'].includes(action.kind) || (action.kind === 'commit' && action.push)
     const { message } = await request(
       'changes.action',
       { ...scope, action },
@@ -1543,10 +1614,12 @@ export async function actOnChanges(label: string, action: ChangeAction): Promise
     const undoable = action.kind === 'commit' && !action.push && !action.amend
     if (message) setState({ notice: { tone: 'success', text: message, ...(undoable ? { undoCommit: true } : {}) } })
     // a commit, pull or branch switch moves where the other branches stand
-    if (['commit', 'pull', 'sync', 'createBranch'].includes(action.kind)) branchesAt = 0
+    if (['commit', 'pull', 'createBranch'].includes(action.kind)) branchesAt = 0
     await loadChanges()
     // a new branch or commit changes the picker's line for this folder
     void loadTargets()
+    // a merge that was pushed, or has a commit on top, can no longer be taken back in one step
+    if (state.mergeUndo) void loadUndo()
     // what reached GitHub changes the branch's pull request: the probe reads it again
     if (remote) void check(true)
     return true
@@ -1566,7 +1639,7 @@ export async function actOnChanges(label: string, action: ChangeAction): Promise
 export async function undoLastCommit(): Promise<boolean> {
   const scope = scopeOf()
   if (!scope || state.busy) return false
-  setState({ busy: t('busy.undoingCommit'), notice: null, menu: null })
+  setState({ busy: t('busy.undoingCommit'), notice: null, menu: null, syncPlan: null })
   try {
     const { message, draft } = await request('changes.undoCommit', scope, { timeoutMs: 60_000 })
     if (!stillOn(scope)) return true

@@ -20,6 +20,7 @@ import {
   setCommitMessage,
   type StagePlan,
   stagePlan,
+  startSync,
   toggleMenu,
   toggleSection,
   undoLastCommit,
@@ -39,6 +40,7 @@ import {
   SectionHead,
   statusLabel
 } from './scm'
+import { SyncPreview } from './sync'
 
 const AREAS: ChangeArea[] = ['conflict', 'staged', 'unstaged', 'untracked']
 /** A new folder with at most this many files opens with them listed; a larger one opens on a click. */
@@ -397,7 +399,7 @@ function primaryLabel(action: PrimaryAction, busy: string | null): string {
     case 'pull':
       return t('changes.pullCount', action.count)
     case 'sync':
-      return t('changes.sync')
+      return busy === t('busy.syncing') ? `${busy}...` : t('changes.sync')
     case 'none':
       return t('changes.commit')
   }
@@ -429,7 +431,7 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
       case 'pull':
         return void actOnChanges(t('busy.pulling'), { kind: 'pull' })
       case 'sync':
-        return void actOnChanges(t('busy.syncing'), { kind: 'sync' })
+        return void startSync()
       case 'none':
         return
     }
@@ -498,7 +500,7 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
       icon: 'arrowDownUp',
       label: t('changes.sync'),
       hint: t('changes.syncTitle'),
-      run: () => void actOnChanges(t('busy.syncing'), { kind: 'sync' }),
+      run: () => void startSync(),
       disabled: !tree.upstream || (tree.ahead === 0 && tree.behind === 0)
     },
     {
@@ -738,6 +740,7 @@ function Tree({ tree }: { tree: WorkingTree }) {
   )
   return html`<div class="stack" style="gap:10px">
     <${CommitBox} tree=${tree} />
+    <${SyncPreview} tree=${tree} />
     <${UndoMerge} />
     ${tree.truncated ? html`<p class="notice warning">${t('changes.truncated', tree.changes.length)}</p>` : null}
     <div class="groups">

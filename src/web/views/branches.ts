@@ -33,7 +33,7 @@ function ownerLine(branch: BranchSummary): string | null {
 
 type FileLine = { path: string; from?: string | null; status: string; added?: number | null; removed?: number | null }
 
-function DiffFile({ source, file }: { source: DiffSource; file: FileLine }) {
+export function DiffFile({ source, file }: { source: DiffSource; file: FileLine }) {
   const { openDiffs } = useAppState()
   const open = openDiffs.includes(diffKey(source))
   return html`<div>

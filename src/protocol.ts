@@ -490,6 +490,29 @@ export type MergePlan = {
 /** The last merge the panel made in a folder, which one click takes back while nothing came after it. */
 export type MergeUndo = { base: string; before: string; after: string; merged: string[]; at: number }
 
+/** What Sync found when the branch and its upstream both have new commits, before anything is combined. */
+export type SyncPlan = {
+  base: string
+  baseHead: string
+  upstream: string
+  /** The upstream's commit, as the fetch just brought it. */
+  tip: string
+  /** Commits only this branch has, and commits only the upstream has. */
+  mine: number
+  theirs: number
+  /** The files the upstream changed since the two parted; `fileCount` counts those past the list's limit too. */
+  files: CommitFile[]
+  fileCount: number
+  /** Both sides changed the same place: nothing can be combined here, and `conflicts` names the files. */
+  conflict: boolean
+  conflicts: string[]
+  /** Why nothing can be combined now, such as uncommitted changes. */
+  blocked: string | null
+}
+
+/** What Sync did: pushed, brought commits in or nothing; or a preview, as both sides have new commits. */
+export type SyncOutcome = { status: 'done'; message: string } | { status: 'preview'; plan: SyncPlan }
+
 /** The branch's commits around its upstream, as Orca's Source Control graph shows them. */
 export type BranchCommits = {
   /** On the branch, not on its upstream (or on no remote at all when it has none). */
@@ -516,8 +539,6 @@ export type ChangeAction =
   | { kind: 'commit'; message: string; amend?: boolean; push?: boolean }
   | { kind: 'push' }
   | { kind: 'pull' }
-  /** Pulls (fast-forward only), then pushes what is left; a branch without upstream is published. */
-  | { kind: 'sync' }
   | { kind: 'fetch' }
   /** Stashes every change, untracked files included. */
   | { kind: 'stash'; message: string }
@@ -626,6 +647,15 @@ declare module 'orca' {
       input: ChangesScope & { baseHead: string; tips: { branch: string; tip: string }[] }
       output: { message: string; undo: MergeUndo | null }
     }
+    /** Fetches, then pushes or fast-forwards; when both sides have new commits, answers a preview and changes nothing. */
+    'sync.start': { input: ChangesScope; output: SyncOutcome }
+    /** Combines what the preview showed in one local merge commit, if neither side moved since; never pushes. */
+    'sync.combine': {
+      input: ChangesScope & { plan: Pick<SyncPlan, 'base' | 'baseHead' | 'upstream' | 'tip'> }
+      output: { undo: MergeUndo }
+    }
+    /** What the upstream changed in one file the preview lists. */
+    'sync.diff': { input: ChangesScope & { tip: string; path: string; offset?: number }; output: DiffPage }
     /** The last merge that can still be taken back, or takes it back. */
     'merge.undo': {
       input: ChangesScope & { run?: boolean }

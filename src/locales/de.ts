@@ -185,7 +185,8 @@ export const de: Messages = {
   'changes.commitPush': 'Commit & Push',
   'changes.commitPushTitle': 'Vorgemerktes committen und dann pushen (nie mit Force)',
   'changes.sync': 'Synchronisieren',
-  'changes.syncTitle': 'Pullen (nur Fast-Forward), dann pushen',
+  'changes.syncTitle':
+    'Prüft den Remote und pusht oder pullt dann. Haben beide Seiten neue Commits, zeigt es sie zuerst und fragt.',
   'changes.stash': 'Alle Änderungen stashen',
   'changes.stashes': 'Stashes',
   'changes.stashOn': (branch) => `auf ${branch}`,
@@ -394,7 +395,6 @@ export const de: Messages = {
   'git.amendPushed':
     'Der letzte Commit ist bereits auf einem Remote: Ihn zu ändern, bräuchte einen Force-Push, und den macht dieses Panel nie.',
   'git.amended': (head) => `Letzter Commit geändert, jetzt ${head}`,
-  'git.synced': (upstream) => `Mit ${upstream} synchronisiert`,
   'git.nothingToStash': 'Es gibt keine Änderungen zum Stashen.',
   'git.stashDefault': (branch) => `Git Workbench auf ${branch}`,
   'git.stashed': (n) => `${P(n, '# Änderung', '# Änderungen')} gestasht`,
@@ -649,7 +649,7 @@ export const de: Messages = {
   'changes.explainPull': (n, upstream) =>
     `Holt ${P(n, '# neuen Commit', '# neue Commits')} von ${upstream}. Nur Fast-Forward: Ihre Arbeit wird nie gemergt oder umgeschrieben.`,
   'changes.explainSync': (upstream) =>
-    `Pullt die neuen Commits von ${upstream} (nur Fast-Forward) und pusht dann Ihre.`,
+    `Prüft ${upstream} und zeigt die Dateien, die die neuen Commits ändern. Nichts wird zusammengeführt, bevor Sie bestätigen, und nichts wird gepusht.`,
   'changes.explainNone': 'Nichts zu tun: alles ist committet und gepusht.',
   'changes.commitTitle': 'Das Vorgemerkte als neuen Commit auf diesem Computer speichern',
   'changes.amendTitle': 'Der nächste Commit ersetzt den letzten, statt einen neuen hinzuzufügen',
@@ -662,7 +662,7 @@ export const de: Messages = {
   'changes.cleanUnpublished': (branch, remote) =>
     `Alles ist committet. ${branch} ist noch nicht auf ${remote}: Veröffentlichen legt ihn dort ab.`,
   'changes.cleanDiverged': (ahead, behind, upstream) =>
-    `Alles ist committet. ${P(ahead, '# Commit', '# Commits')} zum Pushen, und ${upstream} hat ${P(behind, '# neuen Commit', '# neue Commits')}: Synchronisieren holt sie und pusht dann Ihre.`,
+    `Alles ist committet. ${P(ahead, '# Commit', '# Commits')} zum Pushen, und ${upstream} hat ${P(behind, '# neuen Commit', '# neue Commits')}: Synchronisieren zeigt, was neu ist, und fragt vor dem Zusammenführen.`,
   'changes.cleanAhead': (n, upstream) =>
     `Alles ist committet. ${P(n, '# Commit ist', '# Commits sind')} noch nicht auf ${upstream}: Pushen sendet sie.`,
   'changes.cleanBehind': (n, upstream) =>
@@ -677,9 +677,9 @@ export const de: Messages = {
     'Der letzte Commit ist schon gepusht: ihn rückgängig zu machen bräuchte einen Force-Push, den dieses Panel nie macht.',
   'git.commitUndone': (head) => `Commit ${head} rückgängig gemacht: seine Änderungen sind wieder vorgemerkt.`,
   'git.explainBehind':
-    'Der Remote hat Commits, die Sie noch nicht haben. Erst pullen (oder Synchronisieren), dann erneut pushen.',
+    'Der Remote hat Commits, die Sie noch nicht haben. Wählen Sie zuerst Synchronisieren im Menü neben der Hauptschaltfläche und pushen Sie dann erneut.',
   'git.explainDiverged':
-    'Ihr Branch und der Remote sind beide weitergegangen, ein Fast-Forward-Pull ist nicht möglich. Mergen oder rebasen Sie im Terminal oder bitten Sie einen Agent darum.',
+    'Ihr Branch und der Remote haben beide neue Commits, ein einfacher Pull kann sie nicht holen. Nutzen Sie Synchronisieren: es zeigt, was neu ist, und führt beides nach Ihrer Bestätigung zusammen.',
   'git.explainLocked':
     'Ein anderer Git-Befehl nutzt dieses Repository. Warten Sie, bis er fertig ist, und versuchen Sie es erneut; läuft keiner, löschen Sie .git/index.lock.',
   'git.explainLocalChanges':
@@ -688,5 +688,23 @@ export const de: Messages = {
     'Git kennt Ihren Namen und Ihre E-Mail noch nicht. Legen Sie sie einmal im Terminal fest, mit git config --global user.name und git config --global user.email.',
   'git.explainAuth':
     'Git konnte sich nicht beim Remote anmelden. Prüfen Sie Ihren Zugang (für GitHub: gh auth login oder ein SSH-Schlüssel) und versuchen Sie es erneut.',
-  'git.explainOffline': 'Der Remote war nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.'
+  'git.explainOffline': 'Der Remote war nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+  'sync.title': (upstream, theirs, files, mine) =>
+    `${upstream} hat ${P(theirs, '# neuen Commit', '# neue Commits')} (${P(files, '# Datei', '# Dateien')}). Mit ${P(mine, 'Ihrem # Commit', 'Ihren # Commits')} zusammenführen?`,
+  'sync.conflictTitle': (upstream, files) =>
+    `${upstream} und Ihre Commits haben in ${P(files, '# Datei', '# Dateien')} dieselben Stellen geändert und lassen sich hier nicht zusammenführen.`,
+  'sync.conflictNext': (upstream, base) =>
+    `Nichts wurde geändert. Bitten Sie den Agent in diesem Worktree, ${upstream} in ${base} zu mergen und die Konflikte zu lösen, oder tun Sie es im Terminal. Danach auf Pushen klicken.`,
+  'sync.combine': 'Zusammenführen',
+  'sync.combining': 'Wird zusammengeführt...',
+  'sync.safety': (base) =>
+    `Fügt ${base} einen Merge-Commit hinzu, nur auf diesem Computer. Nichts wird gepusht, bis Sie auf Pushen klicken; bis dahin nimmt „Merge rückgängig“ ihn zurück.`,
+  'sync.moved': (name) =>
+    `${name} hat sich seit der Vorschau geändert. Nichts wurde zusammengeführt: Klicken Sie erneut auf Synchronisieren, um zu sehen, was neu ist.`,
+  'sync.nothingNew': (upstream) =>
+    `${upstream} hat nichts Neues mehr. Klicken Sie auf Pushen, um Ihre Commits zu senden.`,
+  'merge.inTheWay': (files) =>
+    `Git verfolgt diese Dateien von Ihnen nicht, und der Merge würde sie überschreiben: ${files}. Nichts wurde geändert. Verschieben oder benennen Sie sie zuerst um.`,
+  'merge.notRestored': (files) =>
+    `Der Merge brach mittendrin ab, und diese Dateien ließen sich nicht wiederherstellen: ${files}.`
 }

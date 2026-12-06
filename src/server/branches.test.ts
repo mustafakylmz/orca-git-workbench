@@ -27,11 +27,14 @@ test('the refs, counts and merge-tree output are read field by field', () => {
   ])
   assert.deepEqual(parseLeftRight('2\t5\n'), { left: 2, right: 5 })
   const tree = 'a'.repeat(40)
-  assert.deepEqual(parseMergeTree(`${tree}\0`), { tree, conflicts: [] })
+  assert.deepEqual(parseMergeTree(`${tree}\0`), { tree, conflicts: [], clean: true })
   assert.deepEqual(parseMergeTree(`${tree}\0f.txt\0g.txt\0\x001\0f.txt\0Auto-merging f.txt\n\0`), {
     tree,
-    conflicts: ['f.txt', 'g.txt']
+    conflicts: ['f.txt', 'g.txt'],
+    clean: false
   })
+  // a conflict that lists no file is still one
+  assert.equal(parseMergeTree(`${tree}\0\x001\0old\0CONFLICT (directory rename split)\0split\n\0`).clean, false)
 })
 
 const lookups = { ownerOf: async () => null, nameOf: async (dir: string) => `wt:${dir.length > 0}` }

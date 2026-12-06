@@ -180,7 +180,7 @@ export const ko: Messages = {
   'changes.commitPush': '커밋 후 푸시',
   'changes.commitPushTitle': '스테이징된 내용을 커밋한 뒤 푸시 (강제 푸시는 하지 않음)',
   'changes.sync': '동기화',
-  'changes.syncTitle': '풀 (fast-forward만) 후 푸시',
+  'changes.syncTitle': '원격을 확인한 뒤 푸시하거나 풀합니다. 양쪽 모두 새 커밋이 있으면 먼저 보여 주고 묻습니다.',
   'changes.stash': '모든 변경 사항 스태시',
   'changes.stashes': '스태시',
   'changes.stashOn': (branch) => `${branch}에서`,
@@ -386,7 +386,6 @@ export const ko: Messages = {
   'git.amendPushed':
     '마지막 커밋이 이미 원격에 있습니다. 수정하려면 강제 푸시가 필요한데, 이 패널은 강제 푸시를 하지 않습니다.',
   'git.amended': (head) => `마지막 커밋을 수정했습니다. 현재 ${head}`,
-  'git.synced': (upstream) => `${upstream}과(와) 동기화했습니다`,
   'git.nothingToStash': '스태시할 변경 사항이 없습니다.',
   'git.stashDefault': (branch) => `Git Workbench (${branch})`,
   'git.stashed': (n) => `변경 사항 ${N(n)}개를 스태시했습니다`,
@@ -631,7 +630,8 @@ export const ko: Messages = {
     `${branch}을(를) 처음으로 ${remote}에 올려 다른 사람이 보고 풀 리퀘스트를 열 수 있게 합니다.`,
   'changes.explainPull': (n, upstream) =>
     `${upstream}에서 새 커밋 ${N(n)}개를 가져옵니다. fast-forward만: 작업이 병합되거나 다시 쓰이지 않습니다.`,
-  'changes.explainSync': (upstream) => `${upstream}의 새 커밋을 풀(fast-forward만)한 다음 내 커밋을 푸시합니다.`,
+  'changes.explainSync': (upstream) =>
+    `${upstream}을(를) 확인하고 새 커밋이 바꾸는 파일을 보여 줍니다. 확인하기 전에는 아무것도 합치지 않으며 푸시하지도 않습니다.`,
   'changes.explainNone': '할 일이 없습니다: 모두 커밋되고 푸시되었습니다.',
   'changes.commitTitle': '스테이징된 내용을 이 컴퓨터에 새 커밋으로 저장',
   'changes.amendTitle': '다음 커밋이 새로 추가되지 않고 마지막 커밋을 대체합니다',
@@ -644,7 +644,7 @@ export const ko: Messages = {
   'changes.cleanUnpublished': (branch, remote) =>
     `모두 커밋되었습니다. ${branch}은(는) 아직 ${remote}에 없습니다: 게시하면 그곳에 올립니다.`,
   'changes.cleanDiverged': (ahead, behind, upstream) =>
-    `모두 커밋되었습니다. 푸시할 커밋 ${N(ahead)}개가 있고 ${upstream}에 새 커밋 ${N(behind)}개가 있습니다: 동기화가 가져온 뒤 내 커밋을 푸시합니다.`,
+    `모두 커밋되었습니다. 푸시할 커밋 ${N(ahead)}개가 있고 ${upstream}에 새 커밋 ${N(behind)}개가 있습니다: 동기화가 새 내용을 보여 주고 합치기 전에 묻습니다.`,
   'changes.cleanAhead': (n, upstream) =>
     `모두 커밋되었습니다. 커밋 ${N(n)}개가 아직 ${upstream}에 없습니다: 푸시하면 보냅니다.`,
   'changes.cleanBehind': (n, upstream) =>
@@ -656,9 +656,10 @@ export const ko: Messages = {
   'git.undoMergeCommit': '마지막 커밋은 병합입니다: 병합 취소를 사용하거나 터미널에서 되돌리세요.',
   'git.undoPushed': '마지막 커밋은 이미 푸시되었습니다: 되돌리려면 강제 푸시가 필요한데, 이 패널은 절대 하지 않습니다.',
   'git.commitUndone': (head) => `커밋 ${head}을(를) 되돌렸습니다: 변경 내용이 다시 스테이징되었습니다.`,
-  'git.explainBehind': '원격에 아직 내게 없는 커밋이 있습니다. 먼저 풀(또는 동기화)한 다음 다시 푸시하세요.',
+  'git.explainBehind':
+    '원격에 아직 내게 없는 커밋이 있습니다. 먼저 기본 버튼 옆 메뉴에서 동기화를 선택한 다음 다시 푸시하세요.',
   'git.explainDiverged':
-    '브랜치와 원격이 모두 앞으로 나아가 fast-forward 풀을 할 수 없습니다. 터미널에서 병합하거나 리베이스하거나, 에이전트에게 요청하세요.',
+    '브랜치와 원격에 모두 새 커밋이 있어 일반 풀로는 가져올 수 없습니다. 동기화를 사용하세요: 새 내용을 보여 주고 확인하면 둘을 합칩니다.',
   'git.explainLocked':
     '다른 Git 명령이 이 저장소를 사용 중입니다. 끝날 때까지 기다렸다가 다시 시도하세요. 실행 중인 것이 없다면 .git/index.lock을 삭제하세요.',
   'git.explainLocalChanges':
@@ -667,5 +668,21 @@ export const ko: Messages = {
     'Git이 아직 이름과 이메일을 모릅니다. 터미널에서 git config --global user.name 및 git config --global user.email로 한 번 설정하세요.',
   'git.explainAuth':
     'Git이 원격에 로그인하지 못했습니다. 접근 권한(GitHub: gh auth login 또는 SSH 키)을 확인하고 다시 시도하세요.',
-  'git.explainOffline': '원격에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.'
+  'git.explainOffline': '원격에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.',
+  'sync.title': (upstream, theirs, files, mine) =>
+    `${upstream}에 새 커밋 ${N(theirs)}개가 있습니다(파일 ${N(files)}개). 내 커밋 ${N(mine)}개와 합칠까요?`,
+  'sync.conflictTitle': (upstream, files) =>
+    `${upstream}과(와) 내 커밋이 파일 ${N(files)}개에서 같은 곳을 바꿔 여기서는 합칠 수 없습니다.`,
+  'sync.conflictNext': (upstream, base) =>
+    `아무것도 변경되지 않았습니다. 이 워크트리의 에이전트에게 ${upstream}을(를) ${base}(으)로 병합하고 충돌을 해결해 달라고 하거나 터미널에서 직접 하세요. 그런 다음 푸시를 누르세요.`,
+  'sync.combine': '합치기',
+  'sync.combining': '합치는 중...',
+  'sync.safety': (base) =>
+    `이 컴퓨터의 ${base}에만 병합 커밋 하나를 추가합니다. 푸시를 누르기 전에는 아무것도 보내지 않으며, 그때까지 병합 취소로 되돌릴 수 있습니다.`,
+  'sync.moved': (name) =>
+    `미리 보기 후 ${name}이(가) 바뀌었습니다. 아무것도 합치지 않았습니다: 동기화를 다시 눌러 새 내용을 확인하세요.`,
+  'sync.nothingNew': (upstream) => `${upstream}에 더 이상 새로운 것이 없습니다. 푸시를 눌러 커밋을 보내세요.`,
+  'merge.inTheWay': (files) =>
+    `Git이 추적하지 않는 내 파일을 병합이 덮어쓰게 됩니다: ${files}. 아무것도 변경되지 않았습니다. 먼저 옮기거나 이름을 바꾸세요.`,
+  'merge.notRestored': (files) => `병합이 도중에 멈췄고 다음 파일을 원래대로 되돌리지 못했습니다: ${files}.`
 }

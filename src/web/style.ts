@@ -361,6 +361,12 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .sub-head { display: flex; align-items: center; gap: 6px; padding: 6px 6px 2px; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-fg); }
 .merge-preview { margin: 0 6px; }
 .merge-preview .status-body { padding: 2px 4px; }
+.sync-preview .status-head { align-items: flex-start; padding: 6px 4px 6px 8px; }
+.sync-preview .status-head > .icon { margin-top: 2px; }
+/* a long list scrolls in place, so Combine stays in reach */
+.sync-preview .status-body { padding: 2px 0; max-height: 264px; overflow-y: auto; }
+.sync-preview .file-main { padding-left: 8px; }
+.sync-preview .diff-slot { padding-left: 8px; }
 
 /* image viewer */
 .lightbox { position: fixed; inset: 0; background: var(--surface); display: flex; flex-direction: column; z-index: 10; padding: 8px; gap: 8px; }
