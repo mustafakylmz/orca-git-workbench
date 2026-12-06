@@ -28,6 +28,7 @@ import type {
   PullRequest,
   PullState,
   RepoPulls,
+  StashContents,
   SyncPlan,
   WorkingChange,
   WorkingTree,
@@ -142,6 +143,9 @@ export type State = {
   /** Commits opened to their files, by oid. */
   openCommits: string[]
   commitFiles: Record<string, { files: CommitFile[]; truncated: boolean } | { error: string } | 'loading'>
+  /** Stashes opened to their files, by commit, and what each holds. */
+  openStashes: string[]
+  stashFiles: Record<string, StashContents | { error: string } | 'loading'>
   /** The commit box amends the last commit instead of making a new one. */
   amend: boolean
   /** The agent that wrote the message in the commit box, until it is edited or committed. */
@@ -208,6 +212,8 @@ let state: State = {
   commitsError: null,
   openCommits: [],
   commitFiles: {},
+  openStashes: [],
+  stashFiles: {},
   amend: false,
   generatedBy: null,
   branchMenu: null,
@@ -998,6 +1004,8 @@ function resetFolder(): void {
     commitsError: null,
     openCommits: [],
     commitFiles: {},
+    openStashes: [],
+    stashFiles: {},
     amend: false,
     branchMenu: null,
     menu: null,
@@ -1332,6 +1340,27 @@ export async function toggleCommit(oid: string): Promise<void> {
   } catch (error) {
     if (stillOn(scope)) setState((s) => ({ commitFiles: { ...s.commitFiles, [oid]: { error: errorText(error) } } }))
   }
+}
+
+/** Opens a stash to its files; a stash never changes, so they are read once. */
+export async function openStash(oid: string): Promise<void> {
+  if (!state.openStashes.includes(oid)) setState({ openStashes: [...state.openStashes, oid] })
+  const known = state.stashFiles[oid]
+  if (known && (known === 'loading' || !('error' in known))) return
+  const scope = scopeOf()
+  if (!scope) return
+  setState((s) => ({ stashFiles: { ...s.stashFiles, [oid]: 'loading' } }))
+  try {
+    const contents = await request('changes.stashFiles', { ...scope, oid }, { timeoutMs: 30_000 })
+    if (stillShows(scope)) setState((s) => ({ stashFiles: { ...s.stashFiles, [oid]: contents } }))
+  } catch (error) {
+    if (stillShows(scope)) setState((s) => ({ stashFiles: { ...s.stashFiles, [oid]: { error: errorText(error) } } }))
+  }
+}
+
+export function toggleStash(oid: string): void {
+  if (state.openStashes.includes(oid)) setState({ openStashes: state.openStashes.filter((each) => each !== oid) })
+  else void openStash(oid)
 }
 
 /** Whether a commit's files are on screen: only then does it show its lines. */

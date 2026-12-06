@@ -717,5 +717,13 @@ export const de: Messages = {
   'changes.splitStaged': 'nach dem Vormerken weiter bearbeitet',
   'changes.splitUnstaged': 'auch vorgemerkt',
   'changes.splitTitle':
-    'Eine Datei, zweimal aufgeführt: ein Teil ist vorgemerkt, die neueren Änderungen sind nicht im nächsten Commit. Merken Sie sie erneut vor, um sie aufzunehmen.'
+    'Eine Datei, zweimal aufgeführt: ein Teil ist vorgemerkt, die neueren Änderungen sind nicht im nächsten Commit. Merken Sie sie erneut vor, um sie aufzunehmen.',
+  'changes.confirmStashDropFiles': (message, n, list) =>
+    `Den Stash „${message}“ verwerfen? Er enthält ${P(n, '# Datei', '# Dateien')} (${list}) und lässt sich nicht wiederherstellen.`,
+  'git.stashBusy':
+    'Die Stash-Liste ändert sich ständig, daher wurde nichts verworfen. Versuchen Sie es gleich noch einmal.',
+  'git.stashConflicts':
+    'Der Stash ist angewendet, aber einige Dateien stehen in Konflikt mit dem jetzigen Stand: lösen Sie sie unter Merge-Konflikte. Der Stash bleibt erhalten.',
+  'git.stashAppliedKept':
+    'Stash angewendet. Er bleibt erhalten, weil einige vorgemerkte Änderungen darin hier nicht mehr passen.'
 }

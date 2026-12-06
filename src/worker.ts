@@ -42,6 +42,7 @@ import {
 } from './server/branches.ts'
 import { withOverlaps } from './server/overlap.ts'
 import { combine, startSync, syncFileDiff } from './server/sync.ts'
+import { stashFiles } from './server/stash.ts'
 import { targetDescriber } from './server/targets.ts'
 import {
   type BotPlace,
@@ -485,6 +486,9 @@ export default function activate(orca: OrcaWorkerApi): void {
     return { message }
   })
   orca.panels.handle('changes.undoCommit', async (scope) => undoCommit((await inChangesDir(scope)).dir))
+  orca.panels.handle('changes.stashFiles', async ({ oid, ...scope }) =>
+    stashFiles((await inChangesDir(scope)).dir, oid)
+  )
   orca.panels.handle('changes.switchBranch', async ({ name, stash, ...scope }) =>
     switchBranch((await inChangesDir(scope)).dir, name, stash === true)
   )

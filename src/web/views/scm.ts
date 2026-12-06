@@ -7,7 +7,7 @@ import { fileBadge } from '../../ui/file-icons'
 import type { Tone } from '../../ui/format'
 import { html, useEffect, useRef } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
-import type { CommitRow } from '../../protocol'
+import type { CommitFile, CommitRow } from '../../protocol'
 import { ago, mostlyOne } from '../../ui/format'
 import {
   type ChangeDiff,
@@ -337,25 +337,40 @@ export function DiffBlock({ source }: { source: DiffSource }) {
   </div>`
 }
 
-/** A commit's files, each opening its diff below it, a page at a time. */
+/** Files read from a commit, each opening its diff below it, a page at a time; `oidOf` is the commit that holds it. */
+export function HeldFiles<T extends CommitFile>({
+  files,
+  cut,
+  oidOf
+}: {
+  files: readonly T[]
+  cut: boolean
+  oidOf: (file: T) => string
+}) {
+  const { openDiffs } = useAppState()
+  return html`<div class="files nested">
+    ${files.map((file) => {
+      const { path, from, status, added, removed } = file
+      const source = { kind: 'commit' as const, oid: oidOf(file), path }
+      const open = openDiffs.includes(diffKey(source))
+      return html`<div key=${`${source.oid}:${path}`}>
+        <${FileRow} ...${{ path, from, status, added, removed }} open=${open} onOpen=${() => toggleDiff(source)} />
+        ${open ? html`<div class="diff-slot"><${DiffBlock} source=${source} /></div>` : null}
+      </div>`
+    })}
+    ${cut ? html`<p class="xxs muted" style="margin:0;padding:2px 6px">${t('commits.filesCut')}</p>` : null}
+  </div>`
+}
+
+/** A commit's files, or why there are none to show. */
 export function CommitFiles({ oid }: { oid: string }) {
-  const { commitFiles, openDiffs } = useAppState()
+  const { commitFiles } = useAppState()
   const files = commitFiles[oid]
   const note = (text: string) => html`<p class="xs muted" style="margin:0;padding:4px 6px 4px 26px">${text}</p>`
   if (files === undefined || files === 'loading') return note(t('common.loadingDiff'))
   if ('error' in files) return html`<p class="notice danger">${files.error}</p>`
   if (files.files.length === 0) return note(t('commits.noFiles'))
-  return html`<div class="files nested">
-    ${files.files.map((file) => {
-      const source = { kind: 'commit' as const, oid, path: file.path }
-      const open = openDiffs.includes(diffKey(source))
-      return html`<div key=${file.path}>
-        <${FileRow} ...${file} open=${open} onOpen=${() => toggleDiff(source)} />
-        ${open ? html`<div class="diff-slot"><${DiffBlock} source=${source} /></div>` : null}
-      </div>`
-    })}
-    ${files.truncated ? html`<p class="xxs muted" style="margin:0;padding:2px 6px">${t('commits.filesCut')}</p>` : null}
-  </div>`
+  return html`<${HeldFiles} files=${files.files} cut=${files.truncated} oidOf=${() => oid} />`
 }
 
 /** A commit's line: subject, short id, author and age, and how many files it changed, or their lines once they show. */

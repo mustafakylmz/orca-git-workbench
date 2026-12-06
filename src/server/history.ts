@@ -181,6 +181,12 @@ export async function commitFiles(dir: string, oid: string): Promise<{ files: Co
   return withCounts(parseNameStatus(names), parseNumstat(numbers))
 }
 
+/** The paths a commit changed, those past the list's limit included. */
+export async function commitPaths(dir: string, oid: string): Promise<string[]> {
+  const out = await git(dir, [...(await commitArgs(dir, oid)), '-z', '-M', '--no-ext-diff', '--name-only'])
+  return out.split('\x00').filter(Boolean)
+}
+
 /** Puts each file's counts beside it. */
 export function withCounts<T extends { files: CommitFile[] }>(
   list: T,

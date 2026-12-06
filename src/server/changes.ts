@@ -16,6 +16,7 @@ import type {
   WorkingTree
 } from '../protocol.ts'
 import { gitReason, run } from './exec.ts'
+import { dropStash, popStash } from './stash.ts'
 import { countLines, diffCache, pageOf, parseNumstat } from './stats.ts'
 
 /** More rows than a panel can show: a build folder nobody ignored would list thousands. */
@@ -259,13 +260,10 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
         return t('git.stashed', status.changes.length)
       }
       case 'stashPop':
-      case 'stashDrop': {
-        // the stash list is the repository's, shared by every worktree: an entry is named by its commit, never its place
-        const entry = (await listStashes(dir)).find((each) => each.oid === action.oid)
-        if (!entry) throw new Error(t('git.noSuchStash'))
-        await git(dir, ['stash', action.kind === 'stashPop' ? 'pop' : 'drop', entry.ref])
-        return action.kind === 'stashPop' ? t('git.stashApplied') : t('git.stashDropped')
-      }
+        return popStash(dir, action.oid)
+      case 'stashDrop':
+        await dropStash(dir, action.oid)
+        return t('git.stashDropped')
       case 'createBranch': {
         const name = await branchName(dir, action.name)
         await git(dir, ['switch', '--create', name])
@@ -362,7 +360,7 @@ export function switchBranch(dir: string, name: string, stash = false): Promise<
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       // the switch moved nothing: the stash goes back where it came from, or stays listed if it cannot
-      if (stashed && !(await restoreStash(dir, stashed)))
+      if (stashed && !(await putBackStash(dir, stashed)))
         throw new Error(`${t('git.switchFailed', name, reason)} ${t('git.stashKept')}`)
       const refusal = switchRefusal(stderr)
       if (refusal && 'worktree' in refusal) return { status: 'elsewhere', dir: refusal.worktree }
@@ -380,24 +378,12 @@ export function switchBranch(dir: string, name: string, stash = false): Promise<
   })
 }
 
-/** Pops the stash entry with this commit, with its staged state when Git can; whether it went back. */
-async function restoreStash(dir: string, oid: string): Promise<boolean> {
-  const entry = (await listStashes(dir)).find((each) => each.oid === oid)
-  if (!entry) return false
-  for (const args of [
-    ['stash', 'pop', '--index', entry.ref],
-    ['stash', 'pop', entry.ref]
-  ]) {
-    if (
-      await git(dir, args).then(
-        () => true,
-        () => false
-      )
-    )
-      return true
-  }
-  return false
-}
+/** Applies the stash with this commit where it was made and drops it; whether it went back. */
+const putBackStash = (dir: string, oid: string): Promise<boolean> =>
+  popStash(dir, oid).then(
+    () => true,
+    () => false
+  )
 
 /** Pushes the branch where it belongs; a new branch is published with its upstream, nothing is ever forced. */
 export async function push(dir: string, status: Status): Promise<string> {

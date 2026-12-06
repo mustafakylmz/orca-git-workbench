@@ -732,5 +732,12 @@ export const fr: Messages = {
   'changes.splitStaged': 'modifié aussi depuis le stage',
   'changes.splitUnstaged': 'aussi stagé',
   'changes.splitTitle':
-    'Un seul fichier, affiché deux fois : une partie est stagée, et les modifications plus récentes ne sont pas dans le prochain commit. Stagez-le de nouveau pour les inclure.'
+    'Un seul fichier, affiché deux fois : une partie est stagée, et les modifications plus récentes ne sont pas dans le prochain commit. Stagez-le de nouveau pour les inclure.',
+  'changes.confirmStashDropFiles': (message, n, list) =>
+    `Supprimer le stash « ${message} » ? Il contient ${P(n, '# fichier', '# fichiers')} (${list}) et ne pourra pas être récupéré.`,
+  'git.stashBusy': 'La liste des stashs change sans cesse : rien n’a été supprimé. Réessayez dans un instant.',
+  'git.stashConflicts':
+    'Le stash est appliqué, mais certains fichiers sont en conflit avec l’état actuel : résolvez-les sous Conflits de fusion. Le stash est conservé.',
+  'git.stashAppliedKept':
+    'Stash appliqué. Il est conservé, car certaines modifications stagées qu’il contient ne s’appliquent plus ici.'
 }

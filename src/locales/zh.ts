@@ -670,5 +670,10 @@ export const zh: Messages = {
   'changes.mostlyTitle': '超过一半的更改行都在这一个文件中。点击可打开其 diff。',
   'changes.splitStaged': '暂存后又有编辑',
   'changes.splitUnstaged': '也在暂存区',
-  'changes.splitTitle': '同一个文件列出了两次：一部分已暂存，较新的编辑不会进入下一次提交。再次暂存即可包含它们。'
+  'changes.splitTitle': '同一个文件列出了两次：一部分已暂存，较新的编辑不会进入下一次提交。再次暂存即可包含它们。',
+  'changes.confirmStashDropFiles': (message, n, list) =>
+    `要删除储藏“${message}”及其 ${N(n)} 个文件（${list}）吗？无法恢复。`,
+  'git.stashBusy': '储藏列表一直在变化，因此未删除任何内容。请稍后重试。',
+  'git.stashConflicts': '储藏已应用，但部分文件与当前内容冲突：请在“合并冲突”中解决。储藏已保留。',
+  'git.stashAppliedKept': '已应用储藏。其中部分已暂存的编辑不再适用，因此保留了该储藏。'
 }

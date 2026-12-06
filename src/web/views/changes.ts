@@ -3,7 +3,7 @@
 // with everything else one menu away, then the changed files grouped as Git groups them. A file opens
 // its diff in Orca's main area. What is not daily work (commits, stashes, the other branches and
 // merging them) sits below in sections folded shut.
-import type { ChangeArea, CommitRow, StashEntry, WorkingChange, WorkingTree } from '../../protocol'
+import type { ChangeArea, CommitRow, StashEntry, StashFile, WorkingChange, WorkingTree } from '../../protocol'
 import { names, t } from '../../i18n'
 import { ago, totals } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
@@ -14,6 +14,7 @@ import {
   commitShowsFiles,
   generateCommitMessage,
   openChange,
+  openStash,
   pickTarget,
   primaryAction,
   type PrimaryAction,
@@ -25,6 +26,7 @@ import {
   startSync,
   toggleMenu,
   toggleSection,
+  toggleStash,
   undoLastCommit,
   undoLastMerge,
   useAppState
@@ -35,6 +37,7 @@ import {
   ActionButton,
   CommitItem,
   FileRow,
+  HeldFiles,
   Menu,
   type MenuItem,
   Mostly,
@@ -678,9 +681,100 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
   </div>`
 }
 
+const stashName = (stash: StashEntry) => stash.message || stash.oid.slice(0, 7)
+
+/**
+ * One stash, opened like a commit to the files it holds. Dropping it cannot be undone: it opens the
+ * files and names them in the question, which waits until they are read.
+ */
+function StashRow({ stash }: { stash: StashEntry }) {
+  const { busy, openStashes, stashFiles } = useAppState()
+  const [dropping, setDropping] = useState(false)
+  const open = openStashes.includes(stash.oid)
+  const read = stashFiles[stash.oid]
+  const failed = read !== undefined && read !== 'loading' && 'error' in read ? read.error : null
+  const held = read !== undefined && read !== 'loading' && !('error' in read) ? read : null
+  const note = (text: string) => html`<p class="xs muted" style="margin:0;padding:4px 6px 4px 26px">${text}</p>`
+  const actions: RowAction[] = [
+    {
+      icon: 'trash',
+      label: t('changes.stashDrop'),
+      danger: true,
+      run: () => {
+        setDropping(true)
+        void openStash(stash.oid)
+      }
+    },
+    {
+      icon: 'undo2',
+      label: t('changes.stashPop'),
+      run: () => void actOnChanges(t('busy.applyingStash'), { kind: 'stashPop', oid: stash.oid })
+    }
+  ]
+  const where = [stash.branch ? t('changes.stashOn', stash.branch) : null, stash.date ? ago(stash.date) : null]
+  return html`<div>
+    <div class="file-row stash">
+      <button
+        class="file-main"
+        style="padding-left:4px"
+        aria-expanded=${open}
+        title=${stashName(stash)}
+        onClick=${() => toggleStash(stash.oid)}
+      >
+        <${Icon} name="chevronRight" size=${12} class=${`chev muted${open ? ' open' : ''}`} />
+        <${Icon} name="archive" size=${14} class="muted" />
+        <span class="file-text">
+          <span class="file-name">${stashName(stash)}</span>
+          <span class="file-dir">${where.filter(Boolean).join(' · ')}</span>
+        </span>
+        ${held ? html`<${Size} shown=${open} files=${held.fileCount} ...${totals(held.files) ?? {}} />` : null}
+      </button>
+      <span class="row-actions">
+        ${actions.map((action) => html`<${ActionButton} action=${action} disabled=${busy !== null} />`)}
+      </span>
+    </div>
+    ${
+      dropping && (held || failed)
+        ? html`<${Confirm}
+            text=${
+              held && held.files.length > 0
+                ? t(
+                    'changes.confirmStashDropFiles',
+                    stashName(stash),
+                    held.fileCount,
+                    named(held.files.map((file) => file.path.slice(file.path.lastIndexOf('/') + 1)))
+                  )
+                : t('changes.confirmStashDrop', stashName(stash))
+            }
+            yes=${t('changes.stashDrop')}
+            onYes=${() => {
+              setDropping(false)
+              void actOnChanges(t('busy.droppingStash'), { kind: 'stashDrop', oid: stash.oid })
+            }}
+            onNo=${() => setDropping(false)}
+          />`
+        : null
+    }
+    ${
+      !open
+        ? null
+        : failed
+          ? html`<p class="notice danger">${failed}</p>`
+          : !held
+            ? note(t('common.loadingDiff'))
+            : held.files.length === 0
+              ? note(t('commits.noFiles'))
+              : html`<${HeldFiles}
+                  files=${held.files}
+                  cut=${held.fileCount > held.files.length}
+                  oidOf=${(file: StashFile) => file.holder}
+                />`
+    }
+  </div>`
+}
+
 function Stashes({ stashes }: { stashes: StashEntry[] }) {
-  const { busy, collapsed } = useAppState()
-  const [dropping, setDropping] = useState<string | null>(null)
+  const { collapsed } = useAppState()
   if (stashes.length === 0) return null
   return html`<section class="group">
     <${SectionHead} id="stashes" title=${t('changes.stashes')} count=${stashes.length} icon="archive" />
@@ -688,60 +782,7 @@ function Stashes({ stashes }: { stashes: StashEntry[] }) {
       collapsed.includes('stashes')
         ? null
         : html`<div class="files">
-            ${stashes.map(
-              (stash) =>
-                html`<div key=${stash.oid}>
-                  <div class="file-row">
-                    <span class="file-main" style="cursor:default">
-                      <${Icon} name="archive" size=${14} class="muted" />
-                      <span class="file-text">
-                        <span class="file-name">${stash.message || stash.oid.slice(0, 7)}</span>
-                        <span class="file-dir"
-                          >${[
-                            stash.branch ? t('changes.stashOn', stash.branch) : null,
-                            stash.date ? ago(stash.date) : null
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}</span
-                        >
-                      </span>
-                    </span>
-                    <span class="row-actions">
-                      <button
-                        class="icon-btn danger"
-                        title=${t('changes.stashDrop')}
-                        aria-label=${t('changes.stashDrop')}
-                        disabled=${busy !== null}
-                        onClick=${() => setDropping(stash.oid)}
-                      >
-                        <${Icon} name="trash" size=${14} />
-                      </button>
-                      <button
-                        class="icon-btn"
-                        title=${t('changes.stashPop')}
-                        aria-label=${t('changes.stashPop')}
-                        disabled=${busy !== null}
-                        onClick=${() => void actOnChanges(t('busy.applyingStash'), { kind: 'stashPop', oid: stash.oid })}
-                      >
-                        <${Icon} name="undo2" size=${14} />
-                      </button>
-                    </span>
-                  </div>
-                  ${
-                    dropping === stash.oid
-                      ? html`<${Confirm}
-                          text=${t('changes.confirmStashDrop', stash.message || stash.oid.slice(0, 7))}
-                          yes=${t('changes.stashDrop')}
-                          onYes=${() => {
-                            setDropping(null)
-                            void actOnChanges(t('busy.droppingStash'), { kind: 'stashDrop', oid: stash.oid })
-                          }}
-                          onNo=${() => setDropping(null)}
-                        />`
-                      : null
-                  }
-                </div>`
-            )}
+            ${stashes.map((stash) => html`<${StashRow} key=${stash.oid} stash=${stash} />`)}
           </div>`
     }
   </section>`

@@ -694,5 +694,11 @@ export const ko: Messages = {
   'changes.splitStaged': '스테이징 후에도 편집됨',
   'changes.splitUnstaged': '스테이징에도 있음',
   'changes.splitTitle':
-    '한 파일이 두 번 표시됩니다: 일부는 스테이징되어 있고 더 새로운 편집은 다음 커밋에 들어가지 않습니다. 포함하려면 다시 스테이징하세요.'
+    '한 파일이 두 번 표시됩니다: 일부는 스테이징되어 있고 더 새로운 편집은 다음 커밋에 들어가지 않습니다. 포함하려면 다시 스테이징하세요.',
+  'changes.confirmStashDropFiles': (message, n, list) =>
+    `스태시 "${message}"을(를) 파일 ${N(n)}개(${list})와 함께 삭제할까요? 되돌릴 수 없습니다.`,
+  'git.stashBusy': '스태시 목록이 계속 바뀌어 아무것도 삭제하지 않았습니다. 잠시 후 다시 시도하세요.',
+  'git.stashConflicts':
+    '스태시를 적용했지만 일부 파일이 현재 내용과 충돌합니다: 병합 충돌에서 해결하세요. 스태시는 그대로 있습니다.',
+  'git.stashAppliedKept': '스태시를 적용했습니다. 스테이징된 편집 일부가 더 이상 맞지 않아 스태시는 남겨 두었습니다.'
 }

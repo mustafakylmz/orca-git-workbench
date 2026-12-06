@@ -59,7 +59,9 @@ const {
   diffKey,
   showDiff,
   toggleBranch,
-  toggleCommit
+  toggleCommit,
+  openStash,
+  toggleStash
 } = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
@@ -421,6 +423,27 @@ test('a commit or branch shows its lines only while its files are on screen', as
   showDiff(source)
   showDiff(source)
   assert.deepEqual(getState().openDiffs, [diffKey(source)])
+  answer = offline
+})
+
+test('a stash is read once and asking to drop it never folds it; a failed read is tried again', async () => {
+  const contents = { files: [], fileCount: 0 }
+  let read: () => Promise<unknown> = offline
+  answer = (name) => (name === 'changes.stashFiles' ? read() : offline())
+  setWorkspace(main('term_stash'))
+  sent.length = 0
+  await openStash('s1')
+  assert.deepEqual(getState().stashFiles.s1, { error: 'offline' })
+  read = () => Promise.resolve(contents)
+  await openStash('s1')
+  assert.deepEqual([getState().stashFiles.s1, getState().openStashes], [contents, ['s1']])
+  // opened again by the Drop button: still open, nothing read again
+  await openStash('s1')
+  assert.deepEqual([getState().openStashes, sent.length], [['s1'], 2])
+  toggleStash('s1')
+  assert.deepEqual(getState().openStashes, [])
+  setWorkspace(main('term_other_stash'))
+  assert.deepEqual(getState().stashFiles, {})
   answer = offline
 })
 

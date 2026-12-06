@@ -702,5 +702,11 @@ export const tr: Messages = {
   'changes.splitStaged': "stage'den sonra da düzenlendi",
   'changes.splitUnstaged': "stage'de de var",
   'changes.splitTitle':
-    "Tek dosya, iki kez listeleniyor: bir kısmı stage'de, sonraki düzenlemeler ise bir sonraki commit'te yok. Onları da eklemek için yeniden stage'e alın."
+    "Tek dosya, iki kez listeleniyor: bir kısmı stage'de, sonraki düzenlemeler ise bir sonraki commit'te yok. Onları da eklemek için yeniden stage'e alın.",
+  'changes.confirmStashDropFiles': (message, n, list) =>
+    `"${message}" stash'i silinsin mi? İçinde ${N(n)} dosya var (${list}) ve geri getirilemez.`,
+  'git.stashBusy': 'Stash listesi sürekli değişiyor, bu yüzden hiçbir şey silinmedi. Birazdan yeniden deneyin.',
+  'git.stashConflicts':
+    'Stash uygulandı ama bazı dosyalar buradaki halleriyle çakışıyor: onları Merge çakışmaları bölümünde çözün. Stash silinmedi.',
+  'git.stashAppliedKept': "Stash uygulandı. İçindeki stage'li bazı düzenlemeler artık buraya uymadığı için silinmedi."
 }

@@ -727,7 +727,13 @@ export const en = {
   'changes.splitStaged': 'also edited since staging',
   'changes.splitUnstaged': 'also staged',
   'changes.splitTitle':
-    'One file, listed twice: part of it is staged, and the newer edits are not in the next commit. Stage it again to include them.'
+    'One file, listed twice: part of it is staged, and the newer edits are not in the next commit. Stage it again to include them.',
+  'changes.confirmStashDropFiles': (message: string, n: number, list: string) =>
+    `Drop the stash "${message}"? It holds ${s(n, 'file', 'files')} (${list}) and cannot be brought back.`,
+  'git.stashBusy': 'The stash list keeps changing, so nothing was dropped. Try again in a moment.',
+  'git.stashConflicts':
+    'The stash is applied, but some files conflict with what is here now: resolve them under Merge conflicts. The stash is kept.',
+  'git.stashAppliedKept': 'Applied the stash. It is kept, because some staged edits in it no longer fit here.'
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

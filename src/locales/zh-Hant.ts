@@ -671,5 +671,10 @@ export const zhHant: Messages = {
   'changes.mostlyTitle': '超過一半的變更行都在這一個檔案中。按一下可開啟其 diff。',
   'changes.splitStaged': '暫存後又有編輯',
   'changes.splitUnstaged': '也在暫存區',
-  'changes.splitTitle': '同一個檔案列出了兩次：一部分已暫存，較新的編輯不會進入下一次提交。再次暫存即可包含它們。'
+  'changes.splitTitle': '同一個檔案列出了兩次：一部分已暫存，較新的編輯不會進入下一次提交。再次暫存即可包含它們。',
+  'changes.confirmStashDropFiles': (message, n, list) =>
+    `要刪除擱置「${message}」及其 ${N(n)} 個檔案（${list}）嗎？無法復原。`,
+  'git.stashBusy': '擱置清單一直在變化，因此未刪除任何內容。請稍後再試。',
+  'git.stashConflicts': '擱置已套用，但部分檔案與目前內容衝突：請在「合併衝突」中解決。擱置已保留。',
+  'git.stashAppliedKept': '已套用擱置。其中部分已暫存的編輯不再適用，因此保留了該擱置。'
 }

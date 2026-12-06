@@ -369,6 +369,12 @@ export type WorkingTree = {
 /** A stash, named by its commit: its `stash@{n}` place moves whenever another one is added. */
 export type StashEntry = { oid: string; branch: string | null; message: string; date: string }
 
+/** One file of a stash; `holder` is the commit its diff is read from, as untracked files sit in one of their own. */
+export type StashFile = CommitFile & { holder: string }
+
+/** What a stash holds; `fileCount` counts the files past the list's limit too. */
+export type StashContents = { files: StashFile[]; fileCount: number }
+
 export type LocalBranch = { name: string; current: boolean; checkedOutAt: string | null }
 
 /**
@@ -624,6 +630,8 @@ declare module 'orca' {
     'changes.action': { input: ChangesScope & { action: ChangeAction }; output: { message: string } }
     /** Takes the last commit back into staged changes; `draft` is its message, for the commit box. Never once pushed. */
     'changes.undoCommit': { input: ChangesScope; output: { message: string; draft: string } }
+    /** The files a stash holds, untracked ones included; each diff is read as a commit's. */
+    'changes.stashFiles': { input: ChangesScope & { oid: string }; output: StashContents }
     /** Switches the picked folder to a local branch, stashing its changes first only when `stash` asks. */
     'changes.switchBranch': { input: ChangesScope & { name: string; stash?: boolean }; output: SwitchOutcome }
     /** The outgoing, incoming and recent commits of the picked folder's branch. */

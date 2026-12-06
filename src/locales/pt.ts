@@ -723,5 +723,12 @@ export const pt: Messages = {
   'changes.splitStaged': 'também editado depois do stage',
   'changes.splitUnstaged': 'também no stage',
   'changes.splitTitle':
-    'Um só arquivo, listado duas vezes: parte dele está no stage, e as edições mais novas não entram no próximo commit. Coloque-o no stage de novo para incluí-las.'
+    'Um só arquivo, listado duas vezes: parte dele está no stage, e as edições mais novas não entram no próximo commit. Coloque-o no stage de novo para incluí-las.',
+  'changes.confirmStashDropFiles': (message, n, list) =>
+    `Descartar o stash "${message}"? Ele contém ${P(n, '# arquivo', '# arquivos')} (${list}) e não poderá ser recuperado.`,
+  'git.stashBusy': 'A lista de stashes não para de mudar, então nada foi descartado. Tente de novo em instantes.',
+  'git.stashConflicts':
+    'O stash foi aplicado, mas alguns arquivos entram em conflito com o que há aqui agora: resolva-os em Conflitos de merge. O stash foi mantido.',
+  'git.stashAppliedKept':
+    'Stash aplicado. Ele foi mantido porque algumas edições do stage nele não se encaixam mais aqui.'
 }
