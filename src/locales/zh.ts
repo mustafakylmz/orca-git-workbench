@@ -661,5 +661,8 @@ export const zh: Messages = {
   'sync.moved': (name) => `${name} 在预览后发生了变化。未合并任何内容：请再次点击同步查看新内容。`,
   'sync.nothingNew': (upstream) => `${upstream} 已没有新内容。点击推送以发送你的提交。`,
   'merge.inTheWay': (files) => `Git 未跟踪你的这些文件，合并会覆盖它们：${files}。未做任何更改。请先移动或重命名它们。`,
-  'merge.notRestored': (files) => `合并中途停止，以下文件未能恢复原状：${files}。`
+  'merge.notRestored': (files) => `合并中途停止，以下文件未能恢复原状：${files}。`,
+  'changes.alsoIn': (name) => `也在 ${name}`,
+  'changes.alsoInMany': (n) => `也在另外 ${N(n)} 个工作树`,
+  'changes.alsoInTitle': (worktrees) => `此文件在 ${worktrees} 中也有未提交的更改，合并时可能会冲突。点击可在那里查看。`
 }

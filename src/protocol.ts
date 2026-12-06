@@ -323,6 +323,8 @@ export type WorkingChange = {
    * `files` is how many files that checkout tracks, null when it could not be read.
    */
   nested?: { kind: 'worktree' | 'repo'; files: number | null }
+  /** Other worktrees with uncommitted edits of this file, by their place in the tree's `alsoIn`. */
+  alsoIn?: number[]
 } & Partial<LineCounts>
 
 /** Lines a change adds and removes, as `git diff --numstat` counts them; null for a binary file. */
@@ -357,6 +359,8 @@ export type WorkingTree = {
   truncated: boolean
   /** The repository's stashes; every worktree of it shares them. */
   stashes: StashEntry[]
+  /** The worktrees of the same repository that have uncommitted edits of a file listed here. */
+  alsoIn?: { dir: string; name: string }[]
   checkedAt: number
 }
 

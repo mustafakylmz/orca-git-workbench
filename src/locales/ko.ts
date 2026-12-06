@@ -684,5 +684,9 @@ export const ko: Messages = {
   'sync.nothingNew': (upstream) => `${upstream}에 더 이상 새로운 것이 없습니다. 푸시를 눌러 커밋을 보내세요.`,
   'merge.inTheWay': (files) =>
     `Git이 추적하지 않는 내 파일을 병합이 덮어쓰게 됩니다: ${files}. 아무것도 변경되지 않았습니다. 먼저 옮기거나 이름을 바꾸세요.`,
-  'merge.notRestored': (files) => `병합이 도중에 멈췄고 다음 파일을 원래대로 되돌리지 못했습니다: ${files}.`
+  'merge.notRestored': (files) => `병합이 도중에 멈췄고 다음 파일을 원래대로 되돌리지 못했습니다: ${files}.`,
+  'changes.alsoIn': (name) => `${name}에도`,
+  'changes.alsoInMany': (n) => `다른 워크트리 ${N(n)}개에도`,
+  'changes.alsoInTitle': (worktrees) =>
+    `이 파일은 ${worktrees}에도 커밋되지 않은 변경이 있습니다. 병합할 때 충돌할 수 있습니다. 클릭하면 그곳의 변경을 보여 줍니다.`
 }

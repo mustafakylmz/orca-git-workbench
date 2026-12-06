@@ -331,6 +331,13 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .file-row .row-actions { position: absolute; right: 22px; top: 0; bottom: 0; background: var(--muted); padding-left: 4px; }
 .file-row:hover .row-actions, .file-row:focus-within .row-actions, .section-bar:hover .row-actions, .section-bar:focus-within .row-actions { display: flex; }
 .row-actions .icon-btn { width: 22px; height: 22px; }
+.file-row.tagged .file-main { padding-right: 6px; }
+/* as wide as the row's actions, which cover it on hover and so never cover the tag */
+.file-side { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: none; min-width: 74px; height: 24px; padding: 0 8px 0 4px; border: 0; background: none; color: var(--fg); cursor: pointer; }
+.also { position: relative; display: flex; flex: none; max-width: 42%; }
+.also-tag { max-width: 100%; border: 0; cursor: pointer; background: color-mix(in srgb, var(--warning) 22%, transparent); }
+.also-tag:hover, .also-tag[aria-expanded="true"] { background: color-mix(in srgb, var(--warning) 36%, transparent); }
+.also .menu { min-width: 160px; max-width: 240px; }
 .diff-slot { padding: 2px 4px 8px 18px; }
 .commit-row { display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0 8px 0 4px; border: 0; border-radius: 4px; background: none; cursor: pointer; text-align: left; color: var(--fg); }
 .commit-row:hover { background: var(--muted); }

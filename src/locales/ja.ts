@@ -692,5 +692,9 @@ export const ja: Messages = {
   'sync.nothingNew': (upstream) => `${upstream} に新しいものはもうありません。プッシュを押すとコミットを送信します。`,
   'merge.inTheWay': (files) =>
     `Git が追跡していない次のファイルがマージで上書きされます: ${files}。何も変更していません。先に移動するか名前を変えてください。`,
-  'merge.notRestored': (files) => `マージが途中で止まり、次のファイルを元に戻せませんでした: ${files}。`
+  'merge.notRestored': (files) => `マージが途中で止まり、次のファイルを元に戻せませんでした: ${files}。`,
+  'changes.alsoIn': (name) => `${name} にも`,
+  'changes.alsoInMany': (n) => `他の ${N(n)} ワークツリーにも`,
+  'changes.alsoInTitle': (worktrees) =>
+    `このファイルには ${worktrees} にも未コミットの変更があります。マージするときに競合する可能性があります。クリックするとそちらを表示します。`
 }

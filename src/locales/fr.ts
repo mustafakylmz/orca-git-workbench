@@ -721,5 +721,9 @@ export const fr: Messages = {
   'merge.inTheWay': (files) =>
     `Git ne suit pas ces fichiers à vous, et la fusion les écraserait : ${files}. Rien n’a été modifié. Déplacez-les ou renommez-les d’abord.`,
   'merge.notRestored': (files) =>
-    `La fusion s’est arrêtée à mi-chemin et ces fichiers n’ont pas pu être remis en état : ${files}.`
+    `La fusion s’est arrêtée à mi-chemin et ces fichiers n’ont pas pu être remis en état : ${files}.`,
+  'changes.alsoIn': (name) => `aussi dans ${name}`,
+  'changes.alsoInMany': (n) => `dans ${P(n, '# autre worktree', '# autres worktrees')}`,
+  'changes.alsoInTitle': (worktrees) =>
+    `Ce fichier a aussi des modifications non commitées dans ${worktrees}. Elles peuvent entrer en conflit lors de la fusion. Cliquez pour les voir là-bas.`
 }

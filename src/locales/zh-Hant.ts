@@ -662,5 +662,9 @@ export const zhHant: Messages = {
   'sync.nothingNew': (upstream) => `${upstream} 已沒有新內容。按推送即可傳送你的提交。`,
   'merge.inTheWay': (files) =>
     `Git 未追蹤你的這些檔案，合併會覆寫它們：${files}。未做任何變更。請先移動或重新命名它們。`,
-  'merge.notRestored': (files) => `合併中途停止，以下檔案未能恢復原狀：${files}。`
+  'merge.notRestored': (files) => `合併中途停止，以下檔案未能恢復原狀：${files}。`,
+  'changes.alsoIn': (name) => `也在 ${name}`,
+  'changes.alsoInMany': (n) => `也在另外 ${N(n)} 個工作樹`,
+  'changes.alsoInTitle': (worktrees) =>
+    `此檔案在 ${worktrees} 中也有未提交的變更，合併時可能會衝突。按一下可在那裡查看。`
 }

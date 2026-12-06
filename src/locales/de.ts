@@ -706,5 +706,9 @@ export const de: Messages = {
   'merge.inTheWay': (files) =>
     `Git verfolgt diese Dateien von Ihnen nicht, und der Merge würde sie überschreiben: ${files}. Nichts wurde geändert. Verschieben oder benennen Sie sie zuerst um.`,
   'merge.notRestored': (files) =>
-    `Der Merge brach mittendrin ab, und diese Dateien ließen sich nicht wiederherstellen: ${files}.`
+    `Der Merge brach mittendrin ab, und diese Dateien ließen sich nicht wiederherstellen: ${files}.`,
+  'changes.alsoIn': (name) => `auch in ${name}`,
+  'changes.alsoInMany': (n) => `in ${P(n, '# weiterem Worktree', '# weiteren Worktrees')}`,
+  'changes.alsoInTitle': (worktrees) =>
+    `Diese Datei hat auch in ${worktrees} nicht committete Änderungen. Beim Mergen können sie in Konflikt geraten. Klicken, um sie dort anzuzeigen.`
 }

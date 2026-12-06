@@ -13,6 +13,7 @@ import {
   cleanHint,
   generateCommitMessage,
   openChange,
+  pickTarget,
   primaryAction,
   type PrimaryAction,
   primaryExplain,
@@ -274,6 +275,40 @@ function rowActions(change: WorkingChange, discard: () => void): RowAction[] {
   return [discardAction, stage]
 }
 
+/** The worktrees a file also has uncommitted edits in: a click shows the one, or lists them when there are several. */
+function AlsoIn({ change }: { change: WorkingChange }) {
+  const { changes, menu: openMenu } = useAppState()
+  const listed = changes?.status === 'ready' ? (changes.alsoIn ?? []) : []
+  const worktrees = (change.alsoIn ?? []).flatMap((place) => listed[place] ?? [])
+  if (worktrees.length === 0) return null
+  const [only] = worktrees
+  const menu = `also:${change.area}:${change.path}`
+  const several = worktrees.length > 1
+  return html`<span class="also">
+    <button
+      class="tag also-tag"
+      aria-haspopup=${several ? 'menu' : undefined}
+      aria-expanded=${several ? openMenu === menu : undefined}
+      title=${t('changes.alsoInTitle', names(worktrees.map((each) => each.name)))}
+      onClick=${() => (several ? toggleMenu(menu) : pickTarget(only!.dir))}
+    >
+      <span class="truncate"
+        >${several ? t('changes.alsoInMany', worktrees.length) : t('changes.alsoIn', only!.name)}</span
+      >
+    </button>
+    <${Menu}
+      id=${menu}
+      items=${worktrees.map((each) => ({
+        kind: 'item' as const,
+        icon: 'folderGit' as const,
+        label: each.name,
+        hint: each.dir,
+        run: () => pickTarget(each.dir)
+      }))}
+    />
+  </span>`
+}
+
 function ChangeRow({ change }: { change: WorkingChange }) {
   const { busy } = useAppState()
   const [confirming, setConfirming] = useState(false)
@@ -286,6 +321,7 @@ function ChangeRow({ change }: { change: WorkingChange }) {
       removed=${change.removed}
       title=${`${change.from ? `${change.from} → ` : ''}${change.path}\n${change.area === 'conflict' ? t('changes.openConflict') : t('changes.openDiff')}`}
       onOpen=${() => void openChange(change)}
+      tag=${change.alsoIn ? html`<${AlsoIn} change=${change} />` : null}
       actions=${rowActions(change, () => setConfirming(true))}
       disabled=${busy !== null}
     />

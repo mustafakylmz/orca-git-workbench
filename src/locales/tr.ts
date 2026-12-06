@@ -692,5 +692,9 @@ export const tr: Messages = {
     `${upstream} üzerinde artık yeni bir şey yok. Commit'lerinizi göndermek için Push'a basın.`,
   'merge.inTheWay': (files) =>
     `Git'in izlemediği şu dosyalarınızın üzerine merge yazardı: ${files}. Hiçbir şey değiştirilmedi. Önce onları taşıyın ya da yeniden adlandırın.`,
-  'merge.notRestored': (files) => `Merge yarıda kaldı ve şu dosyalar eski haline getirilemedi: ${files}.`
+  'merge.notRestored': (files) => `Merge yarıda kaldı ve şu dosyalar eski haline getirilemedi: ${files}.`,
+  'changes.alsoIn': (name) => `${name} içinde de`,
+  'changes.alsoInMany': (n) => `${N(n)} worktree'de daha`,
+  'changes.alsoInTitle': (worktrees) =>
+    `Bu dosyada şu worktree'lerde de commit edilmemiş düzenlemeler var: ${worktrees}. Merge edilince düzenlemeler çakışabilir. Orada görmek için tıklayın.`
 }

@@ -703,5 +703,9 @@ export const es: Messages = {
   'merge.inTheWay': (files) =>
     `Git no sigue estos archivos tuyos y el merge los sobrescribiría: ${files}. No se cambió nada. Muévelos o cámbiales el nombre primero.`,
   'merge.notRestored': (files) =>
-    `El merge se detuvo a medias y estos archivos no se pudieron dejar como estaban: ${files}.`
+    `El merge se detuvo a medias y estos archivos no se pudieron dejar como estaban: ${files}.`,
+  'changes.alsoIn': (name) => `también en ${name}`,
+  'changes.alsoInMany': (n) => `en ${P(n, 'otro # worktree', 'otros # worktrees')}`,
+  'changes.alsoInTitle': (worktrees) =>
+    `Este archivo también tiene cambios sin commit en ${worktrees}. Los cambios pueden entrar en conflicto al hacer merge. Haz clic para verlos allí.`
 }

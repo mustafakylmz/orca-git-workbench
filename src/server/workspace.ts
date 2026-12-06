@@ -286,20 +286,26 @@ export function orcaWorkspaces(
     return { candidates, fallback: home?.path ?? linked[0]?.path ?? null }
   }
 
-  /** The folder a Changes request names, when it is one of the workspace's candidates; null asks for the fallback. */
-  async function changesDir(
+  /**
+   * The folder a Changes request names, when it is one of the workspace's candidates, with the other
+   * candidates beside it; null asks for the fallback.
+   */
+  async function changesPlace(
     workspace: WorkspaceRef,
     dir: string | null,
     workers: Map<string, BotWorker> = new Map()
-  ): Promise<Candidate | null> {
+  ): Promise<{ found: Candidate; others: Candidate[] } | null> {
     const { candidates, fallback } = await changeCandidates(workspace, workers)
     const wanted = dir ?? fallback
     if (!wanted) return null
     const key = await samePath(wanted)
     const found = candidates.find((each) => each.key === key)
     if (!found) throw new Error(t('worker.notATarget'))
-    return found
+    return { found, others: candidates.filter((each) => each !== found) }
   }
+
+  const changesDir = async (...request: Parameters<typeof changesPlace>): Promise<Candidate | null> =>
+    (await changesPlace(...request))?.found ?? null
 
   /**
    * A repository's own checkout, as opposed to a worktree Orca made beside it. Whatever cannot be
@@ -375,6 +381,7 @@ export function orcaWorkspaces(
     botProjects,
     changeCandidates,
     changesDir,
+    changesPlace,
     isMainCheckout,
     terminalsIn,
     showTerminal,

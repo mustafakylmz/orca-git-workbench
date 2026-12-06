@@ -712,5 +712,10 @@ export const pt: Messages = {
   'sync.nothingNew': (upstream) => `${upstream} não tem mais nada de novo. Clique em Push para enviar os seus commits.`,
   'merge.inTheWay': (files) =>
     `O Git não rastreia estes seus arquivos e o merge os sobrescreveria: ${files}. Nada foi alterado. Mova-os ou renomeie-os primeiro.`,
-  'merge.notRestored': (files) => `O merge parou no meio e estes arquivos não puderam voltar a ser como eram: ${files}.`
+  'merge.notRestored': (files) =>
+    `O merge parou no meio e estes arquivos não puderam voltar a ser como eram: ${files}.`,
+  'changes.alsoIn': (name) => `também em ${name}`,
+  'changes.alsoInMany': (n) => `em ${P(n, 'outro # worktree', 'outros # worktrees')}`,
+  'changes.alsoInTitle': (worktrees) =>
+    `Este arquivo também tem alterações sem commit em ${worktrees}. Elas podem entrar em conflito no merge. Clique para vê-las lá.`
 }

@@ -111,6 +111,7 @@ export function FileRow({
   open,
   actions = [],
   title,
+  tag = null,
   disabled = false
 }: {
   path: string
@@ -123,18 +124,18 @@ export function FileRow({
   open?: boolean
   actions?: RowAction[]
   title?: string
+  /** A button of its own between the name and the counts; the rest of the row still opens the file. */
+  tag?: unknown
   disabled?: boolean
 }) {
   const slash = path.lastIndexOf('/')
   const tone = STATUS_TONE[status] ?? 'warning'
   const letter = status === '?' ? 'U' : status
-  return html`<div class="file-row">
-    <button
-      class="file-main"
-      aria-expanded=${open}
-      title=${title ?? (from ? `${from} → ${path}` : path)}
-      onClick=${onOpen}
-    >
+  const hover = title ?? (from ? `${from} → ${path}` : path)
+  const side = html`<${Counts} added=${added} removed=${removed} />
+    <span class=${`file-status tone-${tone}`} title=${statusLabel(status)}>${letter}</span>`
+  return html`<div class=${`file-row${tag ? ' tagged' : ''}`}>
+    <button class="file-main" aria-expanded=${open} title=${hover} onClick=${onOpen}>
       <${FileIcon} path=${path} />
       <span class="file-text">
         <span class=${`file-name${status === 'D' ? ' gone' : ''}`}>${path.slice(slash + 1)}</span>
@@ -146,9 +147,16 @@ export function FileRow({
               : null
         }
       </span>
-      <${Counts} added=${added} removed=${removed} />
-      <span class=${`file-status tone-${tone}`} title=${statusLabel(status)}>${letter}</span>
+      ${tag ? null : side}
     </button>
+    ${
+      // a button cannot hold another: past the tag the row goes on as a second one, for the mouse only
+      tag
+        ? html`${tag}<button class="file-side" tabindex="-1" aria-hidden="true" title=${hover} onClick=${onOpen}>
+              ${side}
+            </button>`
+        : null
+    }
     ${
       actions.length > 0
         ? html`<span class="row-actions">

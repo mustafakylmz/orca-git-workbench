@@ -40,6 +40,7 @@ import {
   undoable,
   undoMerge
 } from './server/branches.ts'
+import { withOverlaps } from './server/overlap.ts'
 import { combine, startSync, syncFileDiff } from './server/sync.ts'
 import { targetDescriber } from './server/targets.ts'
 import {
@@ -441,18 +442,24 @@ export default function activate(orca: OrcaWorkerApi): void {
     return describeTargets(candidates, fallback, preferredDir)
   })
   orca.panels.handle('changes.get', async (scope): Promise<WorkingTreeAnswer> => {
-    let found: Candidate | null
+    let place: Awaited<ReturnType<typeof workspaces.changesPlace>>
     try {
-      found = await workspaces.changesDir(scope.workspace, scope.dir, (await botWorktrees(scope.workspace)).workers)
+      place = await workspaces.changesPlace(scope.workspace, scope.dir, (await botWorktrees(scope.workspace)).workers)
     } catch (error) {
       return { status: 'none', reason: error instanceof Error ? error.message : String(error) }
     }
-    if (!found) {
+    if (!place) {
       const reason = scope.workspace.branch ? t('worker.noFolder') : t('worker.noRepository')
       return { status: 'none', reason }
     }
     try {
-      return await workingTree(found.dir, found.project)
+      const { found, others } = place
+      const { editsIn } = describeTargets
+      return withOverlaps(
+        await workingTree(found.dir, found.project),
+        editsIn(found.dir),
+        others.map(({ dir, name }) => ({ dir, name, edits: editsIn(dir) }))
+      )
     } catch (error) {
       return { status: 'none', reason: error instanceof Error ? error.message : String(error) }
     }

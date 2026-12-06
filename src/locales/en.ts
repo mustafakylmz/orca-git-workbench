@@ -717,7 +717,11 @@ export const en = {
   'merge.inTheWay': (files: string) =>
     `Git does not track these files of yours, and the merge would overwrite them: ${files}. Nothing was changed. Move or rename them first.`,
   'merge.notRestored': (files: string) =>
-    `The merge stopped halfway, and these files could not be put back as they were: ${files}.`
+    `The merge stopped halfway, and these files could not be put back as they were: ${files}.`,
+  'changes.alsoIn': (name: string) => `also in ${name}`,
+  'changes.alsoInMany': (n: number) => `in ${s(n, 'other worktree', 'other worktrees')}`,
+  'changes.alsoInTitle': (worktrees: string) =>
+    `This file also has uncommitted edits in ${worktrees}. The edits may conflict when they are merged. Click to show them there.`
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */
