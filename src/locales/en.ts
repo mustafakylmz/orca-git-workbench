@@ -752,7 +752,11 @@ export const en = {
   'changes.newestFirst': 'Newest first',
   'changes.newestFirstTitle':
     'Sort the changed files by when each was last written on disk, and show how long ago that was',
-  'changes.writtenTitle': (when: string) => `When this file was last written on disk: ${when}`
+  'changes.writtenTitle': (when: string) => `When this file was last written on disk: ${when}`,
+  'agent.working': 'agent working',
+  'agent.waiting': 'agent waiting for you',
+  'agent.workingHere': 'Agent working here, files may still change',
+  'agent.notOpened': 'Orca did not show the agent. Open its workspace from the sidebar.'
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

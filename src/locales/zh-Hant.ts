@@ -692,5 +692,9 @@ export const zhHant: Messages = {
   'time.agoShort': (n, unit) => agoShort(L, n, unit),
   'changes.newestFirst': '最新的在前',
   'changes.newestFirstTitle': '依上次寫入磁碟的時間排列已變更的檔案，並顯示距今多久',
-  'changes.writtenTitle': (when) => `此檔案上次寫入磁碟的時間：${when}`
+  'changes.writtenTitle': (when) => `此檔案上次寫入磁碟的時間：${when}`,
+  'agent.working': '代理程式工作中',
+  'agent.waiting': '代理程式在等你',
+  'agent.workingHere': '有代理程式正在此處工作，檔案可能還會變動',
+  'agent.notOpened': 'Orca 未顯示該代理程式。請從側邊欄開啟其工作區。'
 }

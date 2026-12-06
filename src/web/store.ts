@@ -5,6 +5,7 @@ import type {
   BotContext,
   FixRecipient,
   AgentQuestion,
+  AgentState,
   BranchCommits,
   BranchDetail,
   BranchOverview,
@@ -994,6 +995,25 @@ export async function openAgent(terminalId: string): Promise<void> {
     await request('agent.open', { terminalId })
   } catch (error) {
     setState({ agent: null, notice: { tone: 'danger', text: t('store.couldNotOpenAgent', errorText(error)) } })
+  }
+}
+
+/** What an agent does in a folder, as the last read of the working tree found it; null when Orca does not say. */
+export function agentAt(dir: string, changes: WorkingTreeAnswer | null = state.changes): AgentState | null {
+  if (changes?.status !== 'ready') return null
+  return changes.agents?.find((each) => sameDir(each.dir, dir))?.state ?? null
+}
+
+/** Shows the agent of a folder in Orca, which then focuses its workspace. */
+export async function openAgentOf(dir: string): Promise<void> {
+  const workspace = state.workspace
+  if (!workspace) return
+  closePickers()
+  try {
+    const { opened } = await request('agent.openIn', { workspace, dir }, { timeoutMs: 30_000 })
+    if (!opened) setState({ switchNotice: { tone: 'warning', text: t('agent.notOpened') } })
+  } catch (error) {
+    setState({ switchNotice: { tone: 'danger', text: t('store.couldNotOpenAgent', errorText(error)) } })
   }
 }
 

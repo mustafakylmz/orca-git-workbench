@@ -7,8 +7,10 @@ import { t } from '../../i18n'
 import { freshness } from '../../ui/format'
 import { html, useEffect, useRef, useState } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
+import { AgentButton, agentWord } from './scm'
 import {
   actOnChanges,
+  agentAt,
   closePickers,
   currentRepo,
   dismissSwitchNotice,
@@ -38,6 +40,8 @@ type Pick = {
   current?: boolean
   disabled?: boolean
   title?: string
+  /** A button of its own beside the row. */
+  beside?: unknown
   run: () => void
 }
 
@@ -115,22 +119,23 @@ function PickList({
                 ? note(t('picker.noMatch'))
                 : shown.map(
                     (pick) =>
-                      html`<button
-                        key=${pick.key}
-                        class=${`list-row${pick.current ? ' current' : ''}${usable[active] === pick ? ' active' : ''}`}
-                        role="option"
-                        aria-selected=${pick.current === true}
-                        disabled=${pick.disabled}
-                        title=${pick.title ?? pick.primary}
-                        onClick=${pick.run}
-                      >
-                        <${Icon} name=${pick.icon} size=${14} class=${pick.iconClass ?? 'muted'} />
-                        <span class="body">
-                          <span class="primary">${pick.primary}</span>
-                          ${pick.secondary ? html`<span class="secondary">${pick.secondary}</span>` : null}
-                        </span>
-                        ${pick.side ? html`<span class="side">${pick.side}</span>` : null}
-                      </button>`
+                      html`<div key=${pick.key} class="pick-row">
+                        <button
+                          class=${`list-row${pick.current ? ' current' : ''}${usable[active] === pick ? ' active' : ''}`}
+                          role="option"
+                          aria-selected=${pick.current === true}
+                          disabled=${pick.disabled}
+                          title=${pick.title ?? pick.primary}
+                          onClick=${pick.run}
+                        >
+                          <${Icon} name=${pick.icon} size=${14} class=${pick.iconClass ?? 'muted'} />
+                          <span class="body">
+                            <span class="primary">${pick.primary}</span>
+                            ${pick.secondary ? html`<span class="secondary">${pick.secondary}</span>` : null}
+                          </span>
+                          ${pick.side ? html`<span class="side">${pick.side}</span>` : null}</button
+                        >${pick.beside ?? null}
+                      </div>`
                   )
             }
           </div>`
@@ -140,14 +145,16 @@ function PickList({
 
 /** The project's worktrees, the most recently changed first. */
 function RepoList() {
-  const { changeTargets, changeDir } = useAppState()
+  const { changeTargets, changeDir, changes } = useAppState()
   const picks: Pick[] | null = changeTargets
     ? changeTargets.targets.map((target) => {
         const count = target.changes
+        const agent = agentAt(target.dir, changes)
         return {
           key: target.dir,
           primary: target.branch ?? (count === null ? target.name : t('changes.detached')),
           secondary: [
+            agent ? agentWord(agent) : null,
             target.project,
             target.name !== target.project && target.name !== target.branch ? target.name : null,
             target.focused ? t('changes.focused') : null,
@@ -168,6 +175,7 @@ function RepoList() {
           iconClass: count ? 'tone-warning' : 'muted',
           current: target.dir === changeDir,
           title: target.dir,
+          beside: html`<${AgentButton} dir=${target.dir} state=${agent} />`,
           run: () => pickTarget(target.dir)
         }
       })

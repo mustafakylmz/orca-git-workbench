@@ -691,5 +691,9 @@ export const zh: Messages = {
   'time.agoShort': (n, unit) => agoShort(L, n, unit),
   'changes.newestFirst': '最新的在前',
   'changes.newestFirstTitle': '按上次写入磁盘的时间排列已更改的文件，并显示距今多久',
-  'changes.writtenTitle': (when) => `此文件上次写入磁盘的时间：${when}`
+  'changes.writtenTitle': (when) => `此文件上次写入磁盘的时间：${when}`,
+  'agent.working': '智能体正在工作',
+  'agent.waiting': '智能体在等你',
+  'agent.workingHere': '有智能体正在此处工作，文件可能还会变化',
+  'agent.notOpened': 'Orca 未显示该智能体。请从侧边栏打开其工作区。'
 }

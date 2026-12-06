@@ -7,7 +7,7 @@ import { fileBadge } from '../../ui/file-icons'
 import type { Tone } from '../../ui/format'
 import { html, useEffect, useRef } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
-import type { CommitFile, CommitRow } from '../../protocol'
+import type { AgentState, CommitFile, CommitRow } from '../../protocol'
 import { ago, agoShort, mostlyOne } from '../../ui/format'
 import {
   type ChangeDiff,
@@ -15,6 +15,7 @@ import {
   type DiffSource,
   diffKey,
   moreDiff,
+  openAgentOf,
   toggleCommit,
   toggleDiff,
   toggleMenu,
@@ -97,6 +98,26 @@ export function Mostly<T extends SizedFile>({ rows, onOpen }: { rows: readonly T
 export function Age({ at }: { at?: number }) {
   if (at === undefined) return null
   return html`<span class="file-age" title=${t('changes.writtenTitle', dateTime(at))}>${agoShort(at)}</span>`
+}
+
+/** What an agent does in a worktree, in two or three words. */
+export const agentWord = (state: AgentState) => t(state === 'working' ? 'agent.working' : 'agent.waiting')
+
+/** Beside a worktree's row: an agent is at work or waits there, and a click opens it. Nothing when that is not known. */
+export function AgentButton({ dir, state }: { dir: string; state: AgentState | null }) {
+  if (!state) return null
+  const label = `${agentWord(state)}: ${t('pr.openAgent')}`
+  return html`<button
+    class=${`icon-btn agent-btn ${state === 'working' ? 'tone-success' : 'tone-warning'}`}
+    title=${label}
+    aria-label=${label}
+    onClick=${(event: Event) => {
+      event.stopPropagation()
+      void openAgentOf(dir)
+    }}
+  >
+    <${Icon} name=${state === 'working' ? 'bot' : 'messageCircleQuestion'} size=${14} />
+  </button>`
 }
 
 /** A file's type, drawn from its name; a type the set does not know is a plain file. */

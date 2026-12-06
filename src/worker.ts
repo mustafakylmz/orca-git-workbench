@@ -18,6 +18,7 @@ import type {
 } from './protocol.ts'
 import { setLang, t } from './i18n.ts'
 import { runAction } from './server/actions.ts'
+import { agentWatch, openAgentIn } from './server/agents.ts'
 import {
   diffOf,
   isFolderRow,
@@ -215,7 +216,9 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (event.tool !== QUESTION_TOOL || !event.terminalId) return
     void questions.answer(event.terminalId).catch(logged('answer'))
   })
+  const agentStates = agentWatch(orca.host)
   orca.events.on('agent.status.changed', (event) => {
+    agentStates.moved()
     if (!event.terminalId) return
     const state = event.mainAgent?.state ?? event.state
     void questions.moved(event.terminalId, state, event.receivedAt).catch(logged('status'))
@@ -341,6 +344,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     )
   })
   orca.panels.handle('agent.open', ({ terminalId }) => workspaces.showTerminal(terminalId))
+  orca.panels.handle('agent.openIn', async (scope) => openAgentIn(orca.host, (await inChangesDir(scope)).dir))
   orca.panels.handle('bot.context', ({ workspace }) => contextOf(workspace))
 
   /**
@@ -456,8 +460,16 @@ export default function activate(orca: OrcaWorkerApi): void {
     try {
       const { found, others } = place
       const { editsIn } = describeTargets
+      const [tree, states] = await Promise.all([
+        workingTree(found.dir, found.project, ages === true),
+        agentStates.states()
+      ])
+      const agents = [found, ...others].flatMap(({ dir, key }) => {
+        const state = states.get(key)
+        return state ? [{ dir, state }] : []
+      })
       return withOverlaps(
-        await workingTree(found.dir, found.project, ages === true),
+        { ...tree, ...(agents.length > 0 ? { agents } : {}) },
         editsIn(found.dir),
         others.map(({ dir, name }) => ({ dir, name, edits: editsIn(dir) }))
       )

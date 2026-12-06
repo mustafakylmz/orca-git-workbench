@@ -761,5 +761,9 @@ export const ru: Messages = {
   'changes.newestFirst': 'Сначала новые',
   'changes.newestFirstTitle':
     'Сортировать изменённые файлы по времени последней записи на диск и показывать, как давно это было',
-  'changes.writtenTitle': (when) => `Когда этот файл последний раз записан на диск: ${when}`
+  'changes.writtenTitle': (when) => `Когда этот файл последний раз записан на диск: ${when}`,
+  'agent.working': 'агент работает',
+  'agent.waiting': 'агент ждёт Вас',
+  'agent.workingHere': 'Здесь работает агент, файлы ещё могут измениться',
+  'agent.notOpened': 'Orca не показала агента. Откройте его рабочее пространство в боковой панели.'
 }

@@ -758,5 +758,9 @@ export const fr: Messages = {
   'changes.newestFirst': 'Les plus récents d’abord',
   'changes.newestFirstTitle':
     'Trier les fichiers modifiés selon leur dernière écriture sur le disque, et montrer il y a combien de temps',
-  'changes.writtenTitle': (when) => `Dernière écriture de ce fichier sur le disque : ${when}`
+  'changes.writtenTitle': (when) => `Dernière écriture de ce fichier sur le disque : ${when}`,
+  'agent.working': 'agent au travail',
+  'agent.waiting': 'l’agent vous attend',
+  'agent.workingHere': 'Un agent travaille ici, les fichiers peuvent encore changer',
+  'agent.notOpened': 'Orca n’a pas affiché l’agent. Ouvrez son espace de travail depuis la barre latérale.'
 }

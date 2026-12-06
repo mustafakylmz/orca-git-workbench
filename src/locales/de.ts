@@ -744,5 +744,9 @@ export const de: Messages = {
   'changes.newestFirst': 'Neueste zuerst',
   'changes.newestFirstTitle':
     'Geänderte Dateien danach sortieren, wann sie zuletzt auf die Festplatte geschrieben wurden, und zeigen, wie lange das her ist',
-  'changes.writtenTitle': (when) => `Wann diese Datei zuletzt auf die Festplatte geschrieben wurde: ${when}`
+  'changes.writtenTitle': (when) => `Wann diese Datei zuletzt auf die Festplatte geschrieben wurde: ${when}`,
+  'agent.working': 'Agent arbeitet',
+  'agent.waiting': 'Agent wartet auf Sie',
+  'agent.workingHere': 'Hier arbeitet ein Agent, Dateien können sich noch ändern',
+  'agent.notOpened': 'Orca hat den Agent nicht angezeigt. Öffnen Sie seinen Arbeitsbereich in der Seitenleiste.'
 }

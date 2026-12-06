@@ -720,5 +720,9 @@ export const ko: Messages = {
   'changes.newestFirst': '최신순',
   'changes.newestFirstTitle':
     '변경된 파일을 디스크에 마지막으로 기록된 시각 순으로 정렬하고 얼마나 지났는지 표시합니다',
-  'changes.writtenTitle': (when) => `이 파일이 디스크에 마지막으로 기록된 시각: ${when}`
+  'changes.writtenTitle': (when) => `이 파일이 디스크에 마지막으로 기록된 시각: ${when}`,
+  'agent.working': '에이전트 작업 중',
+  'agent.waiting': '에이전트가 답을 기다림',
+  'agent.workingHere': '여기서 에이전트가 작업 중이며 파일이 더 바뀔 수 있습니다',
+  'agent.notOpened': 'Orca가 에이전트를 표시하지 않았습니다. 사이드바에서 워크스페이스를 여세요.'
 }

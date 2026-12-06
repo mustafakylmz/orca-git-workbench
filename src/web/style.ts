@@ -362,6 +362,13 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .menu-item .hidden { visibility: hidden; }
 .menu-gap { width: 14px; flex: none; }
 .menu-sep { height: 1px; margin: 4px 2px; background: var(--border); }
+.agent-here { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted-fg); }
+.agent-here .btn { flex: none; color: var(--fg); }
+.pick-row { display: flex; align-items: center; }
+.pick-row .list-row { flex: 1; min-width: 0; }
+.agent-btn { margin-right: 2px; }
+.agent-btn.tone-success { color: var(--success); }
+.agent-btn.tone-warning { color: var(--warning); }
 /* finding a file in a long list */
 .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .filter-field { position: relative; display: flex; flex: 1; min-width: 0; }

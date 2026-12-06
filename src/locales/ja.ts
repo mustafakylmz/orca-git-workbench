@@ -728,5 +728,9 @@ export const ja: Messages = {
   'time.agoShort': (n, unit) => agoShort(L, n, unit),
   'changes.newestFirst': '新しい順',
   'changes.newestFirstTitle': '変更されたファイルを最後にディスクへ書き込まれた順に並べ、どれくらい前かを表示します',
-  'changes.writtenTitle': (when) => `このファイルが最後にディスクへ書き込まれた日時: ${when}`
+  'changes.writtenTitle': (when) => `このファイルが最後にディスクへ書き込まれた日時: ${when}`,
+  'agent.working': 'エージェント作業中',
+  'agent.waiting': 'エージェントが返答待ち',
+  'agent.workingHere': 'ここでエージェントが作業中です。ファイルはまだ変わる可能性があります',
+  'agent.notOpened': 'Orca がエージェントを表示しませんでした。サイドバーからワークスペースを開いてください。'
 }

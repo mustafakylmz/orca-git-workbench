@@ -340,6 +340,9 @@ export type LineCounts = { added: number | null; removed: number | null }
  */
 export type DiffPage = { patch: string | null; total: number; offset: number; next: number | null }
 
+/** What an agent does in a worktree: works, or waits for a person's answer or approval. */
+export type AgentState = 'working' | 'waiting'
+
 /** The focused workspace's working tree: its branch, how far it is from its upstream, and its changes. */
 export type WorkingTree = {
   status: 'ready'
@@ -365,6 +368,8 @@ export type WorkingTree = {
   stashes: StashEntry[]
   /** The worktrees of the same repository that have uncommitted edits of a file listed here. */
   alsoIn?: { dir: string; name: string }[]
+  /** Where an agent works or waits, among this folder and the others the picker lists; one Orca says nothing of is left out. */
+  agents?: { dir: string; state: AgentState }[]
   checkedAt: number
 }
 
@@ -610,6 +615,8 @@ declare module 'orca' {
     'pr.agent': { input: PrRef & { headRefName: string }; output: { terminalId: string | null; asking: boolean } }
     /** Shows that agent's workspace and terminal tab in Orca. */
     'agent.open': { input: { terminalId: string }; output: { opened: boolean } }
+    /** Shows the agent of one of the folders the picker lists: its terminal, or its workspace for a chat. */
+    'agent.openIn': { input: ChangesScope; output: { opened: boolean } }
     'agent.send': { input: { terminalId: string; text: string }; output: { accepted: boolean } }
     'inbox.get': { input: { force: boolean }; output: Inbox }
     /** Reveals the worktree already on the PR's branch, or creates one that checks it out. */

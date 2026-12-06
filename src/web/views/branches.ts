@@ -7,6 +7,7 @@ import { ago, totals } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
 import { Icon } from '../icon'
 import {
+  agentAt,
   branchShowsFiles,
   cancelMerge,
   commitShowsFiles,
@@ -21,7 +22,7 @@ import {
   toggleDiff,
   useAppState
 } from '../store'
-import { CommitItem, Counts, DiffBlock, FileRow, Mostly, SectionHead, Size } from './scm'
+import { AgentButton, agentWord, CommitItem, Counts, DiffBlock, FileRow, Mostly, SectionHead, Size } from './scm'
 
 /** Who a branch's worktree belongs to: the bot, its worker's workspace and what state it is in. */
 function ownerLine(branch: BranchSummary): string | null {
@@ -136,7 +137,8 @@ function BranchRow({ branch, base }: { branch: BranchSummary; base: string }) {
   const open = openBranches.includes(branch.name)
   const detail = branchDetails[branch.name]
   const selected = selectedBranches.includes(branch.name)
-  const owner = ownerLine(branch)
+  const agent = branch.worktree ? agentAt(branch.worktree.dir, state.changes) : null
+  const owner = [agent ? agentWord(agent) : null, ownerLine(branch)].filter(Boolean).join(' · ') || null
   const uncommitted = branch.worktree?.changes ?? 0
   return html`<div class=${`branch${open ? ' open' : ''}`}>
     <div class="branch-row">
@@ -171,6 +173,7 @@ function BranchRow({ branch, base }: { branch: BranchSummary; base: string }) {
           />
         </span>
       </button>
+      ${branch.worktree ? html`<${AgentButton} dir=${branch.worktree.dir} state=${agent} />` : null}
     </div>
     ${
       open

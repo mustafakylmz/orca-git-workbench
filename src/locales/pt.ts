@@ -749,5 +749,9 @@ export const pt: Messages = {
   'changes.newestFirst': 'Mais recentes primeiro',
   'changes.newestFirstTitle':
     'Ordenar os arquivos alterados por quando foram gravados em disco pela última vez e mostrar há quanto tempo',
-  'changes.writtenTitle': (when) => `Quando este arquivo foi gravado em disco pela última vez: ${when}`
+  'changes.writtenTitle': (when) => `Quando este arquivo foi gravado em disco pela última vez: ${when}`,
+  'agent.working': 'agente trabalhando',
+  'agent.waiting': 'agente esperando você',
+  'agent.workingHere': 'Há um agente trabalhando aqui; os arquivos ainda podem mudar',
+  'agent.notOpened': 'O Orca não mostrou o agente. Abra o espaço de trabalho dele pela barra lateral.'
 }

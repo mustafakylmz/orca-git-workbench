@@ -728,5 +728,9 @@ export const tr: Messages = {
   'changes.newestFirst': 'Önce en yeni',
   'changes.newestFirstTitle':
     'Değişen dosyaları diske en son yazıldıkları zamana göre sırala ve bunun ne kadar önce olduğunu göster',
-  'changes.writtenTitle': (when) => `Bu dosyanın diske en son yazıldığı zaman: ${when}`
+  'changes.writtenTitle': (when) => `Bu dosyanın diske en son yazıldığı zaman: ${when}`,
+  'agent.working': 'ajan çalışıyor',
+  'agent.waiting': 'ajan sizi bekliyor',
+  'agent.workingHere': 'Burada bir ajan çalışıyor, dosyalar hâlâ değişebilir',
+  'agent.notOpened': 'Orca ajanı göstermedi. Çalışma alanını kenar çubuğundan açın.'
 }

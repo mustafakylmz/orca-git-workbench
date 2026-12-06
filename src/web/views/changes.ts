@@ -10,6 +10,7 @@ import { html, useEffect, useRef, useState } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
 import {
   actOnChanges,
+  agentAt,
   byAge,
   changeKey,
   cleanHint,
@@ -17,6 +18,7 @@ import {
   generateCommitMessage,
   isFiltering,
   offersFilter,
+  openAgentOf,
   openChange,
   openStash,
   pickTarget,
@@ -927,6 +929,19 @@ function Commits() {
     />`
 }
 
+/**
+ * While an agent is at work in the folder shown: what is listed may not be final. It says where the
+ * agent works, never that the changes are its own.
+ */
+function AgentHere({ tree }: { tree: WorkingTree }) {
+  if (agentAt(tree.dir, tree) !== 'working') return null
+  return html`<div class="agent-here" role="status">
+    <${Icon} name="bot" size=${13} class="tone-success" />
+    <span class="grow">${t('agent.workingHere')}</span>
+    <button class="btn ghost sm" onClick=${() => void openAgentOf(tree.dir)}>${t('pr.openAgent')}</button>
+  </div>`
+}
+
 /** The last merge, while one click can still take it back. */
 function UndoMerge() {
   const { mergeUndo, busy } = useAppState()
@@ -1004,6 +1019,7 @@ function Tree({ tree }: { tree: WorkingTree }) {
     <${CommitBox} tree=${tree} />
     <${SyncPreview} tree=${tree} />
     <${UndoMerge} />
+    <${AgentHere} tree=${tree} />
     ${tree.truncated ? html`<p class="notice warning">${t('changes.truncated', tree.changes.length)}</p>` : null}
     ${offersFilter(tree.changes, changeFilter) ? html`<${FilterBar} found=${shown.length} />` : null}
     <div class="groups" onMouseEnter=${() => over(true)} onMouseLeave=${() => over(false)}>
