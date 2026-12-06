@@ -1,6 +1,6 @@
 import { assert, test } from 'orca/testing'
 import { inboxItem } from '../test/fixtures'
-import { ago, describeRow, freshness, rowTone } from './format'
+import { ago, describeRow, freshness, MANY_LINES, mostlyOne, rowTone } from './format'
 
 const now = Date.parse('2026-11-02T12:00:00Z')
 
@@ -22,4 +22,20 @@ test('freshness counts seconds within the minute, then falls back to ago', () =>
   assert.equal(freshness(now - 2_000, now), 'just now')
   assert.equal(freshness(now - 42_000, now), '42s ago')
   assert.equal(freshness(now - 120_000, now), '2 minutes ago')
+})
+
+test('a large list names the one file that makes most of it', () => {
+  const file = (path: string, added: number | null, removed: number | null = 0) => ({ path, added, removed })
+  const lock = file('package-lock.json', 4_400, 100)
+  assert.equal(mostlyOne([file('a.ts', 30), lock, file('logo.png', null, null)]), lock)
+  // removed lines count as much as added ones
+  const gone = file('old.ts', 0, 600)
+  assert.equal(mostlyOne([file('a.ts', 10), gone]), gone)
+  // more than half, of more than MANY_LINES: neither exactly
+  assert.equal(mostlyOne([file('a.ts', 400), file('b.ts', 400)]), null)
+  assert.equal(mostlyOne([file('a.ts', MANY_LINES - 1), file('b.ts', 1)]), null)
+  assert.equal(mostlyOne([file('a.ts', MANY_LINES), file('b.ts', 1)])?.path, 'a.ts')
+  // a single file's own row says it already
+  assert.equal(mostlyOne([lock]), null)
+  assert.equal(mostlyOne([{ added: undefined }, {}]), null)
 })

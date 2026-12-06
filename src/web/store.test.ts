@@ -53,7 +53,13 @@ const {
   dismissSwitchNotice,
   startSync,
   confirmSync,
-  cancelSync
+  cancelSync,
+  branchShowsFiles,
+  commitShowsFiles,
+  diffKey,
+  showDiff,
+  toggleBranch,
+  toggleCommit
 } = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
@@ -382,6 +388,39 @@ test('Sync shows what is new, combines only once confirmed, and any other write 
   }
   await startSync()
   assert.equal(getState().syncPlan, null)
+  answer = offline
+})
+
+test('a commit or branch shows its lines only while its files are on screen', async () => {
+  let files: () => Promise<unknown> = () => Promise.resolve({ files: [], truncated: false })
+  const detail = { name: 'feat', commits: [], files: [], uncommitted: null }
+  answer = (name) =>
+    name === 'changes.commitFiles' ? files() : name === 'branches.detail' ? Promise.resolve(detail) : offline()
+  setWorkspace(main('term_lines'))
+  assert.equal(commitShowsFiles('c1'), false)
+  const opening = toggleCommit('c1')
+  // open, but its files are still on their way
+  assert.equal(commitShowsFiles('c1'), false)
+  await opening
+  assert.equal(commitShowsFiles('c1'), true)
+  await toggleCommit('c1')
+  assert.equal(commitShowsFiles('c1'), false)
+  files = offline
+  await toggleCommit('c2')
+  assert.equal(commitShowsFiles('c2'), false)
+
+  toggleBranch('feat')
+  assert.equal(branchShowsFiles('feat'), false)
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(branchShowsFiles('feat'), true)
+  toggleBranch('feat')
+  assert.equal(branchShowsFiles('feat'), false)
+
+  // the "Mostly" line opens a diff, and never closes the one its row opened
+  const source = { kind: 'branch' as const, name: 'feat', path: 'package-lock.json' }
+  showDiff(source)
+  showDiff(source)
+  assert.deepEqual(getState().openDiffs, [diffKey(source)])
   answer = offline
 })
 

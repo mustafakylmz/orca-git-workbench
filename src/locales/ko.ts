@@ -688,5 +688,7 @@ export const ko: Messages = {
   'changes.alsoIn': (name) => `${name}에도`,
   'changes.alsoInMany': (n) => `다른 워크트리 ${N(n)}개에도`,
   'changes.alsoInTitle': (worktrees) =>
-    `이 파일은 ${worktrees}에도 커밋되지 않은 변경이 있습니다. 병합할 때 충돌할 수 있습니다. 클릭하면 그곳의 변경을 보여 줍니다.`
+    `이 파일은 ${worktrees}에도 커밋되지 않은 변경이 있습니다. 병합할 때 충돌할 수 있습니다. 클릭하면 그곳의 변경을 보여 줍니다.`,
+  'changes.mostly': (file, lines) => `대부분 ${file} (${lines})`,
+  'changes.mostlyTitle': '변경된 줄의 절반 이상이 이 파일 하나에 있습니다. 클릭하면 diff를 엽니다.'
 }

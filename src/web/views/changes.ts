@@ -11,6 +11,7 @@ import { Icon, type IconName } from '../icon'
 import {
   actOnChanges,
   cleanHint,
+  commitShowsFiles,
   generateCommitMessage,
   openChange,
   pickTarget,
@@ -33,12 +34,13 @@ import { KindTabs } from './list'
 import {
   ActionButton,
   CommitItem,
-  Counts,
   FileRow,
   Menu,
   type MenuItem,
+  Mostly,
   type RowAction,
   SectionHead,
+  Size,
   statusLabel
 } from './scm'
 import { SyncPreview } from './sync'
@@ -149,10 +151,42 @@ function NestedRow({ change }: { change: WorkingChange }) {
   </div>`
 }
 
-/** A new folder Git tracks nothing in: one row with its file count and lines, its files listed under it. */
-function FolderRow({ folder, rows }: { folder: string; rows: WorkingChange[] }) {
+/** The new folders of a group opened or folded by hand; the others open on their own while they are small. */
+type Folders = { isOpen: (folder: string, files: number) => boolean; toggle: (folder: string, open: boolean) => void }
+
+function useFolders(): Folders {
+  const [picked, setPicked] = useState<Record<string, boolean>>({})
+  return {
+    isOpen: (folder, files) => picked[folder] ?? files <= FOLDER_OPEN_FILES,
+    toggle: (folder, open) => setPicked({ ...picked, [folder]: open })
+  }
+}
+
+/** A group's files by the new folder that holds them; loose files are in none. */
+function byFolder(rows: WorkingChange[]): Map<string, WorkingChange[]> {
+  const folders = new Map<string, WorkingChange[]>()
+  for (const row of rows) {
+    if (!row.folder || row.nested) continue
+    const known = folders.get(row.folder)
+    if (known) known.push(row)
+    else folders.set(row.folder, [row])
+  }
+  return folders
+}
+
+/** A new folder Git tracks nothing in: one row with its file count, and its lines once its files are listed under it. */
+function FolderRow({
+  folder,
+  rows,
+  open,
+  onToggle
+}: {
+  folder: string
+  rows: WorkingChange[]
+  open: boolean
+  onToggle: () => void
+}) {
   const { busy } = useAppState()
-  const [open, setOpen] = useState(rows.length <= FOLDER_OPEN_FILES)
   const [confirming, setConfirming] = useState(false)
   const paths = rows.map((row) => row.path)
   const sum = totals(rows)
@@ -171,7 +205,7 @@ function FolderRow({ folder, rows }: { folder: string; rows: WorkingChange[] }) 
         style="padding-left:4px"
         aria-expanded=${open}
         title=${t('changes.folderTitle', folder, rows.length)}
-        onClick=${() => setOpen(!open)}
+        onClick=${onToggle}
       >
         <${Icon} name="chevronRight" size=${12} class=${`chev muted${open ? ' open' : ''}`} />
         <${Icon} name="folder" size=${14} class="muted" />
@@ -179,7 +213,7 @@ function FolderRow({ folder, rows }: { folder: string; rows: WorkingChange[] }) 
           <span class="file-name">${folder}</span>
           <span class="file-dir">${t('changes.newFolder', rows.length)}</span>
         </span>
-        ${sum ? html`<${Counts} added=${sum.added} removed=${sum.removed} />` : null}
+        ${open && sum ? html`<${Size} shown=${true} ...${sum} />` : null}
         <span class="file-status tone-success" title=${statusLabel('?')}>U</span>
       </button>
       <span class="row-actions">
@@ -209,23 +243,29 @@ function FolderRow({ folder, rows }: { folder: string; rows: WorkingChange[] }) 
 }
 
 /** A group's rows as drawn: loose files, new folders as one row each, nested checkouts last. */
-function GroupRows({ rows }: { rows: WorkingChange[] }) {
+function GroupRows({ rows, folders }: { rows: WorkingChange[]; folders: Folders }) {
   const out: unknown[] = []
-  const folders = new Map<string, WorkingChange[]>()
+  const held = byFolder(rows)
   for (const row of rows) {
     if (row.nested) continue
-    if (!row.folder) {
+    const list = row.folder ? held.get(row.folder) : undefined
+    if (!row.folder || !list) {
       out.push(html`<${ChangeRow} key=${`${row.area}:${row.path}`} change=${row} />`)
       continue
     }
-    const known = folders.get(row.folder)
-    if (known) {
-      known.push(row)
-      continue
-    }
-    const list = [row]
-    folders.set(row.folder, list)
-    out.push(html`<${FolderRow} key=${`folder:${row.folder}`} folder=${row.folder} rows=${list} />`)
+    // the folder stands where its first file would
+    if (list[0] !== row) continue
+    const folder = row.folder
+    const open = folders.isOpen(folder, list.length)
+    out.push(
+      html`<${FolderRow}
+        key=${`folder:${folder}`}
+        folder=${folder}
+        rows=${list}
+        open=${open}
+        onToggle=${() => folders.toggle(folder, !open)}
+      />`
+    )
   }
   for (const row of rows)
     if (row.nested) out.push(html`<${NestedRow} key=${`${row.area}:${row.path}`} change=${row} />`)
@@ -347,6 +387,9 @@ function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
   // a nested checkout is counted apart: it is not a file of this one
   const files = rows.filter((row) => !row.nested)
   const nested = rows.length - files.length
+  const folders = useFolders()
+  // a folded folder hides files the total would count
+  const allListed = [...byFolder(rows)].every(([folder, held]) => folders.isOpen(folder, held.length))
   const paths = files.map((row) => row.path)
   const actions: RowAction[] =
     area === 'staged'
@@ -375,7 +418,7 @@ function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
       hint=${t(`changes.hint.${area}`)}
       count=${files.length > 0 || nested === 0 ? files.length : null}
       note=${nested > 0 ? t('changes.nestedCount', nested) : null}
-      totals=${totals(files)}
+      totals=${allListed ? totals(files) : null}
       actions=${actions}
       disabled=${busy !== null}
     />
@@ -404,7 +447,12 @@ function Group({ area, rows }: { area: ChangeArea; rows: WorkingChange[] }) {
           />`
         : null
     }
-    ${collapsed.includes(area) ? null : html`<div class="files"><${GroupRows} rows=${rows} /></div>`}
+    ${
+      collapsed.includes(area)
+        ? null
+        : html`<${Mostly} rows=${files} onOpen=${(row: WorkingChange) => void openChange(row)} />
+            <div class="files"><${GroupRows} rows=${rows} folders=${folders} /></div>`
+    }
   </section>`
 }
 
@@ -701,7 +749,8 @@ function CommitSection({
   commits: CommitRow[]
   more: boolean
 }) {
-  const { collapsed } = useAppState()
+  const state = useAppState()
+  const { collapsed } = state
   if (commits.length === 0) return null
   return html`<section class="group">
     <${SectionHead}
@@ -710,7 +759,7 @@ function CommitSection({
       hint=${hint}
       icon=${icon}
       count=${more ? `${commits.length}+` : commits.length}
-      totals=${totals(commits)}
+      totals=${commits.every((commit) => commitShowsFiles(commit.oid, state)) ? totals(commits) : null}
     />
     ${
       collapsed.includes(id)

@@ -696,5 +696,7 @@ export const tr: Messages = {
   'changes.alsoIn': (name) => `${name} içinde de`,
   'changes.alsoInMany': (n) => `${N(n)} worktree'de daha`,
   'changes.alsoInTitle': (worktrees) =>
-    `Bu dosyada şu worktree'lerde de commit edilmemiş düzenlemeler var: ${worktrees}. Merge edilince düzenlemeler çakışabilir. Orada görmek için tıklayın.`
+    `Bu dosyada şu worktree'lerde de commit edilmemiş düzenlemeler var: ${worktrees}. Merge edilince düzenlemeler çakışabilir. Orada görmek için tıklayın.`,
+  'changes.mostly': (file, lines) => `Çoğu ${file} (${lines})`,
+  'changes.mostlyTitle': "Değişen satırların yarısından çoğu bu tek dosyada. Diff'ini açmak için tıklayın."
 }

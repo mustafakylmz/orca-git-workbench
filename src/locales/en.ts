@@ -721,7 +721,9 @@ export const en = {
   'changes.alsoIn': (name: string) => `also in ${name}`,
   'changes.alsoInMany': (n: number) => `in ${s(n, 'other worktree', 'other worktrees')}`,
   'changes.alsoInTitle': (worktrees: string) =>
-    `This file also has uncommitted edits in ${worktrees}. The edits may conflict when they are merged. Click to show them there.`
+    `This file also has uncommitted edits in ${worktrees}. The edits may conflict when they are merged. Click to show them there.`,
+  'changes.mostly': (file: string, lines: string) => `Mostly ${file} (${lines})`,
+  'changes.mostlyTitle': 'This one file makes up more than half of the changed lines. Click to open its diff.'
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

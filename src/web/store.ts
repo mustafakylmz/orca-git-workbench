@@ -1290,6 +1290,11 @@ export function toggleDiff(source: DiffSource): void {
   void loadDiff(source)
 }
 
+/** Opens a diff shown in place, and leaves one already open as it is. */
+export function showDiff(source: DiffSource): void {
+  if (!state.openDiffs.includes(diffKey(source))) toggleDiff(source)
+}
+
 /** The next page of a diff shown in place. */
 export function moreDiff(source: DiffSource): void {
   const shown = state.diffs[diffKey(source)]
@@ -1327,6 +1332,18 @@ export async function toggleCommit(oid: string): Promise<void> {
   } catch (error) {
     if (stillOn(scope)) setState((s) => ({ commitFiles: { ...s.commitFiles, [oid]: { error: errorText(error) } } }))
   }
+}
+
+/** Whether a commit's files are on screen: only then does it show its lines. */
+export function commitShowsFiles(oid: string, { openCommits, commitFiles }: State = state): boolean {
+  const files = commitFiles[oid]
+  return openCommits.includes(oid) && files !== undefined && files !== 'loading' && !('error' in files)
+}
+
+/** Whether a branch's files are on screen: only then does it show its lines. */
+export function branchShowsFiles(name: string, { openBranches, branchDetails }: State = state): boolean {
+  const detail = branchDetails[name]
+  return openBranches.includes(name) && detail !== undefined && detail !== 'loading' && !('error' in detail)
 }
 
 let branchesAt = 0

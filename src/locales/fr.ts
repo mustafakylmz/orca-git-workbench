@@ -725,5 +725,8 @@ export const fr: Messages = {
   'changes.alsoIn': (name) => `aussi dans ${name}`,
   'changes.alsoInMany': (n) => `dans ${P(n, '# autre worktree', '# autres worktrees')}`,
   'changes.alsoInTitle': (worktrees) =>
-    `Ce fichier a aussi des modifications non commitées dans ${worktrees}. Elles peuvent entrer en conflit lors de la fusion. Cliquez pour les voir là-bas.`
+    `Ce fichier a aussi des modifications non commitées dans ${worktrees}. Elles peuvent entrer en conflit lors de la fusion. Cliquez pour les voir là-bas.`,
+  'changes.mostly': (file, lines) => `Surtout ${file} (${lines})`,
+  'changes.mostlyTitle':
+    'Ce seul fichier représente plus de la moitié des lignes modifiées. Cliquez pour ouvrir son diff.'
 }

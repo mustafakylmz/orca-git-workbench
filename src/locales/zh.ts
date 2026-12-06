@@ -664,5 +664,8 @@ export const zh: Messages = {
   'merge.notRestored': (files) => `合并中途停止，以下文件未能恢复原状：${files}。`,
   'changes.alsoIn': (name) => `也在 ${name}`,
   'changes.alsoInMany': (n) => `也在另外 ${N(n)} 个工作树`,
-  'changes.alsoInTitle': (worktrees) => `此文件在 ${worktrees} 中也有未提交的更改，合并时可能会冲突。点击可在那里查看。`
+  'changes.alsoInTitle': (worktrees) =>
+    `此文件在 ${worktrees} 中也有未提交的更改，合并时可能会冲突。点击可在那里查看。`,
+  'changes.mostly': (file, lines) => `主要是 ${file}（${lines}）`,
+  'changes.mostlyTitle': '超过一半的更改行都在这一个文件中。点击可打开其 diff。'
 }

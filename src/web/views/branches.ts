@@ -1,24 +1,27 @@
 // The other branches and worktrees of the repository, seen from the branch the shown folder is on
 // (main, usually): what each has committed that the base lacks, what its worktree has not committed,
 // and merging the picked ones, or all of them, after a preview that finds the conflicts first.
-import type { BranchDetail, BranchSummary, MergePlan, MergeStep } from '../../protocol'
+import type { BranchDetail, BranchSummary, MergePlan, MergeStep, WorkingChange } from '../../protocol'
 import { names, t } from '../../i18n'
 import { ago, totals } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
 import { Icon } from '../icon'
 import {
+  branchShowsFiles,
   cancelMerge,
+  commitShowsFiles,
   confirmMerge,
   diffKey,
   type DiffSource,
   loadBranches,
   previewMerge,
   selectBranch,
+  showDiff,
   toggleBranch,
   toggleDiff,
   useAppState
 } from '../store'
-import { CommitItem, Counts, DiffBlock, FileRow, SectionHead } from './scm'
+import { CommitItem, Counts, DiffBlock, FileRow, Mostly, SectionHead, Size } from './scm'
 
 /** Who a branch's worktree belongs to: the bot, its worker's workspace and what state it is in. */
 function ownerLine(branch: BranchSummary): string | null {
@@ -36,10 +39,19 @@ type FileLine = { path: string; from?: string | null; status: string; added?: nu
 export function DiffFile({ source, file }: { source: DiffSource; file: FileLine }) {
   const { openDiffs } = useAppState()
   const open = openDiffs.includes(diffKey(source))
-  return html`<div>
+  return html`<div data-diff=${diffKey(source)}>
     <${FileRow} ...${file} open=${open} onOpen=${() => toggleDiff(source)} />
     ${open ? html`<div class="diff-slot"><${DiffBlock} source=${source} /></div>` : null}
   </div>`
+}
+
+/** Opens a file's diff below its row, and scrolls to it: in a long list the row can be far down. */
+function revealDiff(source: DiffSource): void {
+  showDiff(source)
+  requestAnimationFrame(() => {
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-diff]')]
+    rows.find((row) => row.dataset.diff === diffKey(source))?.scrollIntoView({ block: 'center' })
+  })
 }
 
 function SubHead({ text, totals: sums }: { text: string; totals?: { added: number; removed: number } | null }) {
@@ -50,12 +62,13 @@ function SubHead({ text, totals: sums }: { text: string; totals?: { added: numbe
 }
 
 function Detail({ branch, detail, base }: { branch: BranchSummary; detail: BranchDetail; base: string }) {
+  const state = useAppState()
   return html`<div class="branch-detail">
     ${
       detail.commits.length > 0
         ? html`<${SubHead}
               text=${t('branches.commitsNotOn', detail.commitsMore ? `${detail.commits.length}+` : String(detail.commits.length), base)}
-              totals=${totals(detail.commits)}
+              totals=${detail.commits.every((commit) => commitShowsFiles(commit.oid, state)) ? totals(detail.commits) : null}
             />
             <div class="files">
               ${detail.commits.map((commit) => html`<${CommitItem} key=${commit.oid} commit=${commit} />`)}
@@ -67,6 +80,10 @@ function Detail({ branch, detail, base }: { branch: BranchSummary; detail: Branc
         ? html`<${SubHead}
               text=${t('branches.filesAgainst', detail.files.length, base)}
               totals=${totals(detail.files)}
+            />
+            <${Mostly}
+              rows=${detail.files}
+              onOpen=${(file: FileLine) => revealDiff({ kind: 'branch', name: branch.name, path: file.path })}
             />
             <div class="files">
               ${detail.files.map(
@@ -86,6 +103,11 @@ function Detail({ branch, detail, base }: { branch: BranchSummary; detail: Branc
         ? html`<${SubHead}
               text=${t('branches.uncommittedIn', detail.uncommitted.length, branch.worktree?.name ?? detail.worktree ?? '')}
               totals=${totals(detail.uncommitted)}
+            />
+            <${Mostly}
+              rows=${detail.uncommitted}
+              onOpen=${(change: WorkingChange) =>
+                revealDiff({ kind: 'worktree', name: branch.name, area: change.area, path: change.path })}
             />
             <p class="xxs muted" style="margin:0 0 2px 6px">${t('branches.uncommittedNote')}</p>
             <div class="files">
@@ -109,7 +131,8 @@ function Detail({ branch, detail, base }: { branch: BranchSummary; detail: Branc
 }
 
 function BranchRow({ branch, base }: { branch: BranchSummary; base: string }) {
-  const { openBranches, branchDetails, selectedBranches, busy, mergePlan } = useAppState()
+  const state = useAppState()
+  const { openBranches, branchDetails, selectedBranches, busy, mergePlan } = state
   const open = openBranches.includes(branch.name)
   const detail = branchDetails[branch.name]
   const selected = selectedBranches.includes(branch.name)
@@ -140,7 +163,12 @@ function BranchRow({ branch, base }: { branch: BranchSummary; base: string }) {
           <span class="ab" title=${t('branches.aheadBehindTitle', branch.ahead, branch.behind, base)}
             >${branch.ahead}↑ ${branch.behind}↓</span
           >
-          <${Counts} added=${branch.added} removed=${branch.removed} />
+          <${Size}
+            shown=${branchShowsFiles(branch.name, state)}
+            files=${branch.files}
+            added=${branch.added}
+            removed=${branch.removed}
+          />
         </span>
       </button>
     </div>
@@ -160,6 +188,7 @@ const OUTCOME_ICON = { merge: 'gitMerge', conflict: 'circleAlert', merged: 'chec
 const OUTCOME_TONE = { merge: 'tone-success', conflict: 'tone-danger', merged: 'muted' } as const
 
 function StepRow({ step, base }: { step: MergeStep; base: string }) {
+  const state = useAppState()
   const [open, setOpen] = useState(false)
   const outcome =
     step.outcome === 'merge'
@@ -175,7 +204,7 @@ function StepRow({ step, base }: { step: MergeStep; base: string }) {
         <span class="file-name">${step.branch}</span>
         <span class=${`file-dir${step.outcome === 'conflict' ? ' tone-danger' : ''}`}>${outcome}</span>
       </span>
-      ${step.outcome !== 'merged' ? html`<${Counts} added=${step.added} removed=${step.removed} />` : null}
+      <${Size} shown=${open} files=${step.files.length} added=${step.added} removed=${step.removed} />
     </button>
     ${
       open
@@ -190,7 +219,10 @@ function StepRow({ step, base }: { step: MergeStep; base: string }) {
             }
             ${
               step.commits.length > 0
-                ? html`<${SubHead} text=${t('merge.commitsIn', step.commitCount)} totals=${totals(step.commits)} />
+                ? html`<${SubHead}
+                      text=${t('merge.commitsIn', step.commitCount)}
+                      totals=${step.commits.every((commit) => commitShowsFiles(commit.oid, state)) ? totals(step.commits) : null}
+                    />
                     <div class="files">
                       ${step.commits.map((commit) => html`<${CommitItem} key=${commit.oid} commit=${commit} />`)}
                     </div>`
@@ -262,7 +294,8 @@ function MergePreview({ plan }: { plan: MergePlan }) {
 
 /** The section, folded shut until opened: every other branch against the base, and merging them into it. */
 export function BranchesSection({ base }: { base: string }) {
-  const { collapsed, branches, branchesError, selectedBranches, mergePlan, busy } = useAppState()
+  const state = useAppState()
+  const { collapsed, branches, branchesError, selectedBranches, mergePlan, busy } = state
   const closed = collapsed.includes('branches')
   const listed = branches && branches.base === base ? branches : null
   const mergeable = listed?.branches.filter((branch) => branch.ahead > 0) ?? []
@@ -274,7 +307,7 @@ export function BranchesSection({ base }: { base: string }) {
       hint=${t('branches.hint', base)}
       icon="gitMerge"
       count=${listed ? listed.branches.length : null}
-      totals=${listed ? totals(listed.branches) : null}
+      totals=${listed?.branches.every((branch) => branchShowsFiles(branch.name, state)) ? totals(listed.branches) : null}
       actions=${closed ? [] : [{ icon: 'refreshCw', label: t('common.refresh'), run: () => void loadBranches() }]}
     />
     ${
@@ -299,20 +332,25 @@ export function BranchesSection({ base }: { base: string }) {
                           />
                           ${t('branches.selectAll')}
                         </label>
-                        <button
-                          class="btn sm outline"
-                          disabled=${selectedBranches.length === 0 || busy !== null || mergePlan === 'loading'}
-                          onClick=${() => void previewMerge(selectedBranches)}
+                        <span class="row">
+                          <button
+                            class="btn sm outline"
+                            disabled=${selectedBranches.length === 0 || busy !== null || mergePlan === 'loading'}
+                            onClick=${() => void previewMerge(selectedBranches)}
+                          >
+                            <${Icon}
+                              name="gitMerge"
+                              size=${14}
+                            />${t('branches.mergeSelected', selectedBranches.length)}
+                          </button>
+                          <button
+                            class="btn sm outline"
+                            disabled=${mergeable.length === 0 || busy !== null || mergePlan === 'loading'}
+                            onClick=${() => void previewMerge(mergeable.map((branch) => branch.name))}
+                          >
+                            ${t('branches.mergeAll')}
+                          </button></span
                         >
-                          <${Icon} name="gitMerge" size=${14} />${t('branches.mergeSelected', selectedBranches.length)}
-                        </button>
-                        <button
-                          class="btn sm outline"
-                          disabled=${mergeable.length === 0 || busy !== null || mergePlan === 'loading'}
-                          onClick=${() => void previewMerge(mergeable.map((branch) => branch.name))}
-                        >
-                          ${t('branches.mergeAll')}
-                        </button>
                       </div>
                       ${
                         mergePlan === 'loading'

@@ -666,5 +666,7 @@ export const zhHant: Messages = {
   'changes.alsoIn': (name) => `也在 ${name}`,
   'changes.alsoInMany': (n) => `也在另外 ${N(n)} 個工作樹`,
   'changes.alsoInTitle': (worktrees) =>
-    `此檔案在 ${worktrees} 中也有未提交的變更，合併時可能會衝突。按一下可在那裡查看。`
+    `此檔案在 ${worktrees} 中也有未提交的變更，合併時可能會衝突。按一下可在那裡查看。`,
+  'changes.mostly': (file, lines) => `主要是 ${file}（${lines}）`,
+  'changes.mostlyTitle': '超過一半的變更行都在這一個檔案中。按一下可開啟其 diff。'
 }

@@ -29,7 +29,7 @@
     {
       "path": "assets/screenshot-merge.png",
       "caption": "Other branches against yours, merged after a preview",
-      "alt": "Other branches with commits ahead and behind and their lines, and a merge preview that leaves out a branch that conflicts"
+      "alt": "Other branches with commits ahead and behind and how many files they change, and a merge preview that leaves out a branch that conflicts"
     },
     {
       "path": "assets/screenshot-pull-request.png",

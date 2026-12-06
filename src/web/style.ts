@@ -339,6 +339,9 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .also-tag:hover, .also-tag[aria-expanded="true"] { background: color-mix(in srgb, var(--warning) 36%, transparent); }
 .also .menu { min-width: 160px; max-width: 240px; }
 .diff-slot { padding: 2px 4px 8px 18px; }
+.mostly { display: flex; align-self: flex-start; max-width: 100%; margin: 0; padding: 0 8px 2px 18px; border: 0; background: none; cursor: pointer; text-align: left; font-size: 10px; color: var(--muted-fg); }
+.mostly:hover { color: var(--fg); text-decoration: underline; }
+.branch-detail .mostly { padding-left: 6px; }
 .commit-row { display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0 8px 0 4px; border: 0; border-radius: 4px; background: none; cursor: pointer; text-align: left; color: var(--fg); }
 .commit-row:hover { background: var(--muted); }
 .empty-state { padding: 18px 12px; }
@@ -356,7 +359,8 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .menu-gap { width: 14px; flex: none; }
 .menu-sep { height: 1px; margin: 4px 2px; background: var(--border); }
 /* the other branches */
-.merge-bar label { white-space: nowrap; }
+/* as wide as its words: in a longer language the buttons go to the next line instead of over it */
+.merge-bar label { white-space: nowrap; min-width: max-content; }
 .merge-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 2px 6px; }
 .branch-row { display: flex; align-items: center; gap: 2px; padding-left: 6px; border-radius: 4px; }
 .branch-row:hover { background: var(--muted); }

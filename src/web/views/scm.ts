@@ -8,9 +8,10 @@ import type { Tone } from '../../ui/format'
 import { html, useEffect, useRef } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
 import type { CommitRow } from '../../protocol'
-import { ago } from '../../ui/format'
+import { ago, mostlyOne } from '../../ui/format'
 import {
   type ChangeDiff,
+  commitShowsFiles,
   type DiffSource,
   diffKey,
   moreDiff,
@@ -59,6 +60,37 @@ export function Counts({
       r > 0 ? html`<span class="del">−${n(r)}</span>` : null
     }</span
   >`
+}
+
+/**
+ * How large a folding row is: its file count while the files are hidden, its lines once they show. A
+ * line total never stands without the files that make it.
+ */
+export function Size({
+  shown,
+  files,
+  added,
+  removed
+}: {
+  shown: boolean
+  files?: number
+  added?: number | null
+  removed?: number | null
+}) {
+  if (shown) return html`<${Counts} added=${added ?? 0} removed=${removed ?? 0} />`
+  return files ? html`<span class="counts muted">${t('changes.fileCount', files)}</span>` : null
+}
+
+type SizedFile = { path: string; added?: number | null; removed?: number | null }
+
+/** Under a large list's header, the one file that makes most of its lines; a click opens that file's diff. */
+export function Mostly<T extends SizedFile>({ rows, onOpen }: { rows: readonly T[]; onOpen: (row: T) => void }) {
+  const row = mostlyOne(rows)
+  if (!row) return null
+  const size = [row.added ? `+${n(row.added)}` : null, row.removed ? `−${n(row.removed)}` : null].filter(Boolean)
+  return html`<button class="mostly" title=${`${row.path}\n${t('changes.mostlyTitle')}`} onClick=${() => onOpen(row)}>
+    <span class="truncate">${t('changes.mostly', row.path.slice(row.path.lastIndexOf('/') + 1), size.join(' '))}</span>
+  </button>`
 }
 
 /** A file's type, drawn from its name; a type the set does not know is a plain file. */
@@ -326,10 +358,10 @@ export function CommitFiles({ oid }: { oid: string }) {
   </div>`
 }
 
-/** A commit's line: subject, short id, author and age, and the lines it changed. */
+/** A commit's line: subject, short id, author and age, and how many files it changed, or their lines once they show. */
 export function CommitItem({ commit }: { commit: CommitRow }) {
-  const { openCommits } = useAppState()
-  const open = openCommits.includes(commit.oid)
+  const state = useAppState()
+  const open = state.openCommits.includes(commit.oid)
   return html`<div>
     <button
       class="commit-row"
@@ -342,7 +374,12 @@ export function CommitItem({ commit }: { commit: CommitRow }) {
         <span class="file-name">${commit.subject}</span>
         <span class="file-dir">${commit.short} · ${commit.author} · ${ago(commit.date)}</span>
       </span>
-      ${commit.added !== undefined ? html`<${Counts} added=${commit.added} removed=${commit.removed} />` : null}
+      <${Size}
+        shown=${commitShowsFiles(commit.oid, state)}
+        files=${commit.files}
+        added=${commit.added}
+        removed=${commit.removed}
+      />
     </button>
     ${open ? html`<${CommitFiles} oid=${commit.oid} />` : null}
   </div>`

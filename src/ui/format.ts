@@ -129,3 +129,17 @@ export function totals(
   }
   return counted ? { added, removed } : null
 }
+
+/** Changed lines past which a list says which one file makes most of them. */
+export const MANY_LINES = 500
+
+/**
+ * The one file behind most of a large list: more than half of over MANY_LINES changed lines, as a lock
+ * file often is. Null when the lines are few or spread out, and for a single file, which says it itself.
+ */
+export function mostlyOne<T extends { added?: number | null; removed?: number | null }>(rows: readonly T[]): T | null {
+  if (rows.length < 2) return null
+  const size = (row: T) => (row.added ?? 0) + (row.removed ?? 0)
+  const all = rows.reduce((sum, row) => sum + size(row), 0)
+  return all > MANY_LINES ? (rows.find((row) => size(row) * 2 > all) ?? null) : null
+}

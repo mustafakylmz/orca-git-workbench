@@ -707,5 +707,8 @@ export const es: Messages = {
   'changes.alsoIn': (name) => `también en ${name}`,
   'changes.alsoInMany': (n) => `en ${P(n, 'otro # worktree', 'otros # worktrees')}`,
   'changes.alsoInTitle': (worktrees) =>
-    `Este archivo también tiene cambios sin commit en ${worktrees}. Los cambios pueden entrar en conflicto al hacer merge. Haz clic para verlos allí.`
+    `Este archivo también tiene cambios sin commit en ${worktrees}. Los cambios pueden entrar en conflicto al hacer merge. Haz clic para verlos allí.`,
+  'changes.mostly': (file, lines) => `Sobre todo ${file} (${lines})`,
+  'changes.mostlyTitle':
+    'Este único archivo supone más de la mitad de las líneas cambiadas. Haz clic para abrir su diff.'
 }
