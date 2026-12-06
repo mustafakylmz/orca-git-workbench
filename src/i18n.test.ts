@@ -11,6 +11,7 @@ const en = table('en')
 /** Arguments for the messages whose arguments are a closed set, with every value of that set. */
 const CHOICES: Record<string, unknown[][]> = {
   'time.ago': ['year', 'month', 'week', 'day', 'hour', 'minute'].map((unit) => [7, unit]),
+  'time.agoShort': ['year', 'month', 'week', 'day', 'hour', 'minute'].map((unit) => [7, unit]),
   'method.label': [['SQUASH'], ['MERGE'], ['REBASE']],
   'method.autoMergeOn': [['SQUASH'], ['MERGE'], ['REBASE']],
   'list.openOrClosed': [['pr'], ['issue']],

@@ -32,6 +32,10 @@ export const ICONS = {
     ['path', { d: 'M18 6 6 18' }],
     ['path', { d: 'm6 6 12 12' }]
   ],
+  clock: [
+    ['path', { d: 'M12 6v6l4 2' }],
+    ['circle', { cx: '12', cy: '12', r: '10' }]
+  ],
   search: [
     ['path', { d: 'm21 21-4.34-4.34' }],
     ['circle', { cx: '11', cy: '11', r: '8' }]

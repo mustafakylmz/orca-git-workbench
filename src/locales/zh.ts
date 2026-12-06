@@ -1,7 +1,7 @@
 // Simplified Chinese, with 你 as Orca's Chinese does, and the words Chinese developers and Orca use:
 // 提交, 推送, 拉取, 获取, 分支, 合并, 暂存, 储藏 (stash), PR, 议题 (issue). Chinese has no plural forms.
 import type { Messages } from './en.ts'
-import { ago, num, percent } from './intl.ts'
+import { ago, agoShort, num, percent } from './intl.ts'
 
 const L = 'zh'
 const N = (n: number) => num(L, n)
@@ -687,5 +687,9 @@ export const zh: Messages = {
   'merge.wouldStop': (reason) => `Git 会中途停止，因此未做任何更改：${reason}`,
   'merge.inUse': (files) => `其他程序正打开这些文件，因此未做任何更改：${files}。请在那里关闭后重试。`,
   'sync.conflictNoFiles': (upstream) => `${upstream} 和你的提交将相同的文件移到了不同的位置，无法在这里合并。`,
-  'merge.conflictNoFiles': (base) => `与 ${base} 将相同的文件移到了不同位置：将跳过`
+  'merge.conflictNoFiles': (base) => `与 ${base} 将相同的文件移到了不同位置：将跳过`,
+  'time.agoShort': (n, unit) => agoShort(L, n, unit),
+  'changes.newestFirst': '最新的在前',
+  'changes.newestFirstTitle': '按上次写入磁盘的时间排列已更改的文件，并显示距今多久',
+  'changes.writtenTitle': (when) => `此文件上次写入磁盘的时间：${when}`
 }

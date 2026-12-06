@@ -1,7 +1,7 @@
 // Korean, in the polite 하세요 style of Orca's Korean. Git's words are those Korean developers use
 // (커밋, 푸시, 풀, 브랜치, 스테이징, 스태시, 병합), a pull request is a PR, as in Orca. Korean has no plural forms.
 import type { Messages } from './en.ts'
-import { ago, num, percent } from './intl.ts'
+import { ago, agoShort, num, percent } from './intl.ts'
 
 const L = 'ko'
 const N = (n: number) => num(L, n)
@@ -715,5 +715,10 @@ export const ko: Messages = {
     `다른 프로그램이 다음 파일을 열고 있어 아무것도 변경하지 않았습니다: ${files}. 그 프로그램에서 닫고 다시 시도하세요.`,
   'sync.conflictNoFiles': (upstream) =>
     `${upstream}과(와) 내 커밋이 같은 파일을 서로 다른 곳으로 옮겨 여기서는 합칠 수 없습니다.`,
-  'merge.conflictNoFiles': (base) => `${base}와(과) 같은 파일을 다른 곳으로 옮겼습니다: 제외됩니다`
+  'merge.conflictNoFiles': (base) => `${base}와(과) 같은 파일을 다른 곳으로 옮겼습니다: 제외됩니다`,
+  'time.agoShort': (n, unit) => agoShort(L, n, unit),
+  'changes.newestFirst': '최신순',
+  'changes.newestFirstTitle':
+    '변경된 파일을 디스크에 마지막으로 기록된 시각 순으로 정렬하고 얼마나 지났는지 표시합니다',
+  'changes.writtenTitle': (when) => `이 파일이 디스크에 마지막으로 기록된 시각: ${when}`
 }

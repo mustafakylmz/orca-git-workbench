@@ -131,6 +131,8 @@ export type State = {
   syncPlan: SyncPlan | null
   /** The last merge, while one click can still take it back. */
   mergeUndo: MergeUndo | null
+  /** Changed files are listed by when they were last written, each with its age. */
+  newestFirst: boolean
   /** What is typed in the Changes tab's filter; empty shows every file. */
   changeFilter: string
   commitMessage: string
@@ -206,6 +208,7 @@ let state: State = {
   mergePlan: null,
   syncPlan: null,
   mergeUndo: null,
+  newestFirst: false,
   changeFilter: '',
   commitMessage: '',
   changeTargets: null,
@@ -1109,6 +1112,41 @@ export const isFiltering = (filter: string = state.changeFilter): boolean => fil
 export const shownChanges = (changes: WorkingChange[], filter: string = state.changeFilter): WorkingChange[] =>
   isFiltering(filter) ? changes.filter((change) => matchesQuery(filter, change.path, change.from)) : changes
 
+/** Lists changed files newest first, or by path as Git does, from now on. */
+export function setNewestFirst(newestFirst: boolean): void {
+  setState({ newestFirst })
+  void request('ui.newestFirst', { set: newestFirst }).catch(() => undefined)
+  // the write times are read only while they are shown
+  if (newestFirst) void loadChanges()
+}
+
+/** The order chosen last time. */
+export async function restoreNewestFirst(): Promise<void> {
+  try {
+    const { on } = await request('ui.newestFirst', {}, { timeoutMs: 15_000 })
+    if (!on || state.newestFirst) return
+    setState({ newestFirst: true })
+    if (state.changes) void loadChanges()
+  } catch {
+    // by path, as Git lists them
+  }
+}
+
+export const changeKey = (change: Pick<WorkingChange, 'area' | 'path'>): string => `${change.area}:${change.path}`
+
+/**
+ * The changes newest first, those without a write time last, in Git's order. With `held`, the order on
+ * screen, every row keeps its place and new ones go to the end: rows must not move under the pointer
+ * while agents write.
+ */
+export function byAge(changes: readonly WorkingChange[], held: readonly string[] = []): WorkingChange[] {
+  const newest = [...changes].sort((a, b) => (b.writtenAt ?? -1) - (a.writtenAt ?? -1))
+  if (held.length === 0) return newest
+  const places = new Map(held.map((key, place) => [key, place]))
+  const place = (change: WorkingChange) => places.get(changeKey(change)) ?? held.length
+  return newest.sort((a, b) => place(a) - place(b))
+}
+
 /** The branch name typed in the branch picker, when it names no branch yet and so can be created. */
 export function newBranchName(query: string, branches: readonly { name: string }[]): string | null {
   const name = query.trim()
@@ -1217,7 +1255,8 @@ export async function loadChanges(): Promise<void> {
   const scope = scopeOf()
   if (!scope) return
   try {
-    const answer = await request('changes.get', scope, { timeoutMs: 30_000 })
+    const ages = state.newestFirst ? { ages: true } : {}
+    const answer = await request('changes.get', { ...scope, ...ages }, { timeoutMs: 30_000 })
     if (!stillOn(scope)) return
     if (!state.changes && answer.status === 'ready') {
       void loadDraft(scope)

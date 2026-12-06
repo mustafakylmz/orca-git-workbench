@@ -66,7 +66,11 @@ const {
   isFiltering,
   offersFilter,
   setChangeFilter,
-  shownChanges
+  shownChanges,
+  byAge,
+  changeKey,
+  restoreNewestFirst,
+  setNewestFirst
 } = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
@@ -481,6 +485,46 @@ test('the filter finds files by any part of their path, and what it hides is out
   assert.equal(isFiltering(), true)
   setWorkspace(main('term_filter_other'))
   assert.equal(getState().changeFilter, '')
+})
+
+test('newest first puts what has no age last, and holds still while the pointer is over the list', () => {
+  const row = (path: string, writtenAt?: number) =>
+    ({ area: 'unstaged', path, from: null, status: 'M', ...(writtenAt ? { writtenAt } : {}) }) as const
+  const paths = (rows: readonly { path: string }[]) => rows.map((each) => each.path)
+  const first = byAge([row('a', 10), row('gone'), row('b', 30), row('c', 20), row('gone too')])
+  assert.deepEqual(paths(first), ['b', 'c', 'a', 'gone', 'gone too'])
+  // an agent writes a and adds d while the pointer is over the rows
+  const now = [row('a', 90), row('gone'), row('b', 30), row('c', 20), row('d', 99)]
+  assert.deepEqual(paths(byAge(now, first.map(changeKey))), ['b', 'c', 'a', 'gone', 'd'])
+  assert.deepEqual(paths(byAge(now)), ['d', 'a', 'b', 'c', 'gone'])
+})
+
+test('the order is remembered, and write times are asked for only while they show', async () => {
+  let kept = true
+  answer = (name) =>
+    name === 'ui.newestFirst'
+      ? Promise.resolve({ on: kept })
+      : name === 'changes.get'
+        ? Promise.resolve(tree(['a.ts']))
+        : offline()
+  const asked = () => sent.filter((each) => each.name === 'changes.get').map((each) => 'ages' in (each.input as object))
+  setWorkspace(main('term_order'))
+  sent.length = 0
+  await loadChanges()
+  assert.deepEqual([getState().newestFirst, asked()], [false, [false]])
+  await restoreNewestFirst()
+  await loadChanges()
+  assert.equal(getState().newestFirst, true)
+  assert.equal(asked().at(-1), true)
+  setNewestFirst(false)
+  assert.deepEqual(sent.filter((each) => each.name === 'ui.newestFirst').at(-1)!.input, { set: false })
+  sent.length = 0
+  await loadChanges()
+  assert.deepEqual(asked(), [false])
+  kept = false
+  await restoreNewestFirst()
+  assert.equal(getState().newestFirst, false)
+  answer = offline
 })
 
 test('a diff shown in place grows a page at a time', () => {

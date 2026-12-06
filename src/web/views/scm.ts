@@ -1,14 +1,14 @@
 // The pieces the Changes tab shares with its branch view, drawn as Orca's Source Control draws them:
 // a file row (type icon, name, folder, line counts, status letter, actions on hover), a folding
 // section header with its count and totals, a menu, and a diff shown in place a page at a time.
-import { currentLang, t } from '../../i18n'
+import { currentLang, dateTime, t } from '../../i18n'
 import { num } from '../../locales/intl'
 import { fileBadge } from '../../ui/file-icons'
 import type { Tone } from '../../ui/format'
 import { html, useEffect, useRef } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
 import type { CommitFile, CommitRow } from '../../protocol'
-import { ago, mostlyOne } from '../../ui/format'
+import { ago, agoShort, mostlyOne } from '../../ui/format'
 import {
   type ChangeDiff,
   commitShowsFiles,
@@ -93,6 +93,12 @@ export function Mostly<T extends SizedFile>({ rows, onOpen }: { rows: readonly T
   </button>`
 }
 
+/** How long ago a file was last written on disk, when that was read. */
+export function Age({ at }: { at?: number }) {
+  if (at === undefined) return null
+  return html`<span class="file-age" title=${t('changes.writtenTitle', dateTime(at))}>${agoShort(at)}</span>`
+}
+
 /** A file's type, drawn from its name; a type the set does not know is a plain file. */
 export function FileIcon({ path }: { path: string }) {
   const badge = fileBadge(path)
@@ -144,6 +150,7 @@ export function FileRow({
   actions = [],
   title,
   tag = null,
+  writtenAt,
   disabled = false
 }: {
   path: string
@@ -158,13 +165,15 @@ export function FileRow({
   title?: string
   /** A button of its own between the name and the counts; the rest of the row still opens the file. */
   tag?: unknown
+  writtenAt?: number
   disabled?: boolean
 }) {
   const slash = path.lastIndexOf('/')
   const tone = STATUS_TONE[status] ?? 'warning'
   const letter = status === '?' ? 'U' : status
   const hover = title ?? (from ? `${from} → ${path}` : path)
-  const side = html`<${Counts} added=${added} removed=${removed} />
+  const side = html`<${Age} at=${writtenAt} />
+    <${Counts} added=${added} removed=${removed} />
     <span class=${`file-status tone-${tone}`} title=${statusLabel(status)}>${letter}</span>`
   return html`<div class=${`file-row${tag ? ' tagged' : ''}`}>
     <button class="file-main" aria-expanded=${open} title=${hover} onClick=${onOpen}>

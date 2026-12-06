@@ -1,6 +1,6 @@
 // Turkish. Git's own words (commit, push, pull, branch, stage, merge) stay in English, as Turkish developers say them.
 import type { Messages } from './en.ts'
-import { ago, num, percent } from './intl.ts'
+import { ago, agoShort, num, percent } from './intl.ts'
 
 const L = 'tr'
 const N = (n: number) => num(L, n)
@@ -723,5 +723,10 @@ export const tr: Messages = {
     `Şu dosyalar başka bir programda açık olduğu için hiçbir şey değiştirilmedi: ${files}. Onları orada kapatıp yeniden deneyin.`,
   'sync.conflictNoFiles': (upstream) =>
     `${upstream} ile sizin commit'leriniz aynı dosyaları farklı yerlere taşımış; bu yüzden burada birleştirilemez.`,
-  'merge.conflictNoFiles': (base) => `${base} ile aynı dosyaları başka yere taşımış: dışarıda bırakılır`
+  'merge.conflictNoFiles': (base) => `${base} ile aynı dosyaları başka yere taşımış: dışarıda bırakılır`,
+  'time.agoShort': (n, unit) => agoShort(L, n, unit),
+  'changes.newestFirst': 'Önce en yeni',
+  'changes.newestFirstTitle':
+    'Değişen dosyaları diske en son yazıldıkları zamana göre sırala ve bunun ne kadar önce olduğunu göster',
+  'changes.writtenTitle': (when) => `Bu dosyanın diske en son yazıldığı zaman: ${when}`
 }

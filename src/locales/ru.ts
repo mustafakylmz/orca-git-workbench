@@ -2,7 +2,7 @@
 // Russian developers' habits: коммит, ветка, индекс (staging), пул-реквест, задача (issue), слияние (merge),
 // stash stays as is; the Push, Pull and Fetch buttons keep Git's own names.
 import type { Messages } from './en.ts'
-import { ago, num, percent, plural } from './intl.ts'
+import { ago, agoShort, num, percent, plural } from './intl.ts'
 
 const L = 'ru'
 const N = (n: number) => num(L, n)
@@ -756,5 +756,10 @@ export const ru: Messages = {
     `Эти файлы открыты в другой программе, поэтому ничего не изменено: ${files}. Закройте их там и повторите.`,
   'sync.conflictNoFiles': (upstream) =>
     `${upstream} и Ваши коммиты переместили одни и те же файлы в разные места, поэтому здесь объединить их нельзя.`,
-  'merge.conflictNoFiles': (base) => `Переместила те же файлы, что и ${base}, в другое место: будет пропущена`
+  'merge.conflictNoFiles': (base) => `Переместила те же файлы, что и ${base}, в другое место: будет пропущена`,
+  'time.agoShort': (n, unit) => agoShort(L, n, unit),
+  'changes.newestFirst': 'Сначала новые',
+  'changes.newestFirstTitle':
+    'Сортировать изменённые файлы по времени последней записи на диск и показывать, как давно это было',
+  'changes.writtenTitle': (when) => `Когда этот файл последний раз записан на диск: ${when}`
 }

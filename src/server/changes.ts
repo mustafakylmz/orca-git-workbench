@@ -2,7 +2,7 @@
 // conflicts, staged, unstaged and untracked, each file's diff, and the writes that panel offers.
 // Every path the panel sends must be one `git status` lists in the folder the worker resolved.
 import { t } from '../i18n.ts'
-import { readFile, rm, stat } from 'node:fs/promises'
+import { lstat, readFile, rm, stat } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import type {
   ChangeAction,
@@ -569,13 +569,31 @@ export async function describeUntracked(dir: string, changes: WorkingChange[]): 
   })
 }
 
+/** Changed files whose write time is read at most. One look each, so even this many take a few hundredths of a second. */
+export const MAX_DATED = MAX_CHANGES
+
+/** Adds when each changed file was last written on disk. A deleted file and a nested checkout have no such time. */
+export async function withWriteTimes(dir: string, changes: WorkingChange[], max = MAX_DATED): Promise<WorkingChange[]> {
+  const root = resolve(dir) + sep
+  let read = 0
+  return Promise.all(
+    changes.map(async (change): Promise<WorkingChange> => {
+      if (change.status === 'D' || change.nested || isFolderRow(change.path) || read++ >= max) return change
+      const file = resolve(dir, change.path)
+      const info = file.startsWith(root) ? await lstat(file).catch(() => null) : null
+      return info ? { ...change, writtenAt: Math.round(info.mtimeMs) } : change
+    })
+  )
+}
+
 /** What the panel shows of a folder, with where a branch without upstream would be published. */
-export async function workingTree(dir: string, project: string | null): Promise<WorkingTree> {
+export async function workingTree(dir: string, project: string | null, ages = false): Promise<WorkingTree> {
   const status = await readStatus(dir)
   const [target, stashes] = await Promise.all([
     status.branch && !status.upstream ? pushTarget(dir, status.branch) : null,
     listStashes(dir).catch(() => [])
   ])
+  const changes = await describeUntracked(dir, await lineCounts(dir, status.changes))
   return {
     status: 'ready',
     dir,
@@ -583,7 +601,7 @@ export async function workingTree(dir: string, project: string | null): Promise<
     pushRemote: target?.remote ?? null,
     checkedAt: Date.now(),
     ...status,
-    changes: await describeUntracked(dir, await lineCounts(dir, status.changes)),
+    changes: ages ? await withWriteTimes(dir, changes) : changes,
     stashes: stashes.map(({ ref: _ref, ...entry }) => entry)
   }
 }

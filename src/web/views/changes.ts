@@ -6,10 +6,12 @@
 import type { ChangeArea, CommitRow, StashEntry, StashFile, WorkingChange, WorkingTree } from '../../protocol'
 import { names, t } from '../../i18n'
 import { ago, totals } from '../../ui/format'
-import { html, useEffect, useState } from '../../vendor/preact.mjs'
+import { html, useEffect, useRef, useState } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
 import {
   actOnChanges,
+  byAge,
+  changeKey,
   cleanHint,
   commitShowsFiles,
   generateCommitMessage,
@@ -24,6 +26,7 @@ import {
   setAmend,
   setChangeFilter,
   setCommitMessage,
+  setNewestFirst,
   shownChanges,
   type StagePlan,
   stagePlan,
@@ -39,6 +42,7 @@ import { BranchesSection } from './branches'
 import { KindTabs } from './list'
 import {
   ActionButton,
+  Age,
   CommitItem,
   FileRow,
   HeldFiles,
@@ -199,7 +203,7 @@ function FolderRow({
   open: boolean
   onToggle: () => void
 }) {
-  const { busy, changeFilter } = useAppState()
+  const { busy, changeFilter, newestFirst } = useAppState()
   const filtering = isFiltering(changeFilter)
   const [confirming, setConfirming] = useState(false)
   const paths = rows.map((row) => row.path)
@@ -231,6 +235,7 @@ function FolderRow({
             >${filtering ? t('changes.shownOf', rows.length, of) : t('changes.newFolder', rows.length)}</span
           >
         </span>
+        ${newestFirst && !open ? html`<${Age} at=${byAge(rows)[0]?.writtenAt} />` : null}
         ${open && sum ? html`<${Size} shown=${true} ...${sum} />` : null}
         <span class="file-status tone-success" title=${statusLabel('?')}>U</span>
       </button>
@@ -370,7 +375,7 @@ function AlsoIn({ change }: { change: WorkingChange }) {
 }
 
 function ChangeRow({ change }: { change: WorkingChange }) {
-  const { busy } = useAppState()
+  const { busy, newestFirst } = useAppState()
   const [confirming, setConfirming] = useState(false)
   return html`<div>
     <${FileRow}
@@ -381,6 +386,7 @@ function ChangeRow({ change }: { change: WorkingChange }) {
       removed=${change.removed}
       title=${`${change.from ? `${change.from} → ` : ''}${change.path}\n${change.area === 'conflict' ? t('changes.openConflict') : t('changes.openDiff')}`}
       onOpen=${() => void openChange(change)}
+      writtenAt=${newestFirst ? change.writtenAt : undefined}
       tag=${change.alsoIn ? html`<${AlsoIn} change=${change} />` : null}
       actions=${rowActions(change, () => setConfirming(true))}
       disabled=${busy !== null}
@@ -548,7 +554,7 @@ function primaryLabel(action: PrimaryAction, busy: string | null): string {
 
 /** The commit box: the message, the button that does what comes next, and the rest in its menu. */
 function CommitBox({ tree }: { tree: WorkingTree }) {
-  const { busy, commitMessage, amend, generatedBy, changeFilter } = useAppState()
+  const { busy, commitMessage, amend, generatedBy, changeFilter, newestFirst } = useAppState()
   const staged = tree.changes.filter((change) => change.area === 'staged').length
   const conflicts = tree.changes.some((change) => change.area === 'conflict')
   const hasMessage = commitMessage.trim() !== ''
@@ -664,6 +670,14 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
       hint: t('changes.stashTitle'),
       run: () => void actOnChanges(t('busy.stashing'), { kind: 'stash', message: '' }),
       disabled: tree.changes.length === 0
+    },
+    { kind: 'separator' },
+    {
+      kind: 'item',
+      label: t('changes.newestFirst'),
+      hint: t('changes.newestFirstTitle'),
+      checked: newestFirst,
+      run: () => setNewestFirst(!newestFirst)
     }
   ]
   const generating = busy === t('busy.generating')
@@ -928,41 +942,63 @@ function UndoMerge() {
 
 /** Finds files in a long list by any part of their path; Escape or the cross shows them all again. */
 function FilterBar({ found }: { found: number }) {
-  const { changeFilter } = useAppState()
+  const { changeFilter, newestFirst } = useAppState()
   return html`<div class="filter-bar">
-    <${Icon} name="search" size=${13} class="muted" />
-    <input
-      aria-label=${t('changes.findFile')}
-      placeholder=${t('changes.findFile')}
-      value=${changeFilter}
-      onInput=${(event: Event) => setChangeFilter((event.target as HTMLInputElement).value)}
-      onKeyDown=${(event: KeyboardEvent) => {
-        if (event.key === 'Escape') setChangeFilter('')
-      }}
-    />
-    ${
-      changeFilter
-        ? html`<button
-            class="icon-btn"
-            title=${t('changes.clearFilter')}
-            aria-label=${t('changes.clearFilter')}
-            onClick=${() => setChangeFilter('')}
-          >
-            <${Icon} name="x" size=${13} />
-          </button>`
-        : null
-    }
+    <span class="filter-field">
+      <${Icon} name="search" size=${13} class="muted" />
+      <input
+        aria-label=${t('changes.findFile')}
+        placeholder=${t('changes.findFile')}
+        value=${changeFilter}
+        onInput=${(event: Event) => setChangeFilter((event.target as HTMLInputElement).value)}
+        onKeyDown=${(event: KeyboardEvent) => {
+          if (event.key === 'Escape') setChangeFilter('')
+        }}
+      />
+      ${
+        changeFilter
+          ? html`<button
+              class="icon-btn"
+              title=${t('changes.clearFilter')}
+              aria-label=${t('changes.clearFilter')}
+              onClick=${() => setChangeFilter('')}
+            >
+              <${Icon} name="x" size=${13} />
+            </button>`
+          : null
+      }
+    </span>
+    <button
+      class=${`icon-btn${newestFirst ? ' on' : ''}`}
+      aria-pressed=${newestFirst}
+      aria-label=${t('changes.newestFirst')}
+      title=${`${t('changes.newestFirst')}\n${t('changes.newestFirstTitle')}`}
+      onClick=${() => setNewestFirst(!newestFirst)}
+    >
+      <${Icon} name="clock" size=${14} />
+    </button>
     ${found === 0 ? html`<span class="xs muted" role="status">${t('changes.noneFound')}</span>` : null}
   </div>`
 }
 
+/** The changes in the order chosen. Newest first, they hold still while the pointer is over them. */
+function useOrder(all: WorkingChange[]): { changes: WorkingChange[]; over: (on: boolean) => void } {
+  const { newestFirst } = useAppState()
+  const [held, setHeld] = useState(false)
+  const order = useRef<string[]>([])
+  const changes = newestFirst ? byAge(all, held ? (order.current ?? []) : []) : all
+  order.current = newestFirst ? changes.map(changeKey) : []
+  return { changes, over: setHeld }
+}
+
 function Tree({ tree }: { tree: WorkingTree }) {
   const { changeFilter } = useAppState()
-  const shown = shownChanges(tree.changes, changeFilter)
+  const { changes, over } = useOrder(tree.changes)
+  const shown = shownChanges(changes, changeFilter)
   const groups = AREAS.map((area) => ({
     area,
     rows: shown.filter((change) => change.area === area),
-    all: tree.changes.filter((change) => change.area === area)
+    all: changes.filter((change) => change.area === area)
   })).filter((group) => group.all.length > 0)
   return html`<div class="stack" style="gap:10px">
     <${CommitBox} tree=${tree} />
@@ -970,7 +1006,7 @@ function Tree({ tree }: { tree: WorkingTree }) {
     <${UndoMerge} />
     ${tree.truncated ? html`<p class="notice warning">${t('changes.truncated', tree.changes.length)}</p>` : null}
     ${offersFilter(tree.changes, changeFilter) ? html`<${FilterBar} found=${shown.length} />` : null}
-    <div class="groups">
+    <div class="groups" onMouseEnter=${() => over(true)} onMouseLeave=${() => over(false)}>
       ${
         groups.length === 0
           ? html`<div class="empty-state">

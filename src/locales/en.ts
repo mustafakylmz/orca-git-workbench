@@ -1,6 +1,6 @@
 // English: the reference every other language is checked against, and the fallback for any key one lacks.
 import type { MergeMethod } from '../protocol.ts'
-import { ago, num, percent, plural, type Unit } from './intl.ts'
+import { ago, agoShort, num, percent, plural, type Unit } from './intl.ts'
 
 const L = 'en'
 const s = (n: number, one: string, many: string) => plural(L, n, { one: `# ${one}`, other: `# ${many}` })
@@ -747,7 +747,12 @@ export const en = {
     `Another program has these files open, so nothing was changed: ${files}. Close them there and try again.`,
   'sync.conflictNoFiles': (upstream: string) =>
     `${upstream} and your commits moved the same files to different places, so they cannot be combined here.`,
-  'merge.conflictNoFiles': (base: string) => `Moved the same files as ${base}, elsewhere: left out`
+  'merge.conflictNoFiles': (base: string) => `Moved the same files as ${base}, elsewhere: left out`,
+  'time.agoShort': (n: number, unit: Unit) => agoShort(L, n, unit),
+  'changes.newestFirst': 'Newest first',
+  'changes.newestFirstTitle':
+    'Sort the changed files by when each was last written on disk, and show how long ago that was',
+  'changes.writtenTitle': (when: string) => `When this file was last written on disk: ${when}`
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

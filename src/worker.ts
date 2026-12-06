@@ -442,7 +442,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     const preferredDir = candidates.find((each) => each.key === preferredKey)?.dir ?? null
     return describeTargets(candidates, fallback, preferredDir)
   })
-  orca.panels.handle('changes.get', async (scope): Promise<WorkingTreeAnswer> => {
+  orca.panels.handle('changes.get', async ({ ages, ...scope }): Promise<WorkingTreeAnswer> => {
     let place: Awaited<ReturnType<typeof workspaces.changesPlace>>
     try {
       place = await workspaces.changesPlace(scope.workspace, scope.dir, (await botWorktrees(scope.workspace)).workers)
@@ -457,7 +457,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       const { found, others } = place
       const { editsIn } = describeTargets
       return withOverlaps(
-        await workingTree(found.dir, found.project),
+        await workingTree(found.dir, found.project, ages === true),
         editsIn(found.dir),
         others.map(({ dir, name }) => ({ dir, name, edits: editsIn(dir) }))
       )
@@ -619,6 +619,10 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (set !== undefined) await orca.host.call('storage.set', { key: 'view', value: set })
     const { value } = await orca.host.call('storage.get', { key: 'view' })
     return { view: value === 'changes' || value === 'pulls' ? value : null }
+  })
+  orca.panels.handle('ui.newestFirst', async ({ set }) => {
+    if (set !== undefined) await orca.host.call('storage.set', { key: 'newestFirst', value: set })
+    return { on: (await orca.host.call('storage.get', { key: 'newestFirst' })).value === true }
   })
   orca.panels.handle('changes.open', async ({ path, ...scope }) =>
     openFile((await inChangesDir(scope)).dir, path, null)

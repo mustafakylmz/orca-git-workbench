@@ -27,6 +27,16 @@ export function ago(iso: string, now = Date.now()): string {
   return t('time.justNow')
 }
 
+/** The same in little room, for a list row: "2 min ago". */
+export function agoShort(at: number, now = Date.now()): string {
+  const seconds = Math.max(0, (now - at) / 1000)
+  for (const [size, unit] of UNITS) {
+    const count = Math.floor(seconds / size)
+    if (count >= 1) return t('time.agoShort', count, unit)
+  }
+  return t('time.justNow')
+}
+
 /** How old the data on screen is: within the minute the seconds matter, since that is the refresh pace. */
 export function freshness(at: number, now = Date.now()): string {
   const seconds = Math.floor((now - at) / 1000)

@@ -1,7 +1,7 @@
 // German, with "du" as Orca's German does. Git's words stay as German developers say them: Commit, Branch,
 // pushen, pullen, mergen; staging is "vormerken", like in Orca.
 import type { Messages } from './en.ts'
-import { ago, num, percent, plural } from './intl.ts'
+import { ago, agoShort, num, percent, plural } from './intl.ts'
 
 const L = 'de'
 const N = (n: number) => num(L, n)
@@ -739,5 +739,10 @@ export const de: Messages = {
     `Ein anderes Programm hat diese Dateien geöffnet, daher wurde nichts geändert: ${files}. Schließen Sie sie dort und versuchen Sie es erneut.`,
   'sync.conflictNoFiles': (upstream) =>
     `${upstream} und Ihre Commits haben dieselben Dateien an verschiedene Orte verschoben und lassen sich hier nicht zusammenführen.`,
-  'merge.conflictNoFiles': (base) => `Hat dieselben Dateien wie ${base} anderswohin verschoben: wird ausgelassen`
+  'merge.conflictNoFiles': (base) => `Hat dieselben Dateien wie ${base} anderswohin verschoben: wird ausgelassen`,
+  'time.agoShort': (n, unit) => agoShort(L, n, unit),
+  'changes.newestFirst': 'Neueste zuerst',
+  'changes.newestFirstTitle':
+    'Geänderte Dateien danach sortieren, wann sie zuletzt auf die Festplatte geschrieben wurden, und zeigen, wie lange das her ist',
+  'changes.writtenTitle': (when) => `Wann diese Datei zuletzt auf die Festplatte geschrieben wurde: ${when}`
 }

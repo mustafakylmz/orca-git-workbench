@@ -1,6 +1,7 @@
 import { assert, test } from 'orca/testing'
+import { setLang } from '../i18n'
 import { inboxItem } from '../test/fixtures'
-import { ago, describeRow, freshness, MANY_LINES, mostlyOne, rowTone } from './format'
+import { ago, agoShort, describeRow, freshness, MANY_LINES, mostlyOne, rowTone } from './format'
 
 const now = Date.parse('2026-11-02T12:00:00Z')
 
@@ -15,6 +16,22 @@ test('a list row leads with what needs action', () => {
 test('times read like GitHub', () => {
   assert.equal(ago('2026-11-02T11:59:30Z', now), 'just now')
   assert.equal(ago('2026-10-26T12:00:00Z', now), '1 week ago')
+})
+
+test('a row tells an age in little room, in each language its own way', () => {
+  const at = (minutes: number) => now - minutes * 60_000
+  assert.deepEqual(
+    [0, 2, 61, 60 * 50].map((minutes) => agoShort(at(minutes), now)),
+    ['just now', '2 min ago', '1 hr ago', '2 days ago']
+  )
+  // a clock set back must not show a time to come
+  assert.equal(agoShort(now + 60_000, now), 'just now')
+  try {
+    setLang('tr')
+    assert.equal(agoShort(at(2), now), '2 dk önce')
+  } finally {
+    setLang('en')
+  }
 })
 
 test('freshness counts seconds within the minute, then falls back to ago', () => {

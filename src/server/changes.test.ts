@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -16,7 +16,9 @@ import {
   runChangeAction,
   switchBranch,
   switchRefusal,
-  undoCommit
+  undoCommit,
+  withWriteTimes,
+  workingTree
 } from './changes.ts'
 import { explainGit, gitReason, run } from './exec.ts'
 import { t } from '../i18n.ts'
@@ -221,6 +223,37 @@ test('a file staged and then edited again says so in both groups, until it is st
   ])
   await runChangeAction(dir, { kind: 'stage', paths: ['fresh.txt', 'tracked.txt'] })
   assert.deepEqual(await split(), [])
+})
+
+test('a changed file tells when it was last written, only when asked; a deleted one has no such time', async () => {
+  const dir = await repo()
+  const git = (...args: string[]) => run('git', ['-C', dir, ...args])
+  for (const name of ['gone.txt', 'staged.txt']) await writeFile(join(dir, name), 'one\n')
+  await git('add', '.')
+  await git('commit', '-q', '-m', 'more')
+  await rm(join(dir, 'gone.txt'))
+  await writeFile(join(dir, 'staged.txt'), 'two\n')
+  await git('add', 'staged.txt')
+  await writeFile(join(dir, 'tracked.txt'), 'two\n')
+  await writeFile(join(dir, 'new.txt'), 'new\n')
+  await git('worktree', 'add', '-q', '-b', 'side', 'side')
+  const at = Date.parse('2026-12-01T10:00:00Z')
+  for (const [i, name] of ['tracked.txt', 'new.txt', 'staged.txt'].entries())
+    await utimes(join(dir, name), at / 1000 + i, at / 1000 + i)
+  const times = (changes: { path: string; writtenAt?: number }[]) =>
+    Object.fromEntries(changes.map((change) => [change.path, change.writtenAt]))
+  assert.deepEqual(times((await workingTree(dir, null, true)).changes), {
+    'gone.txt': undefined,
+    'staged.txt': at + 2000,
+    'tracked.txt': at,
+    'new.txt': at + 1000,
+    'side/': undefined
+  })
+  assert.ok((await workingTree(dir, null)).changes.every((change) => !('writtenAt' in change)))
+  // no more files are looked at than the cap, whatever the list holds
+  const capped = await withWriteTimes(dir, (await readStatus(dir)).changes, 2)
+  assert.equal(capped.filter((change) => change.writtenAt !== undefined).length, 2)
+  await git('worktree', 'remove', '--force', 'side')
 })
 
 test('push publishes a new branch to its remote with an upstream, then pull fast-forwards', async () => {

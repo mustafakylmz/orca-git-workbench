@@ -2,7 +2,7 @@
 // (コミット, プッシュ, プル, フェッチ, ブランチ, マージ, ステージ, スタッシュ); a pull request is a PR and an
 // issue an Issue, as in Orca. Japanese has no plural forms.
 import type { Messages } from './en.ts'
-import { ago, num, percent } from './intl.ts'
+import { ago, agoShort, num, percent } from './intl.ts'
 
 const L = 'ja'
 const N = (n: number) => num(L, n)
@@ -724,5 +724,9 @@ export const ja: Messages = {
     `次のファイルを別のプログラムが開いているため、何も変更していません: ${files}。そちらで閉じてからやり直してください。`,
   'sync.conflictNoFiles': (upstream) =>
     `${upstream} とあなたのコミットが同じファイルを別々の場所に移動しているため、ここでは統合できません。`,
-  'merge.conflictNoFiles': (base) => `${base} と同じファイルを別の場所に移動しています: 除外されます`
+  'merge.conflictNoFiles': (base) => `${base} と同じファイルを別の場所に移動しています: 除外されます`,
+  'time.agoShort': (n, unit) => agoShort(L, n, unit),
+  'changes.newestFirst': '新しい順',
+  'changes.newestFirstTitle': '変更されたファイルを最後にディスクへ書き込まれた順に並べ、どれくらい前かを表示します',
+  'changes.writtenTitle': (when) => `このファイルが最後にディスクへ書き込まれた日時: ${when}`
 }

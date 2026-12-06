@@ -363,10 +363,14 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .menu-gap { width: 14px; flex: none; }
 .menu-sep { height: 1px; margin: 4px 2px; background: var(--border); }
 /* finding a file in a long list */
-.filter-bar { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
-.filter-bar > .icon { position: absolute; left: 8px; top: 6px; pointer-events: none; }
-.filter-bar input { flex: 1 1 100%; padding: 0 28px 0 27px; }
-.filter-bar input + .icon-btn { position: absolute; right: 1px; top: 1px; width: 22px; height: 22px; }
+.filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.filter-field { position: relative; display: flex; flex: 1; min-width: 0; }
+.filter-field > .icon { position: absolute; left: 8px; top: 6px; pointer-events: none; }
+.filter-field input { padding: 0 28px 0 27px; }
+.filter-field .icon-btn { position: absolute; right: 1px; top: 1px; width: 22px; height: 22px; }
+.filter-bar > [role="status"] { flex: 1 1 100%; }
+.icon-btn.on { background: var(--muted); color: var(--fg); }
+.file-age { flex: none; font-size: 10px; color: var(--muted-fg); white-space: nowrap; }
 /* the other branches */
 /* as wide as its words: in a longer language the buttons go to the next line instead of over it */
 .merge-bar label { white-space: nowrap; min-width: max-content; }

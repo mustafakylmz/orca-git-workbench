@@ -5,7 +5,7 @@ import { de } from './locales/de.ts'
 import { en, type Messages } from './locales/en.ts'
 import { es } from './locales/es.ts'
 import { fr } from './locales/fr.ts'
-import { clock, list } from './locales/intl.ts'
+import { clock, list, moment } from './locales/intl.ts'
 import { ja } from './locales/ja.ts'
 import { ko } from './locales/ko.ts'
 import { pt } from './locales/pt.ts'
@@ -66,6 +66,9 @@ export function around<K extends keyof Messages>(key: K): [string, string] {
 
 /** A time of day in the current language, such as when GitHub's rate limit lifts. */
 export const timeOfDay = (at: number): string => clock(lang, at)
+
+/** A day and time in the current language. */
+export const dateTime = (at: number): string => moment(lang, at)
 
 /** People named together, such as reviewers or assignees, joined the way the current language joins them. */
 export const names = (items: readonly string[]): string => list(lang, items)

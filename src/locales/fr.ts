@@ -2,7 +2,7 @@
 // Commit, push, pull, fetch and stash stay in English, as French developers say them; a branch is a
 // "branche", a merge a "fusion", staging is "stager", like in Orca.
 import type { Messages } from './en.ts'
-import { ago, num, percent, plural } from './intl.ts'
+import { ago, agoShort, num, percent, plural } from './intl.ts'
 
 const L = 'fr'
 const N = (n: number) => num(L, n)
@@ -753,5 +753,10 @@ export const fr: Messages = {
     `Un autre programme a ces fichiers ouverts, rien n’a donc été modifié : ${files}. Fermez-les là-bas et réessayez.`,
   'sync.conflictNoFiles': (upstream) =>
     `${upstream} et vos commits ont déplacé les mêmes fichiers à des endroits différents : impossible de les combiner ici.`,
-  'merge.conflictNoFiles': (base) => `A déplacé ailleurs les mêmes fichiers que ${base} : laissée de côté`
+  'merge.conflictNoFiles': (base) => `A déplacé ailleurs les mêmes fichiers que ${base} : laissée de côté`,
+  'time.agoShort': (n, unit) => agoShort(L, n, unit),
+  'changes.newestFirst': 'Les plus récents d’abord',
+  'changes.newestFirstTitle':
+    'Trier les fichiers modifiés selon leur dernière écriture sur le disque, et montrer il y a combien de temps',
+  'changes.writtenTitle': (when) => `Dernière écriture de ce fichier sur le disque : ${when}`
 }

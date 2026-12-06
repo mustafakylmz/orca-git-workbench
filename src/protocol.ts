@@ -325,6 +325,8 @@ export type WorkingChange = {
   nested?: { kind: 'worktree' | 'repo'; files: number | null }
   /** Staged, then edited again: the file has a row in both areas, and the next commit takes only the staged part. */
   split?: true
+  /** When the file was last written on disk, when asked for; a deleted file has no such time. */
+  writtenAt?: number
   /** Other worktrees with uncommitted edits of this file, by their place in the tree's `alsoIn`. */
   alsoIn?: number[]
 } & Partial<LineCounts>
@@ -618,7 +620,7 @@ declare module 'orca' {
       output: { targets: ChangeTarget[]; selected: string | null }
     }
     /** The picked folder's branch and uncommitted changes, read with `git status`. */
-    'changes.get': { input: ChangesScope; output: WorkingTreeAnswer }
+    'changes.get': { input: ChangesScope & { ages?: boolean }; output: WorkingTreeAnswer }
     /** One change's diff; null when Git has no text diff for it (a binary file). */
     'changes.diff': {
       input: ChangesScope & { area: ChangeArea; path: string; offset?: number }
@@ -697,6 +699,8 @@ declare module 'orca' {
     }
     /** Which view the panel showed last, so it opens there again. */
     'ui.view': { input: { set?: SavedView }; output: { view: SavedView } }
+    /** Whether changed files are listed newest first, kept from one time to the next. */
+    'ui.newestFirst': { input: { set?: boolean }; output: { on: boolean } }
     /** Opens a file of the picked folder in Orca's editor. */
     'changes.open': { input: ChangesScope & { path: string }; output: { opened: boolean } }
   }

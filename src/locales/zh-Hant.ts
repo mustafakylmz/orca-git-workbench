@@ -1,7 +1,7 @@
 // Traditional Chinese, in the Taiwan usage of Orca's zh-Hant: 提交, 推送, 拉取, 擷取 (fetch), 分支, 合併,
 // 暫存, 擱置 (stash), 存放庫, 代理程式, 機器人, PR, 議題 (issue). Chinese has no plural forms.
 import type { Messages } from './en.ts'
-import { ago, num, percent } from './intl.ts'
+import { ago, agoShort, num, percent } from './intl.ts'
 
 const L = 'zh-Hant'
 const N = (n: number) => num(L, n)
@@ -688,5 +688,9 @@ export const zhHant: Messages = {
   'merge.wouldStop': (reason) => `Git 會中途停止，因此未做任何變更：${reason}`,
   'merge.inUse': (files) => `其他程式正開啟這些檔案，因此未做任何變更：${files}。請在那裡關閉後再試。`,
   'sync.conflictNoFiles': (upstream) => `${upstream} 和你的提交將相同的檔案移到了不同的位置，無法在這裡合併。`,
-  'merge.conflictNoFiles': (base) => `與 ${base} 將相同的檔案移到了不同位置：將略過`
+  'merge.conflictNoFiles': (base) => `與 ${base} 將相同的檔案移到了不同位置：將略過`,
+  'time.agoShort': (n, unit) => agoShort(L, n, unit),
+  'changes.newestFirst': '最新的在前',
+  'changes.newestFirstTitle': '依上次寫入磁碟的時間排列已變更的檔案，並顯示距今多久',
+  'changes.writtenTitle': (when) => `此檔案上次寫入磁碟的時間：${when}`
 }

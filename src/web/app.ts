@@ -9,6 +9,7 @@ import {
   loadChanges,
   loadList,
   loadQuestions,
+  restoreNewestFirst,
   restoreView,
   saveView,
   scanMentions,
@@ -186,6 +187,7 @@ function Body() {
 function useSavedView(): void {
   const { view } = useAppState()
   useEffect(() => void restoreView().then(saveView), [])
+  useEffect(() => void restoreNewestFirst(), [])
   useEffect(() => saveView(), [view.kind])
 }
 

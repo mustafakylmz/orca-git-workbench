@@ -28,6 +28,16 @@ export function plural(
 export const ago = (locale: string, n: number, unit: Unit): string =>
   cached(`r:${locale}`, () => new Intl.RelativeTimeFormat(locale, { numeric: 'always' })).format(-n, unit)
 
+/** The same in little room, as a list row has: "2 min ago", "2 dk önce". */
+export const agoShort = (locale: string, n: number, unit: Unit): string =>
+  cached(`rs:${locale}`, () => new Intl.RelativeTimeFormat(locale, { numeric: 'always', style: 'short' }))
+    .format(-n, unit)
+    .replace(/\./g, '')
+
+/** A day and time of day, such as when a file was written. */
+export const moment = (locale: string, at: number): string =>
+  cached(`m:${locale}`, () => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })).format(at)
+
 /** 42% in English, %42 in Turkish, 42 % in French and German. */
 export const percent = (locale: string, value: number): string =>
   cached(`%:${locale}`, () => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })).format(

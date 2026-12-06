@@ -1,7 +1,7 @@
 // Portuguese as Orca writes it: Brazilian, with "você". Commit, push, pull, fetch, merge, stash and branch
 // stay in English, as Brazilian developers say them; staging is "adicionar ao stage", like in Orca.
 import type { Messages } from './en.ts'
-import { ago, num, percent, plural } from './intl.ts'
+import { ago, agoShort, num, percent, plural } from './intl.ts'
 
 const L = 'pt'
 const N = (n: number) => num(L, n)
@@ -744,5 +744,10 @@ export const pt: Messages = {
     `Outro programa está com estes arquivos abertos, então nada foi alterado: ${files}. Feche-os lá e tente de novo.`,
   'sync.conflictNoFiles': (upstream) =>
     `${upstream} e os seus commits moveram os mesmos arquivos para lugares diferentes, então não dá para combinar aqui.`,
-  'merge.conflictNoFiles': (base) => `Moveu os mesmos arquivos que ${base} para outro lugar: fica de fora`
+  'merge.conflictNoFiles': (base) => `Moveu os mesmos arquivos que ${base} para outro lugar: fica de fora`,
+  'time.agoShort': (n, unit) => agoShort(L, n, unit),
+  'changes.newestFirst': 'Mais recentes primeiro',
+  'changes.newestFirstTitle':
+    'Ordenar os arquivos alterados por quando foram gravados em disco pela última vez e mostrar há quanto tempo',
+  'changes.writtenTitle': (when) => `Quando este arquivo foi gravado em disco pela última vez: ${when}`
 }
