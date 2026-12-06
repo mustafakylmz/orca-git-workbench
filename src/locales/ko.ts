@@ -690,5 +690,9 @@ export const ko: Messages = {
   'changes.alsoInTitle': (worktrees) =>
     `이 파일은 ${worktrees}에도 커밋되지 않은 변경이 있습니다. 병합할 때 충돌할 수 있습니다. 클릭하면 그곳의 변경을 보여 줍니다.`,
   'changes.mostly': (file, lines) => `대부분 ${file} (${lines})`,
-  'changes.mostlyTitle': '변경된 줄의 절반 이상이 이 파일 하나에 있습니다. 클릭하면 diff를 엽니다.'
+  'changes.mostlyTitle': '변경된 줄의 절반 이상이 이 파일 하나에 있습니다. 클릭하면 diff를 엽니다.',
+  'changes.splitStaged': '스테이징 후에도 편집됨',
+  'changes.splitUnstaged': '스테이징에도 있음',
+  'changes.splitTitle':
+    '한 파일이 두 번 표시됩니다: 일부는 스테이징되어 있고 더 새로운 편집은 다음 커밋에 들어가지 않습니다. 포함하려면 다시 스테이징하세요.'
 }

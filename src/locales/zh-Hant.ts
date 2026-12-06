@@ -668,5 +668,8 @@ export const zhHant: Messages = {
   'changes.alsoInTitle': (worktrees) =>
     `此檔案在 ${worktrees} 中也有未提交的變更，合併時可能會衝突。按一下可在那裡查看。`,
   'changes.mostly': (file, lines) => `主要是 ${file}（${lines}）`,
-  'changes.mostlyTitle': '超過一半的變更行都在這一個檔案中。按一下可開啟其 diff。'
+  'changes.mostlyTitle': '超過一半的變更行都在這一個檔案中。按一下可開啟其 diff。',
+  'changes.splitStaged': '暫存後又有編輯',
+  'changes.splitUnstaged': '也在暫存區',
+  'changes.splitTitle': '同一個檔案列出了兩次：一部分已暫存，較新的編輯不會進入下一次提交。再次暫存即可包含它們。'
 }

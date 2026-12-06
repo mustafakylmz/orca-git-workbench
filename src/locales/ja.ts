@@ -698,5 +698,9 @@ export const ja: Messages = {
   'changes.alsoInTitle': (worktrees) =>
     `このファイルには ${worktrees} にも未コミットの変更があります。マージするときに競合する可能性があります。クリックするとそちらを表示します。`,
   'changes.mostly': (file, lines) => `ほとんどが ${file} (${lines})`,
-  'changes.mostlyTitle': '変更行の半分以上がこの 1 ファイルです。クリックすると差分を開きます。'
+  'changes.mostlyTitle': '変更行の半分以上がこの 1 ファイルです。クリックすると差分を開きます。',
+  'changes.splitStaged': 'ステージ後にも編集あり',
+  'changes.splitUnstaged': 'ステージにもあり',
+  'changes.splitTitle':
+    '1 つのファイルが 2 回表示されています: 一部はステージ済みで、新しい編集は次のコミットに入りません。含めるにはもう一度ステージしてください。'
 }

@@ -84,15 +84,17 @@ export function parseStatus(out: string, max = MAX_CHANGES): Status {
     const [index, worktree] = [xy[0] ?? '.', xy[1] ?? '.']
     // a checkout added as an embedded repository (a gitlink, `S...`): another worktree or repository staged whole
     const embedded = index === 'A' && (parts[2] ?? '').startsWith('S')
+    const split = index !== '.' && worktree !== '.' && !embedded ? { split: true as const } : {}
     if (index !== '.')
       push({
         area: 'staged',
         path,
         from,
         status: index,
-        ...(embedded ? { nested: { kind: 'repo' as const, files: null } } : {})
+        ...(embedded ? { nested: { kind: 'repo' as const, files: null } } : {}),
+        ...split
       })
-    if (worktree !== '.') push({ area: 'unstaged', path, from: null, status: worktree })
+    if (worktree !== '.') push({ area: 'unstaged', path, from: null, status: worktree, ...split })
   }
   return status
 }

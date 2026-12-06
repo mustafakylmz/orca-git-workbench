@@ -667,5 +667,8 @@ export const zh: Messages = {
   'changes.alsoInTitle': (worktrees) =>
     `此文件在 ${worktrees} 中也有未提交的更改，合并时可能会冲突。点击可在那里查看。`,
   'changes.mostly': (file, lines) => `主要是 ${file}（${lines}）`,
-  'changes.mostlyTitle': '超过一半的更改行都在这一个文件中。点击可打开其 diff。'
+  'changes.mostlyTitle': '超过一半的更改行都在这一个文件中。点击可打开其 diff。',
+  'changes.splitStaged': '暂存后又有编辑',
+  'changes.splitUnstaged': '也在暂存区',
+  'changes.splitTitle': '同一个文件列出了两次：一部分已暂存，较新的编辑不会进入下一次提交。再次暂存即可包含它们。'
 }

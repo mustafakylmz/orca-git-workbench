@@ -42,8 +42,8 @@ test('status groups each file as Source Control does, a staged-then-edited file 
   assert.equal(status.upstream, 'origin/feat/x')
   assert.deepEqual([status.ahead, status.behind, status.unborn], [2, 1, false])
   assert.deepEqual(status.changes, [
-    { area: 'staged', path: 'src/both edited.ts', from: null, status: 'M' },
-    { area: 'unstaged', path: 'src/both edited.ts', from: null, status: 'M' },
+    { area: 'staged', path: 'src/both edited.ts', from: null, status: 'M', split: true },
+    { area: 'unstaged', path: 'src/both edited.ts', from: null, status: 'M', split: true },
     { area: 'unstaged', path: 'gone.ts', from: null, status: 'D' },
     { area: 'staged', path: 'new name.ts', from: 'old name.ts', status: 'R' },
     { area: 'conflict', path: 'clash.ts', from: null, status: 'U' },
@@ -199,6 +199,28 @@ test('stage, unstage, discard and commit act only on what git status lists', asy
   assert.match(await runChangeAction(dir, { kind: 'commit', message: 'second' }), /^Committed [0-9a-f]+$/)
   assert.deepEqual(await areas(), [])
   await assert.rejects(runChangeAction(dir, { kind: 'commit', message: 'empty' }), /Nothing is staged/)
+})
+
+test('a file staged and then edited again says so in both groups, until it is staged again', async () => {
+  const dir = await repo()
+  const git = (...args: string[]) => run('git', ['-C', dir, ...args])
+  const split = async () =>
+    (await readStatus(dir)).changes.filter((change) => change.split).map((change) => [change.area, change.path])
+  await writeFile(join(dir, 'tracked.txt'), 'two\n')
+  await writeFile(join(dir, 'fresh.txt'), 'new\n')
+  await writeFile(join(dir, 'plain.txt'), 'new\n')
+  await git('add', '-A')
+  assert.deepEqual(await split(), [])
+  await writeFile(join(dir, 'tracked.txt'), 'three\n')
+  await writeFile(join(dir, 'fresh.txt'), 'newer\n')
+  assert.deepEqual(await split(), [
+    ['staged', 'fresh.txt'],
+    ['unstaged', 'fresh.txt'],
+    ['staged', 'tracked.txt'],
+    ['unstaged', 'tracked.txt']
+  ])
+  await runChangeAction(dir, { kind: 'stage', paths: ['fresh.txt', 'tracked.txt'] })
+  assert.deepEqual(await split(), [])
 })
 
 test('push publishes a new branch to its remote with an upstream, then pull fast-forwards', async () => {

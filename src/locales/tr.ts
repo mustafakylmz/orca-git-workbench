@@ -698,5 +698,9 @@ export const tr: Messages = {
   'changes.alsoInTitle': (worktrees) =>
     `Bu dosyada şu worktree'lerde de commit edilmemiş düzenlemeler var: ${worktrees}. Merge edilince düzenlemeler çakışabilir. Orada görmek için tıklayın.`,
   'changes.mostly': (file, lines) => `Çoğu ${file} (${lines})`,
-  'changes.mostlyTitle': "Değişen satırların yarısından çoğu bu tek dosyada. Diff'ini açmak için tıklayın."
+  'changes.mostlyTitle': "Değişen satırların yarısından çoğu bu tek dosyada. Diff'ini açmak için tıklayın.",
+  'changes.splitStaged': "stage'den sonra da düzenlendi",
+  'changes.splitUnstaged': "stage'de de var",
+  'changes.splitTitle':
+    "Tek dosya, iki kez listeleniyor: bir kısmı stage'de, sonraki düzenlemeler ise bir sonraki commit'te yok. Onları da eklemek için yeniden stage'e alın."
 }

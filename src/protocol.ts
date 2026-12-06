@@ -323,6 +323,8 @@ export type WorkingChange = {
    * `files` is how many files that checkout tracks, null when it could not be read.
    */
   nested?: { kind: 'worktree' | 'repo'; files: number | null }
+  /** Staged, then edited again: the file has a row in both areas, and the next commit takes only the staged part. */
+  split?: true
   /** Other worktrees with uncommitted edits of this file, by their place in the tree's `alsoIn`. */
   alsoIn?: number[]
 } & Partial<LineCounts>

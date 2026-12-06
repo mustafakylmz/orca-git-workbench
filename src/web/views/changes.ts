@@ -366,6 +366,19 @@ function ChangeRow({ change }: { change: WorkingChange }) {
       disabled=${busy !== null}
     />
     ${
+      // on a line of its own: it never takes room from the name or from the worktree tag
+      change.split
+        ? html`<button
+            class="row-note"
+            tabindex="-1"
+            title=${t('changes.splitTitle')}
+            onClick=${() => void openChange(change)}
+          >
+            <span class="tag">${change.area === 'staged' ? t('changes.splitStaged') : t('changes.splitUnstaged')}</span>
+          </button>`
+        : null
+    }
+    ${
       confirming
         ? html`<${Confirm}
             text=${change.area === 'untracked' ? t('changes.confirmDelete', change.path) : t('changes.confirmDiscard', change.path)}

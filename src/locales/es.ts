@@ -710,5 +710,9 @@ export const es: Messages = {
     `Este archivo también tiene cambios sin commit en ${worktrees}. Los cambios pueden entrar en conflicto al hacer merge. Haz clic para verlos allí.`,
   'changes.mostly': (file, lines) => `Sobre todo ${file} (${lines})`,
   'changes.mostlyTitle':
-    'Este único archivo supone más de la mitad de las líneas cambiadas. Haz clic para abrir su diff.'
+    'Este único archivo supone más de la mitad de las líneas cambiadas. Haz clic para abrir su diff.',
+  'changes.splitStaged': 'también editado después del stage',
+  'changes.splitUnstaged': 'también en el stage',
+  'changes.splitTitle':
+    'Un solo archivo, listado dos veces: una parte está en el stage y los cambios más recientes no entran en el próximo commit. Vuelve a añadirlo al stage para incluirlos.'
 }

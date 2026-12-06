@@ -713,5 +713,9 @@ export const de: Messages = {
     `Diese Datei hat auch in ${worktrees} nicht committete Änderungen. Beim Mergen können sie in Konflikt geraten. Klicken, um sie dort anzuzeigen.`,
   'changes.mostly': (file, lines) => `Größtenteils ${file} (${lines})`,
   'changes.mostlyTitle':
-    'Diese eine Datei macht mehr als die Hälfte der geänderten Zeilen aus. Klicken, um ihren Diff zu öffnen.'
+    'Diese eine Datei macht mehr als die Hälfte der geänderten Zeilen aus. Klicken, um ihren Diff zu öffnen.',
+  'changes.splitStaged': 'nach dem Vormerken weiter bearbeitet',
+  'changes.splitUnstaged': 'auch vorgemerkt',
+  'changes.splitTitle':
+    'Eine Datei, zweimal aufgeführt: ein Teil ist vorgemerkt, die neueren Änderungen sind nicht im nächsten Commit. Merken Sie sie erneut vor, um sie aufzunehmen.'
 }

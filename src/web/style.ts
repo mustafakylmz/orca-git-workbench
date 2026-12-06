@@ -339,6 +339,8 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .also-tag:hover, .also-tag[aria-expanded="true"] { background: color-mix(in srgb, var(--warning) 36%, transparent); }
 .also .menu { min-width: 160px; max-width: 240px; }
 .diff-slot { padding: 2px 4px 8px 18px; }
+.row-note { display: flex; width: 100%; margin: 0; padding: 0 8px 3px 38px; border: 0; background: none; cursor: pointer; }
+.row-note .tag { color: var(--muted-fg); }
 .mostly { display: flex; align-self: flex-start; max-width: 100%; margin: 0; padding: 0 8px 2px 18px; border: 0; background: none; cursor: pointer; text-align: left; font-size: 10px; color: var(--muted-fg); }
 .mostly:hover { color: var(--fg); text-decoration: underline; }
 .branch-detail .mostly { padding-left: 6px; }

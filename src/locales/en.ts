@@ -723,7 +723,11 @@ export const en = {
   'changes.alsoInTitle': (worktrees: string) =>
     `This file also has uncommitted edits in ${worktrees}. The edits may conflict when they are merged. Click to show them there.`,
   'changes.mostly': (file: string, lines: string) => `Mostly ${file} (${lines})`,
-  'changes.mostlyTitle': 'This one file makes up more than half of the changed lines. Click to open its diff.'
+  'changes.mostlyTitle': 'This one file makes up more than half of the changed lines. Click to open its diff.',
+  'changes.splitStaged': 'also edited since staging',
+  'changes.splitUnstaged': 'also staged',
+  'changes.splitTitle':
+    'One file, listed twice: part of it is staged, and the newer edits are not in the next commit. Stage it again to include them.'
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */
