@@ -769,5 +769,24 @@ export const fr: Messages = {
     `La liste des stashs a changé à cet instant précis : celui-ci est maintenant tout en haut : ${stashes}. Rien n’a été perdu.`,
   'git.stashNotPutBack': (name, oid) =>
     `La liste des stashs a changé entre-temps et « ${name} » en a été retiré par erreur. Il n’est pas perdu : git stash store ${oid} le remet.`,
-  'git.stashUnclear': 'Git n’a pas dit quel stash il a supprimé. Vérifiez la liste des stashs avant de continuer.'
+  'git.stashUnclear': 'Git n’a pas dit quel stash il a supprimé. Vérifiez la liste des stashs avant de continuer.',
+  'ask.file': 'Interroger l’agent sur cette modification',
+  'ask.all': 'Interroger sur ces modifications',
+  'ask.shown': (n) => `Interroger sur ${P(n, 'le # fichier affiché', 'les # fichiers affichés')}`,
+  'ask.allTitle':
+    'Prépare une question à l’agent de ce worktree : pourquoi ces fichiers ont changé et si c’est nécessaire. Rien n’est envoyé avant que vous cliquiez sur Envoyer.',
+  'ask.one': (file) =>
+    `Explique avec des mots simples pourquoi tu as modifié ${file} et si cette modification est nécessaire. Si ce n’est pas toi, dis-le. Ne modifie aucun fichier.`,
+  'ask.many': (files) =>
+    `Explique avec des mots simples pourquoi tu as modifié ces fichiers et si chaque modification est nécessaire. Si ce n’est pas toi, dis-le. Ne modifie aucun fichier. Les fichiers : ${files}`,
+  'ask.manyMore': (files, more) =>
+    `Explique avec des mots simples pourquoi tu as modifié ces fichiers et si chaque modification est nécessaire. Si ce n’est pas toi, dis-le. Ne modifie aucun fichier. Les fichiers : ${files} et ${N(more)} autres`,
+  'ask.looking': 'Recherche des agents de ce worktree...',
+  'ask.noAgent':
+    'Aucun agent n’est joignable dans ce worktree. La question va à un agent lancé ici dans un terminal ; celui d’un chat doit être interrogé là-bas.',
+  'ask.working': 'Cet agent travaille. Un message maintenant peut l’interrompre.',
+  'ask.waiting': 'Cet agent attend une réponse, et un message serait pris pour elle. Répondez-lui d’abord.',
+  'ask.changed':
+    'Rien n’a été envoyé : l’activité de l’agent a changé entre-temps. Regardez de nouveau, puis cliquez sur Envoyer.',
+  'ask.gone': 'Cet agent n’est plus dans ce worktree. Rien n’a été envoyé.'
 }

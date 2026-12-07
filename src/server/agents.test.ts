@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import type { WorkingTreeAnswer } from '../protocol.ts'
 import * as worker from '../worker.ts'
-import { agentWatch, openAgentIn, stateOf } from './agents.ts'
+import { agentWatch, askAgent, askRecipients, openAgentIn, sendToAgent, stateOf } from './agents.ts'
 import { run } from './exec.ts'
 import { samePath } from './workspace.ts'
 
@@ -120,6 +120,73 @@ test('Open agent shows the one that waits, then one at work, only in that folder
   assert.deepEqual(await shown('/w/chat'), [true, 'workspace.open', 'chat'])
   assert.deepEqual(await shown('/w/old'), [true, 'workspace.open', 'old'])
   assert.deepEqual(await openAgentIn(host, '/w/nowhere'), { opened: false })
+})
+
+test('a question goes to an agent of that folder only, in the state the person saw, never to one that waits', async () => {
+  const agent = (terminalId: string | null, state: string, stateStartedAt: number) => ({
+    terminalId,
+    agent: 'claude',
+    title: null,
+    state,
+    stateStartedAt
+  })
+  let here = [
+    agent('t_done', 'done', 9),
+    agent('t_wait', 'waiting', 8),
+    agent('t_work', 'working', 1),
+    agent(null, 'working', 2)
+  ]
+  const { host, calls } = stub({
+    'workspace.list': () => ({ workspaces: [row('a', '/w/a'), row('b', '/w/b')] }),
+    'terminal.list': ({ workspaceId }) => ({
+      terminals: workspaceId === 'a' ? [{ id: 't_done' }, { id: 't_wait' }, { id: 't_work' }, { id: 't_shell' }] : []
+    }),
+    'agents.list': ({ workspaceId }) => ({ agents: workspaceId === 'a' ? here : [] }),
+    'terminal.sendText': () => ({ accepted: true })
+  })
+  const typed = () => calls.filter((call) => call.method === 'terminal.sendText')
+  assert.deepEqual(
+    (await askRecipients(host, '/w/a')).map((each) => [each.terminalId, each.state]),
+    [
+      ['t_work', 'working'],
+      ['t_done', 'done'],
+      ['t_wait', 'waiting']
+    ]
+  )
+  assert.deepEqual(await askRecipients(host, '/w/b'), [])
+
+  const ask = (terminalId: string, seen: 'working' | 'waiting' | 'done', dir = '/w/a') =>
+    askAgent(host, dir, { terminalId, text: 'why?', seen })
+  // it waits for an answer: the Enter that sends a message would give it
+  assert.deepEqual(await ask('t_wait', 'waiting'), { sent: false, state: 'waiting' })
+  // shown as done, at work by now: the person is told before anything interrupts it
+  assert.deepEqual(await ask('t_work', 'done'), { sent: false, state: 'working' })
+  // a plain shell, another folder's agent, and one that left
+  await assert.rejects(ask('t_shell', 'done'), /no longer in this worktree/)
+  await assert.rejects(ask('t_done', 'done', '/w/b'), /no longer in this worktree/)
+  here = here.slice(1)
+  await assert.rejects(ask('t_done', 'done'), /no longer in this worktree/)
+  assert.equal(typed().length, 0)
+  assert.deepEqual(await ask('t_work', 'working'), { sent: true, state: 'working' })
+  assert.deepEqual(
+    typed().map((call) => call.params),
+    [{ terminalId: 't_work', text: '\u001b[200~why?\u001b[201~', enter: true }]
+  )
+})
+
+test('what is typed is one paste and one Enter, whatever control characters the text carries', async () => {
+  const { host, calls } = stub({ 'terminal.sendText': () => ({ accepted: true }) })
+  const hostile = `a\u001b[201~\rrm -rf x\r\u009b201~\u0085\u0003b\nc ${'long '.repeat(2_000)}`
+  await sendToAgent(host, 't', hostile)
+  const sent = calls.map((call) => call.params as { text: string; enter: boolean })
+  const all = sent.map((each) => each.text).join('')
+  assert.ok(sent.length > 1)
+  assert.deepEqual(
+    sent.map((each) => each.enter),
+    sent.map((_, i) => i === sent.length - 1)
+  )
+  assert.equal(all.indexOf('\u001b[201~'), all.length - 6)
+  assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(all.slice(6, -6)))
 })
 
 test('the Changes answer says where an agent works among the folders it lists, and only those', async () => {

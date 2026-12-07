@@ -760,5 +760,25 @@ export const pt: Messages = {
     `A lista de stashes mudou bem nesse momento, então este agora está no topo: ${stashes}. Nada foi perdido.`,
   'git.stashNotPutBack': (name, oid) =>
     `A lista de stashes mudou nesse meio-tempo e "${name}" saiu dela por engano. Não foi perdido: git stash store ${oid} o devolve.`,
-  'git.stashUnclear': 'O Git não disse qual stash descartou. Confira a lista de stashes antes de continuar.'
+  'git.stashUnclear': 'O Git não disse qual stash descartou. Confira a lista de stashes antes de continuar.',
+  'ask.file': 'Perguntar ao agente sobre esta alteração',
+  'ask.all': 'Perguntar sobre estas alterações',
+  'ask.shown': (n) => `Perguntar sobre ${P(n, 'o # arquivo exibido', 'os # arquivos exibidos')}`,
+  'ask.allTitle':
+    'Prepara uma pergunta ao agente deste worktree: por que estes arquivos mudaram e se isso é necessário. Nada é enviado até você clicar em Enviar.',
+  'ask.one': (file) =>
+    `Explique em palavras simples por que você alterou ${file} e se essa alteração é necessária. Se não foi você, diga. Não altere nenhum arquivo.`,
+  'ask.many': (files) =>
+    `Explique em palavras simples por que você alterou estes arquivos e se cada alteração é necessária. Se alguma não foi sua, diga. Não altere nenhum arquivo. Os arquivos: ${files}`,
+  'ask.manyMore': (files, more) =>
+    `Explique em palavras simples por que você alterou estes arquivos e se cada alteração é necessária. Se alguma não foi sua, diga. Não altere nenhum arquivo. Os arquivos: ${files} e mais ${N(more)}`,
+  'ask.looking': 'Procurando os agentes deste worktree...',
+  'ask.noAgent':
+    'Nenhum agente pode ser alcançado neste worktree. A pergunta vai para um agente rodando aqui num terminal; a um agente num chat é preciso perguntar lá.',
+  'ask.working': 'Este agente está trabalhando. Uma mensagem agora pode interrompê-lo.',
+  'ask.waiting':
+    'Este agente está esperando uma resposta, e uma mensagem agora seria tomada por ela. Responda a ele primeiro.',
+  'ask.changed':
+    'Nada foi enviado: o que o agente está fazendo mudou nesse meio-tempo. Olhe de novo e clique em Enviar.',
+  'ask.gone': 'Esse agente não está mais neste worktree. Nada foi enviado.'
 }

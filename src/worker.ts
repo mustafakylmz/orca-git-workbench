@@ -18,7 +18,7 @@ import type {
 } from './protocol.ts'
 import { setLang, t } from './i18n.ts'
 import { runAction } from './server/actions.ts'
-import { agentWatch, openAgentIn } from './server/agents.ts'
+import { agentWatch, askAgent, askRecipients, openAgentIn, sendToAgent } from './server/agents.ts'
 import {
   diffOf,
   isFolderRow,
@@ -76,32 +76,10 @@ import {
   samePath
 } from './server/workspace.ts'
 
-/** `terminal.sendText` takes at most this many characters per call. */
-const SEND_CHUNK = 4_000
-const PASTE_START = '\u001b[200~'
-const PASTE_END = '\u001b[201~'
-
 const PREFETCH_EVERY_MS = 5 * 60_000
 const PREFETCH_MAX = 12
 const PREFETCH_YIELD_MS = 500
 const QUESTIONS_KEY = 'questions'
-
-/**
- * Agent TUIs read typed newlines as Enter, so a multi-line message goes in as one bracketed paste,
- * split across calls when it is long, and is submitted once at the end.
- */
-async function sendToAgent(orca: OrcaWorkerApi, terminalId: string, text: string): Promise<{ accepted: boolean }> {
-  // a log or comment carrying ESC[201~ would end the paste early and submit the rest line by line
-  const safe = text.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '')
-  const pasted = `${PASTE_START}${safe}${PASTE_END}`
-  for (let at = 0; at < pasted.length; at += SEND_CHUNK) {
-    const last = at + SEND_CHUNK >= pasted.length
-    const text = pasted.slice(at, at + SEND_CHUNK)
-    const { accepted } = await orca.host.call('terminal.sendText', { terminalId, text, enter: last })
-    if (!accepted) return { accepted: false }
-  }
-  return { accepted: true }
-}
 
 export default function activate(orca: OrcaWorkerApi): void {
   const workspaces = orcaWorkspaces(orca.host)
@@ -345,6 +323,12 @@ export default function activate(orca: OrcaWorkerApi): void {
   })
   orca.panels.handle('agent.open', ({ terminalId }) => workspaces.showTerminal(terminalId))
   orca.panels.handle('agent.openIn', async (scope) => openAgentIn(orca.host, (await inChangesDir(scope)).dir))
+  orca.panels.handle('ask.recipients', async (scope) => ({
+    recipients: await askRecipients(orca.host, (await inChangesDir(scope)).dir)
+  }))
+  orca.panels.handle('ask.send', async ({ terminalId, text, seen, ...scope }) =>
+    askAgent(orca.host, (await inChangesDir(scope)).dir, { terminalId, text: text.slice(0, 60_000), seen })
+  )
   orca.panels.handle('bot.context', ({ workspace }) => contextOf(workspace))
 
   /**
@@ -418,7 +402,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     await removeWorktree(dir)
     return null
   })
-  orca.panels.handle('agent.send', ({ terminalId, text }) => sendToAgent(orca, terminalId, text))
+  orca.panels.handle('agent.send', ({ terminalId, text }) => sendToAgent(orca.host, terminalId, text))
   orca.panels.handle('inbox.get', ({ force }) => dashboard.read(force))
   orca.panels.handle('repo.list', ({ repo, state, kind }) => dashboard.list(repo, state, kind))
   orca.panels.handle('issue.get', ({ repo, number }) => fetchIssue(repo, number))

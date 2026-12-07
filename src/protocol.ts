@@ -206,6 +206,12 @@ export type BotContext = {
   worker: BotWorker | null
 }
 
+/** An agent in a terminal as Orca reports it; `blocked` and `waiting` both mean it needs a person. */
+export type AgentRunState = 'working' | 'blocked' | 'waiting' | 'done'
+
+/** An agent of a worktree a question can be typed to. */
+export type AskRecipient = { terminalId: string; label: string; state: AgentRunState }
+
 /** Who "Fix with agent" can hand the message to. */
 export type FixRecipient =
   | { kind: 'terminal'; key: string; terminalId: string; label: string }
@@ -615,6 +621,16 @@ declare module 'orca' {
     'pr.agent': { input: PrRef & { headRefName: string }; output: { terminalId: string | null; asking: boolean } }
     /** Shows that agent's workspace and terminal tab in Orca. */
     'agent.open': { input: { terminalId: string }; output: { opened: boolean } }
+    /** The agents in terminals of the picked folder, the one at work or last active first. */
+    'ask.recipients': { input: ChangesScope; output: { recipients: AskRecipient[] } }
+    /**
+     * Types a question to one of them. Not sent when its state is no longer the one the person saw, nor
+     * ever while it waits for an answer, which the message would be taken for: the answer says its state.
+     */
+    'ask.send': {
+      input: ChangesScope & { terminalId: string; text: string; seen: AgentRunState }
+      output: { sent: boolean; state: AgentRunState }
+    }
     /** Shows the agent of one of the folders the picker lists: its terminal, or its workspace for a chat. */
     'agent.openIn': { input: ChangesScope; output: { opened: boolean } }
     'agent.send': { input: { terminalId: string; text: string }; output: { accepted: boolean } }

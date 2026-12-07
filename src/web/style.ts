@@ -333,7 +333,7 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .row-actions .icon-btn { width: 22px; height: 22px; }
 .file-row.tagged .file-main { padding-right: 6px; }
 /* as wide as the row's actions, which cover it on hover and so never cover the tag */
-.file-side { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: none; min-width: 74px; height: 24px; padding: 0 8px 0 4px; border: 0; background: none; color: var(--fg); cursor: pointer; }
+.file-side { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: none; min-width: 96px; height: 24px; padding: 0 8px 0 4px; border: 0; background: none; color: var(--fg); cursor: pointer; }
 .also { position: relative; display: flex; flex: none; max-width: 42%; }
 .also-tag { max-width: 100%; border: 0; cursor: pointer; background: color-mix(in srgb, var(--warning) 22%, transparent); }
 .also-tag:hover, .also-tag[aria-expanded="true"] { background: color-mix(in srgb, var(--warning) 36%, transparent); }
@@ -369,6 +369,9 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .agent-btn { margin-right: 2px; }
 .agent-btn.tone-success { color: var(--success); }
 .agent-btn.tone-warning { color: var(--warning); }
+.drawer.ask { margin: 2px 0 6px; }
+.drawer.ask textarea { min-height: 84px; }
+.ask-note { margin: 0; padding: 2px 6px 6px; }
 /* finding a file in a long list */
 .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .filter-field { position: relative; display: flex; flex: 1; min-width: 0; }

@@ -739,5 +739,23 @@ export const tr: Messages = {
     `Stash listesi tam o anda değiştiği için şu stash artık listenin en üstünde: ${stashes}. Hiçbir şey kaybolmadı.`,
   'git.stashNotPutBack': (name, oid) =>
     `Bu sırada stash listesi değişti ve "${name}" yanlışlıkla listeden çıktı. Kaybolmadı: git stash store ${oid} onu geri koyar.`,
-  'git.stashUnclear': "Git hangi stash'i sildiğini söylemedi. Devam etmeden önce stash listesine bakın."
+  'git.stashUnclear': "Git hangi stash'i sildiğini söylemedi. Devam etmeden önce stash listesine bakın.",
+  'ask.file': 'Ajana bu değişikliği sor',
+  'ask.all': 'Bu değişiklikleri sor',
+  'ask.shown': (n) => `Görünen ${N(n)} dosyayı sor`,
+  'ask.allTitle':
+    "Bu worktree'deki ajana bir soru hazırlar: bu dosyalar neden değişti, gerekli mi? Siz Gönder'e basana kadar hiçbir şey gönderilmez.",
+  'ask.one': (file) =>
+    `${file} dosyasını neden değiştirdiğini ve bu değişikliğin gerekli olup olmadığını sade bir dille açıkla. Sen değiştirmediysen bunu söyle. Hiçbir dosyayı değiştirme.`,
+  'ask.many': (files) =>
+    `Bu dosyaları neden değiştirdiğini ve her değişikliğin gerekli olup olmadığını sade bir dille açıkla. Sen değiştirmediysen bunu söyle. Hiçbir dosyayı değiştirme. Dosyalar: ${files}`,
+  'ask.manyMore': (files, more) =>
+    `Bu dosyaları neden değiştirdiğini ve her değişikliğin gerekli olup olmadığını sade bir dille açıkla. Sen değiştirmediysen bunu söyle. Hiçbir dosyayı değiştirme. Dosyalar: ${files} ve ${N(more)} dosya daha`,
+  'ask.looking': "Bu worktree'deki ajanlar aranıyor...",
+  'ask.noAgent':
+    "Bu worktree'de ulaşılabilecek bir ajan yok. Soru, buradaki bir terminalde çalışan ajana gider; sohbetteki ajana orada sormanız gerekir.",
+  'ask.working': 'Bu ajan çalışıyor. Şimdi gönderilen mesaj işini bölebilir.',
+  'ask.waiting': 'Bu ajan bir cevap bekliyor; şimdi gönderilen mesaj o cevap sayılır. Önce onu cevaplayın.',
+  'ask.changed': "Hiçbir şey gönderilmedi: ajanın durumu bu arada değişti. Yeniden bakıp Gönder'e basın.",
+  'ask.gone': "O ajan artık bu worktree'de değil. Hiçbir şey gönderilmedi."
 }

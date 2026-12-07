@@ -70,7 +70,13 @@ const {
   byAge,
   changeKey,
   restoreNewestFirst,
-  setNewestFirst
+  setNewestFirst,
+  agentAt,
+  askedAgent,
+  editAsk,
+  needsAnswer,
+  openAsk,
+  sendAsk
 } = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
@@ -525,6 +531,70 @@ test('the order is remembered, and write times are asked for only while they sho
   await restoreNewestFirst()
   assert.equal(getState().newestFirst, false)
   answer = offline
+})
+
+test('a question is drafted and sent only on Send; an agent whose state changed is shown again first', async () => {
+  const agent = (terminalId: string, state: string) => ({ terminalId, label: terminalId, state })
+  let agents = [agent('t1', 'done'), agent('t2', 'waiting')]
+  let answered: unknown = { sent: true, state: 'done' }
+  answer = (name) =>
+    name === 'ask.recipients'
+      ? Promise.resolve({ recipients: agents })
+      : name === 'ask.send'
+        ? Promise.resolve(answered)
+        : name === 'changes.get'
+          ? Promise.resolve(tree(['a.ts']))
+          : offline()
+  const asked = () => sent.filter((each) => each.name === 'ask.send').map((each) => each.input as { seen: string })
+  setWorkspace(main('term_ask'))
+  await loadChanges()
+  sent.length = 0
+  await openAsk('unstaged:a.ts', ['a.ts'])
+  assert.match(getState().ask!.text, /why you changed "a\.ts"/)
+  assert.equal(askedAgent()?.terminalId, 't1')
+  assert.equal(asked().length, 0)
+
+  // one that waits for an answer is never sent anything
+  editAsk({ to: 't2' })
+  assert.equal(needsAnswer(askedAgent()), true)
+  assert.equal(await sendAsk(), false)
+  assert.equal(asked().length, 0)
+
+  // it went to work meanwhile: the draft stays, the new state shows, and only the next Send goes out
+  editAsk({ to: 't1', text: 'why?' })
+  answered = { sent: false, state: 'working' }
+  agents = [agent('t1', 'working')]
+  assert.equal(await sendAsk(), false)
+  assert.deepEqual([getState().ask?.text, askedAgent()?.state, getState().busy], ['why?', 'working', null])
+  assert.match(getState().ask?.error ?? '', /Nothing was sent/)
+  answered = { sent: true, state: 'working' }
+  assert.equal(await sendAsk(), true)
+  assert.deepEqual(
+    asked().map((each) => each.seen),
+    ['done', 'working']
+  )
+  assert.equal(getState().ask, null)
+
+  // the same button closes it, no agent is said so, and another worktree starts without a draft
+  await openAsk('all', ['a.ts'])
+  await openAsk('all', ['a.ts'])
+  assert.equal(getState().ask, null)
+  agents = []
+  await openAsk('all', ['a.ts'])
+  assert.deepEqual([getState().ask?.recipients, askedAgent(), await sendAsk()], [[], null, false])
+  setWorkspace(main('term_ask_other'))
+  assert.equal(getState().ask, null)
+  answer = offline
+})
+
+test('an agent is found by its folder however the path is spelled, and only where Orca says so', () => {
+  const ready = { ...tree([]), agents: [{ dir: 'C:\\work\\siren', state: 'working' }] } as unknown as Parameters<
+    typeof agentAt
+  >[1]
+  assert.equal(agentAt('c:/work/siren/', ready), 'working')
+  assert.equal(agentAt('C:/work/barb', ready), null)
+  assert.equal(agentAt('C:/work/siren', tree([]) as unknown as Parameters<typeof agentAt>[1]), null)
+  assert.equal(agentAt('C:/work/siren', null), null)
 })
 
 test('a diff shown in place grows a page at a time', () => {

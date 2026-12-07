@@ -1,8 +1,10 @@
-// Where an agent is at work or waits for an answer, as Orca's sidebar knows it. One host call answers
+// The agents of a worktree: where one is at work or waits for an answer, showing it, and typing it a
+// question. The states are Orca's sidebar's. One host call answers
 // for every workspace; it is made again only when Orca says some agent's status changed, or after a
 // while. A workspace whose status Orca does not give has none here: nothing is ever guessed.
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { AgentState } from '../protocol.ts'
+import { t } from '../i18n.ts'
+import type { AgentRunState, AgentState, AskRecipient } from '../protocol.ts'
 import { samePath } from './workspace.ts'
 
 type Host = OrcaWorkerApi['host']
@@ -49,30 +51,99 @@ export function agentWatch(host: Host, now: () => number = Date.now) {
   }
 }
 
-/**
- * Shows the agent of a folder in Orca: the terminal of the one that waits for a person, else of one at
- * work, else of any. An agent in a chat has no terminal, so its workspace is shown instead.
- */
-export async function openAgentIn(host: Host, dir: string): Promise<{ opened: boolean }> {
+type Workspaces = Awaited<ReturnType<typeof listed>>
+const listed = async (host: Host) => (await host.call('workspace.list', {})).workspaces
+
+/** An agent running in a terminal of a folder. */
+type Running = { terminalId: string; name: string; state: AgentRunState; at: number }
+
+/** The workspaces in a folder on this machine, and the agents in their terminals. */
+async function agentsIn(host: Host, dir: string): Promise<{ workspaces: Workspaces; agents: Running[] }> {
   const key = await samePath(dir)
-  const { workspaces } = await host.call('workspace.list', {})
-  const rows: typeof workspaces = []
-  for (const row of workspaces)
-    if ((row.hostId === null || row.hostId === 'local') && (await samePath(row.path)) === key) rows.push(row)
-  const order = ['blocked', 'waiting', 'working', 'done']
-  const found: { terminalId: string; rank: number; at: number }[] = []
-  for (const { id } of rows) {
-    const [{ terminals }, { agents }] = await Promise.all([
+  const workspaces: Workspaces = []
+  for (const row of await listed(host))
+    if ((row.hostId === null || row.hostId === 'local') && (await samePath(row.path)) === key) workspaces.push(row)
+  const agents: Running[] = []
+  for (const { id } of workspaces) {
+    const [{ terminals }, { agents: rows }] = await Promise.all([
       host.call('terminal.list', { workspaceId: id }).catch(() => ({ terminals: [] })),
       host.call('agents.list', { workspaceId: id }).catch(() => ({ agents: [] }))
     ])
     // an Orca that does not take the workspace answers for the focused one: only this folder's terminals count
     const here = new Set(terminals.map((terminal) => terminal.id))
-    for (const { terminalId, state, stateStartedAt } of agents)
-      if (terminalId && here.has(terminalId)) found.push({ terminalId, rank: order.indexOf(state), at: stateStartedAt })
+    for (const { terminalId, agent, title, state, stateStartedAt } of rows)
+      if (terminalId && here.has(terminalId))
+        agents.push({ terminalId, name: agent ?? title ?? '', state, at: stateStartedAt })
   }
-  found.sort((a, b) => a.rank - b.rank || b.at - a.at)
-  if (found[0]) return { opened: (await host.call('terminal.focus', { terminalId: found[0].terminalId })).focused }
-  if (!rows[0]) return { opened: false }
-  return host.call('workspace.open', { workspaceId: rows[0].id })
+  return { workspaces, agents }
+}
+
+const NEEDS_A_PERSON: AgentRunState[] = ['blocked', 'waiting']
+/** The order an agent is looked for in: one that needs a person, one at work, one that is done. */
+const byNeed = (first: AgentRunState[]) => (a: Running, b: Running) =>
+  first.indexOf(a.state) - first.indexOf(b.state) || b.at - a.at
+
+/**
+ * Shows the agent of a folder in Orca: the terminal of the one that waits for a person, else of one at
+ * work, else of any. An agent in a chat has no terminal, so its workspace is shown instead.
+ */
+export async function openAgentIn(host: Host, dir: string): Promise<{ opened: boolean }> {
+  const { workspaces, agents } = await agentsIn(host, dir)
+  const [first] = agents.sort(byNeed([...NEEDS_A_PERSON, 'working', 'done']))
+  if (first) return { opened: (await host.call('terminal.focus', { terminalId: first.terminalId })).focused }
+  if (!workspaces[0]) return { opened: false }
+  return host.call('workspace.open', { workspaceId: workspaces[0].id })
+}
+
+/** The agents a question about a folder's changes can go to, those at work first: they most likely know. */
+export async function askRecipients(host: Host, dir: string): Promise<AskRecipient[]> {
+  const { agents } = await agentsIn(host, dir)
+  return agents.sort(byNeed(['working', 'done', ...NEEDS_A_PERSON])).map(({ terminalId, name, state }) => ({
+    terminalId,
+    label: `${name || t('store.agent')} (${t('store.agentState', state)})`,
+    state
+  }))
+}
+
+/**
+ * Types a question to an agent of this folder, if it is still in the state the person saw. Never to one
+ * that waits for an answer: the Enter that sends the message would be that answer, and could approve
+ * something.
+ */
+export async function askAgent(
+  host: Host,
+  dir: string,
+  { terminalId, text, seen }: { terminalId: string; text: string; seen: AgentRunState }
+): Promise<{ sent: boolean; state: AgentRunState }> {
+  const agent = (await agentsIn(host, dir)).agents.find((each) => each.terminalId === terminalId)
+  if (!agent) throw new Error(t('ask.gone'))
+  if (agent.state !== seen || NEEDS_A_PERSON.includes(agent.state)) return { sent: false, state: agent.state }
+  const { accepted } = await sendToAgent(host, terminalId, text)
+  if (!accepted) throw new Error(t('store.notAccepted'))
+  return { sent: true, state: agent.state }
+}
+
+/** `terminal.sendText` takes at most this many characters per call. */
+const SEND_CHUNK = 4_000
+const PASTE_START = '\u001b[200~'
+const PASTE_END = '\u001b[201~'
+
+/**
+ * Agent TUIs read typed newlines as Enter, so a multi-line message goes in as one bracketed paste,
+ * split across calls when it is long, and is submitted once at the end.
+ */
+export async function sendToAgent(host: Host, terminalId: string, text: string): Promise<{ accepted: boolean }> {
+  // a log or comment carrying ESC[201~ would end the paste early and submit the rest line by line
+  const safe = text.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '')
+  const pasted = `${PASTE_START}${safe}${PASTE_END}`
+  for (let at = 0; at < pasted.length; at += SEND_CHUNK) {
+    const last = at + SEND_CHUNK >= pasted.length
+    const { accepted } = await host.call('terminal.sendText', {
+      terminalId,
+      text: pasted.slice(at, at + SEND_CHUNK),
+      enter: last
+    })
+    if (!accepted) return { accepted: false }
+  }
+  return { accepted: true }
 }

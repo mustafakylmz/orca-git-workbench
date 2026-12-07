@@ -756,5 +756,25 @@ export const de: Messages = {
   'git.stashNotPutBack': (name, oid) =>
     `Die Stash-Liste änderte sich inzwischen, und „${name}“ wurde versehentlich entfernt. Er ist nicht verloren: git stash store ${oid} legt ihn zurück.`,
   'git.stashUnclear':
-    'Git hat nicht gesagt, welchen Stash es verworfen hat. Prüfen Sie die Stash-Liste, bevor Sie weitermachen.'
+    'Git hat nicht gesagt, welchen Stash es verworfen hat. Prüfen Sie die Stash-Liste, bevor Sie weitermachen.',
+  'ask.file': 'Den Agent nach dieser Änderung fragen',
+  'ask.all': 'Nach diesen Änderungen fragen',
+  'ask.shown': (n) => `Nach ${P(n, '# angezeigten Datei', '# angezeigten Dateien')} fragen`,
+  'ask.allTitle':
+    'Entwirft eine Frage an den Agent in diesem Worktree: warum sich diese Dateien geändert haben und ob das nötig ist. Nichts wird gesendet, bevor Sie auf Senden klicken.',
+  'ask.one': (file) =>
+    `Erkläre in einfachen Worten, warum du ${file} geändert hast und ob diese Änderung nötig ist. Falls du sie nicht gemacht hast, sag es. Ändere keine Dateien.`,
+  'ask.many': (files) =>
+    `Erkläre in einfachen Worten, warum du diese Dateien geändert hast und ob jede Änderung nötig ist. Falls du eine nicht gemacht hast, sag es. Ändere keine Dateien. Die Dateien: ${files}`,
+  'ask.manyMore': (files, more) =>
+    `Erkläre in einfachen Worten, warum du diese Dateien geändert hast und ob jede Änderung nötig ist. Falls du eine nicht gemacht hast, sag es. Ändere keine Dateien. Die Dateien: ${files} und ${N(more)} weitere`,
+  'ask.looking': 'Agents in diesem Worktree werden gesucht...',
+  'ask.noAgent':
+    'In diesem Worktree ist kein Agent erreichbar. Eine Frage geht an einen Agent, der hier in einem Terminal läuft; einen im Chat müssen Sie dort fragen.',
+  'ask.working': 'Dieser Agent arbeitet. Eine Nachricht kann ihn jetzt unterbrechen.',
+  'ask.waiting':
+    'Dieser Agent wartet auf eine Antwort, und eine Nachricht würde jetzt dafür gehalten. Antworten Sie ihm zuerst.',
+  'ask.changed':
+    'Nichts wurde gesendet: Der Agent tut inzwischen etwas anderes. Sehen Sie noch einmal nach und klicken Sie dann auf Senden.',
+  'ask.gone': 'Dieser Agent ist nicht mehr in diesem Worktree. Nichts wurde gesendet.'
 }

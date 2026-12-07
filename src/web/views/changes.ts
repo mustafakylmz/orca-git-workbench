@@ -19,6 +19,7 @@ import {
   isFiltering,
   offersFilter,
   openAgentOf,
+  openAsk,
   openChange,
   openStash,
   pickTarget,
@@ -40,6 +41,7 @@ import {
   undoLastMerge,
   useAppState
 } from '../store'
+import { AskDrawer } from './ask'
 import { BranchesSection } from './branches'
 import { KindTabs } from './list'
 import {
@@ -377,7 +379,12 @@ function AlsoIn({ change }: { change: WorkingChange }) {
 }
 
 function ChangeRow({ change }: { change: WorkingChange }) {
-  const { busy, newestFirst } = useAppState()
+  const { busy, newestFirst, changes } = useAppState()
+  const ask: RowAction = {
+    icon: 'messageCircleQuestion',
+    label: t('ask.file'),
+    run: () => void openAsk(changeKey(change), [change.path])
+  }
   const [confirming, setConfirming] = useState(false)
   return html`<div>
     <${FileRow}
@@ -390,7 +397,7 @@ function ChangeRow({ change }: { change: WorkingChange }) {
       onOpen=${() => void openChange(change)}
       writtenAt=${newestFirst ? change.writtenAt : undefined}
       tag=${change.alsoIn ? html`<${AlsoIn} change=${change} />` : null}
-      actions=${rowActions(change, () => setConfirming(true))}
+      actions=${[ask, ...rowActions(change, () => setConfirming(true))]}
       disabled=${busy !== null}
     />
     ${
@@ -406,6 +413,7 @@ function ChangeRow({ change }: { change: WorkingChange }) {
           </button>`
         : null
     }
+    <${AskDrawer} askKey=${changeKey(change)} dir=${changes?.status === 'ready' ? changes.dir : ''} />
     ${
       confirming
         ? html`<${Confirm}
@@ -569,6 +577,9 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
   const stageAll = useStageAll()
   // with a filter on, the button stages what is on screen, as the groups do
   const shown = shownChanges(tree.changes, changeFilter)
+  const filesOf = (rows: WorkingChange[]) => [...new Set(rows.filter((row) => !row.nested).map((row) => row.path))]
+  const allFiles = filesOf(tree.changes)
+  const asked = filesOf(shown)
   const stageShown = action.kind === 'stageAll' && isFiltering(changeFilter) ? stagePlan(shown).files : null
   const run = () => {
     switch (action.kind) {
@@ -676,6 +687,14 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
     { kind: 'separator' },
     {
       kind: 'item',
+      icon: 'messageCircleQuestion',
+      label: asked.length < allFiles.length ? t('ask.shown', asked.length) : t('ask.all'),
+      hint: t('ask.allTitle'),
+      run: () => void openAsk('all', asked),
+      disabled: asked.length === 0
+    },
+    {
+      kind: 'item',
       label: t('changes.newestFirst'),
       hint: t('changes.newestFirstTitle'),
       checked: newestFirst,
@@ -734,6 +753,7 @@ function CommitBox({ tree }: { tree: WorkingTree }) {
       </button>
       <${Menu} id="commit" items=${items} />
     </div>
+    <${AskDrawer} askKey="all" dir=${tree.dir} />
     ${
       stageAll.plan
         ? html`<${StageSummary}

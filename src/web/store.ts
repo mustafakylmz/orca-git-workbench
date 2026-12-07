@@ -6,6 +6,7 @@ import type {
   FixRecipient,
   AgentQuestion,
   AgentState,
+  AskRecipient,
   BranchCommits,
   BranchDetail,
   BranchOverview,
@@ -37,6 +38,7 @@ import type {
   WorkspaceRef
 } from '../protocol'
 import { currentLang, setLang, t } from '../i18n'
+import { questionAbout } from '../ui/agent-text'
 import { errorText, type Tone } from '../ui/format'
 import { useEffect, useReducer } from '../vendor/preact.mjs'
 
@@ -61,6 +63,17 @@ export type FixDraft = {
   /** Who can take it: agents in a terminal, and in a bot's context the bot. */
   recipients: FixRecipient[] | null
   /** The recipient picked, by its key. */
+  to: string | null
+  error: string | null
+}
+
+/** A question about changed files, being written; nothing is sent before Send is pressed. */
+export type AskDraft = {
+  /** What opened it, a file's row or the commit menu: one at a time. */
+  key: string
+  text: string
+  /** The agents of the folder shown; null while they are read. */
+  recipients: AskRecipient[] | null
   to: string | null
   error: string | null
 }
@@ -132,6 +145,7 @@ export type State = {
   syncPlan: SyncPlan | null
   /** The last merge, while one click can still take it back. */
   mergeUndo: MergeUndo | null
+  ask: AskDraft | null
   /** Changed files are listed by when they were last written, each with its age. */
   newestFirst: boolean
   /** What is typed in the Changes tab's filter; empty shows every file. */
@@ -209,6 +223,7 @@ let state: State = {
   mergePlan: null,
   syncPlan: null,
   mergeUndo: null,
+  ask: null,
   newestFirst: false,
   changeFilter: '',
   commitMessage: '',
@@ -1017,6 +1032,59 @@ export async function openAgentOf(dir: string): Promise<void> {
   }
 }
 
+/** Opens a drafted question about these files under what asked for it, or closes it again. */
+export async function openAsk(key: string, paths: string[]): Promise<void> {
+  if (state.ask?.key === key) return setState({ ask: null })
+  const scope = scopeOf()
+  if (!scope || paths.length === 0) return
+  setState({ ask: { key, text: questionAbout(paths), recipients: null, to: null, error: null }, notice: null })
+  const answer = await request('ask.recipients', scope, { timeoutMs: 30_000 }).then(
+    ({ recipients }) => ({ recipients, to: recipients[0]?.terminalId ?? null }),
+    (error: unknown) => ({ recipients: [], error: errorText(error) })
+  )
+  if (stillShows(scope)) setState((s) => (s.ask?.key === key ? { ask: { ...s.ask, ...answer } } : {}))
+}
+
+export function editAsk(patch: Partial<Pick<AskDraft, 'text' | 'to'>>): void {
+  setState((s) => (s.ask ? { ask: { ...s.ask, ...patch, error: null } } : {}))
+}
+
+export const askedAgent = (draft: AskDraft | null = state.ask): AskRecipient | null =>
+  draft?.recipients?.find((each) => each.terminalId === draft.to) ?? null
+
+/** Whether an agent waits for an answer, which any message would be taken for. */
+export const needsAnswer = (agent: AskRecipient | null): boolean =>
+  agent?.state === 'waiting' || agent?.state === 'blocked'
+
+/** Sends the question. An agent whose state changed since it was shown gets nothing: the new state shows first. */
+export async function sendAsk(): Promise<boolean> {
+  const scope = scopeOf()
+  const draft = state.ask
+  const to = askedAgent(draft)
+  if (!scope || !draft || !to || needsAnswer(to) || !draft.text.trim() || state.busy) return false
+  setState({ busy: t('busy.sendingToAgent') })
+  try {
+    const { sent, state: now } = await request(
+      'ask.send',
+      { ...scope, terminalId: to.terminalId, text: draft.text, seen: to.state },
+      { timeoutMs: 30_000 }
+    )
+    if (sent) {
+      setState({ ask: null, notice: { tone: 'success', text: t('store.sent') } })
+      return true
+    }
+    const { recipients } = await request('ask.recipients', scope, { timeoutMs: 30_000 }).catch(() => ({
+      recipients: (draft.recipients ?? []).map((each) => (each === to ? { ...each, state: now } : each))
+    }))
+    setState((s) => (s.ask?.key === draft.key ? { ask: { ...s.ask, recipients, error: t('ask.changed') } } : {}))
+  } catch (error) {
+    setState((s) => (s.ask?.key === draft.key ? { ask: { ...s.ask, error: errorText(error) } } : {}))
+  } finally {
+    setState({ busy: null })
+  }
+  return false
+}
+
 /** Forgets what the Changes tab showed of a folder, when another one is shown. */
 function resetFolder(): void {
   setState({
@@ -1043,7 +1111,8 @@ function resetFolder(): void {
     mergePlan: null,
     syncPlan: null,
     mergeUndo: null,
-    changeFilter: ''
+    changeFilter: '',
+    ask: null
   })
   branchesAt = 0
 }

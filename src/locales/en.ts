@@ -763,7 +763,25 @@ export const en = {
     `The stash list changed at that very moment, so this one is now at its top: ${stashes}. Nothing was lost.`,
   'git.stashNotPutBack': (name: string, oid: string) =>
     `The stash list changed meanwhile and "${name}" was taken off it by mistake. It is not lost: git stash store ${oid} puts it back.`,
-  'git.stashUnclear': 'Git did not say which stash it dropped. Check the stash list before you go on.'
+  'git.stashUnclear': 'Git did not say which stash it dropped. Check the stash list before you go on.',
+  'ask.file': 'Ask the agent about this change',
+  'ask.all': 'Ask about these changes',
+  'ask.shown': (n: number) => `Ask about the ${s(n, 'file', 'files')} shown`,
+  'ask.allTitle':
+    'Draft a question to the agent in this worktree: why these files changed and whether that is needed. Nothing is sent until you press Send.',
+  'ask.one': (file: string) =>
+    `Explain in plain words why you changed ${file} and whether that change is needed. If you did not change it, say so. Do not change any files.`,
+  'ask.many': (files: string) =>
+    `Explain in plain words why you changed these files and whether each change is needed. If you did not change one, say so. Do not change any files. The files: ${files}`,
+  'ask.manyMore': (files: string, more: number) =>
+    `Explain in plain words why you changed these files and whether each change is needed. If you did not change one, say so. Do not change any files. The files: ${files} and ${N(more)} more`,
+  'ask.looking': 'Looking for the agents in this worktree...',
+  'ask.noAgent':
+    'No agent can be reached in this worktree. A question goes to an agent running in a terminal here; one in a chat has to be asked there.',
+  'ask.working': 'This agent is working. A message now may interrupt it.',
+  'ask.waiting': 'This agent is waiting for an answer, and a message now would be taken for it. Answer it first.',
+  'ask.changed': 'Nothing was sent: what the agent is doing changed meanwhile. Look again, then press Send.',
+  'ask.gone': 'That agent is no longer in this worktree. Nothing was sent.'
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */
