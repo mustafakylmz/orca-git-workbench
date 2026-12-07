@@ -1,7 +1,7 @@
 // What the panel drafts for an agent about changed files. A file's name is anyone's text, and the
 // message is typed into a terminal: should the agent have left it, what is there is a shell. So a name
 // goes in as plain words that neither a terminal nor a shell can act on, and the draft is one line.
-import { t } from '../i18n'
+import { t } from '../i18n.ts'
 
 /** Names a question spells out before it says how many more there are. */
 export const ASKED_FILES = 20

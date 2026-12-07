@@ -771,6 +771,8 @@ export const es: Messages = {
   'ask.waiting': 'Este agente espera una respuesta y un mensaje ahora se tomaría por ella. Respóndele primero.',
   'ask.changed': 'No se envió nada: lo que hace el agente cambió mientras tanto. Vuelve a mirar y pulsa Enviar.',
   'ask.gone': 'Ese agente ya no está en este worktree. No se envió nada.',
+  'ask.stopped':
+    'Se detuvo antes de enviar: mientras se escribía el mensaje, el agente empezó a esperar una respuesta o se cerró. Puede que una parte esté en su terminal.',
   'busy.creatingPull': 'Creando el pull request',
   'pull.create': 'Crear pull request',
   'pull.createTitle':

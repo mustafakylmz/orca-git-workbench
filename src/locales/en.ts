@@ -782,6 +782,8 @@ export const en = {
   'ask.waiting': 'This agent is waiting for an answer, and a message now would be taken for it. Answer it first.',
   'ask.changed': 'Nothing was sent: what the agent is doing changed meanwhile. Look again, then press Send.',
   'ask.gone': 'That agent is no longer in this worktree. Nothing was sent.',
+  'ask.stopped':
+    'Stopped before sending: the agent began to wait for an answer, or closed, while the message was being typed. Part of it may be in its terminal.',
   'busy.creatingPull': 'Creating the pull request',
   'pull.create': 'Create pull request',
   'pull.createTitle':

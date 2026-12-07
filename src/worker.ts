@@ -18,7 +18,7 @@ import type {
 } from './protocol.ts'
 import { setLang, t } from './i18n.ts'
 import { runAction } from './server/actions.ts'
-import { agentWatch, askAgent, askRecipients, openAgentIn, sendToAgent } from './server/agents.ts'
+import { agentWatch, askAgent, askRecipients, messageAgent, openAgentIn } from './server/agents.ts'
 import {
   diffOf,
   isFolderRow,
@@ -359,11 +359,12 @@ export default function activate(orca: OrcaWorkerApi): void {
     const recipients: FixRecipient[] = []
     if (dir) {
       for (const row of await workspaces.terminalsIn(dir, true)) {
-        if (!row.agentIdentity) continue
+        if (!row.agentIdentity || !row.running) continue
         recipients.push({
           kind: 'terminal',
           key: `terminal:${row.handle}`,
           terminalId: row.handle,
+          ...row.running,
           label: workerRow ? t('fix.toWorker', place!.bot.name, name) : `${name}: ${row.agentIdentity}`
         })
       }
@@ -404,7 +405,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     await removeWorktree(dir)
     return null
   })
-  orca.panels.handle('agent.send', ({ terminalId, text }) => sendToAgent(orca.host, terminalId, text))
+  orca.panels.handle('agent.send', (message) => messageAgent(orca.host, message))
   orca.panels.handle('inbox.get', ({ force }) => dashboard.read(force))
   orca.panels.handle('repo.list', ({ repo, state, kind }) => dashboard.list(repo, state, kind))
   orca.panels.handle('issue.get', ({ repo, number }) => fetchIssue(repo, number))

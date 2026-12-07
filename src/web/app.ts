@@ -1,6 +1,7 @@
 import { t } from '../i18n'
 import { html, useEffect } from '../vendor/preact.mjs'
 import {
+  agentMoved,
   check,
   currentRepo,
   focusedChatOf,
@@ -105,6 +106,7 @@ function usePolling(): void {
     // Only the focused worktree's terminals are read, so a turn ending elsewhere costs one cheap read.
     let scanTimer: ReturnType<typeof setTimeout> | undefined
     const agents = orca.on('agent.status.changed', (event) => {
+      agentMoved(event.terminalId, event.state)
       if (event.state === 'working' || document.hidden) return
       clearTimeout(scanTimer)
       scanTimer = setTimeout(() => void scanMentions(), 1_000)

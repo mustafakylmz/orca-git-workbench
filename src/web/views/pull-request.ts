@@ -36,6 +36,7 @@ import {
   openFix,
   openAgent,
   openInOrca,
+  needsAnswer,
   newMentions,
   openLightbox,
   react,
@@ -122,6 +123,8 @@ function FixWithAgent({
   // a pull request picked from the list has no agent of its own, except in a bot's context
   if (view.kind !== 'workspace' && !(view.kind === 'pr' && bot)) return null
   const to = fixRecipient(fix)
+  const agent = to?.kind === 'terminal' ? to : null
+  const waiting = needsAnswer(agent)
   const open = fix?.key === fixKey
   return html`<div class="fix">
     <button class="btn outline sm" onClick=${() => openFix(fixKey, target)}>
@@ -138,13 +141,30 @@ function FixWithAgent({
                   ? html`<select
                       aria-label=${t('pr.sendTo')}
                       value=${fix.to ?? ''}
-                      onChange=${(e: Event) => editFix({ to: (e.target as HTMLSelectElement).value })}
+                      onChange=${(e: Event) => editFix({ to: (e.target as HTMLSelectElement).value, error: null })}
                     >
-                      ${fix.recipients.map((each) => html`<option value=${each.key}>${each.label}</option>`)}
+                      ${fix.recipients.map(
+                        (each) =>
+                          html`<option value=${each.key}>
+                            ${each.kind === 'terminal' ? `${each.label} (${t('store.agentState', each.state)})` : each.label}
+                          </option>`
+                      )}
                     </select>`
                   : html`<span class="xs muted">${t('pr.startAgent')}</span>`
               }
               ${to?.kind === 'bot' ? html`<span class="xs muted">${t('pr.handOffNote')}</span>` : null}
+              ${
+                agent && waiting
+                  ? html`<p class="notice warning row wrap">
+                      <span class="grow">${t('ask.waiting')}</span>
+                      <button class="btn sm outline" onClick=${() => void openAgent(agent.terminalId)}>
+                        ${t('pr.openAgent')}
+                      </button>
+                    </p>`
+                  : agent?.state === 'working'
+                    ? html`<p class="notice warning">${t('ask.working')}</p>`
+                    : null
+              }
               <textarea
                 rows="8"
                 aria-label=${t('pr.message')}
@@ -152,7 +172,11 @@ function FixWithAgent({
                 onInput=${(e: Event) => editFix({ text: (e.target as HTMLTextAreaElement).value })}
               ></textarea>
               <div class="row">
-                <button class="btn primary" disabled=${!to || !fix.text.trim() || busy !== null} onClick=${sendFix}>
+                <button
+                  class="btn primary"
+                  disabled=${!to || waiting || !fix.text.trim() || busy !== null}
+                  onClick=${sendFix}
+                >
                   ${to?.kind === 'bot' ? t('pr.handOff') : t('pr.sendToAgent')}
                 </button>
               </div>

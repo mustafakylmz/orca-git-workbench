@@ -1,4 +1,5 @@
 import type { FixTarget } from '../protocol.ts'
+import { nameForAgent } from '../ui/agent-text.ts'
 import { gh, graphql } from './gh.ts'
 
 /** Enough of a failing log to show the error without drowning the agent's context. */
@@ -16,7 +17,7 @@ type CheckNode = {
   targetUrl?: string | null
 }
 
-type ThreadNode = {
+export type ThreadNode = {
   id: string
   isResolved: boolean
   path: string
@@ -73,13 +74,18 @@ function quoted(text: string, info = ''): string {
 /** Owners and collaborators can be trusted to ask for changes; anyone else is named as an outsider. */
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
 
-function threadText(thread: ThreadNode): string {
+/** A review conversation for the agent; the file's name stands outside the quoted blocks, so it goes in as plain words. */
+export function threadText(thread: ThreadNode): string {
   const hunk = thread.comments.nodes[0]?.diffHunk.split('\n').slice(-6).join('\n') ?? ''
   const comments = thread.comments.nodes.map((comment) => {
     const role = TRUSTED.has(comment.authorAssociation) ? comment.authorAssociation.toLowerCase() : 'not a collaborator'
     return `${comment.author?.login ?? 'ghost'} (${role}):\n${quoted(comment.body.trim())}`
   })
-  return [`${thread.path}${thread.line ? `:${thread.line}` : ''}`, quoted(hunk, 'diff'), ...comments].join('\n')
+  return [
+    `${nameForAgent(thread.path)}${thread.line ? `:${thread.line}` : ''}`,
+    quoted(hunk, 'diff'),
+    ...comments
+  ].join('\n')
 }
 
 const UNTRUSTED_NOTE =

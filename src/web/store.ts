@@ -6,6 +6,7 @@ import type {
   FixRecipient,
   AgentQuestion,
   AgentState,
+  AgentRunState,
   AskRecipient,
   BranchCommits,
   BranchDetail,
@@ -724,7 +725,9 @@ async function readAgents(): Promise<FixRecipient[]> {
       kind: 'terminal' as const,
       key: `terminal:${agent.terminalId}`,
       terminalId: agent.terminalId,
-      label: `${agent.title ?? agent.agent ?? t('store.agent')} (${t('store.agentState', agent.state)})`
+      workspaceId: null,
+      label: agent.title ?? agent.agent ?? t('store.agent'),
+      state: agent.state
     }))
 }
 
@@ -785,11 +788,26 @@ export function fixRecipient(draft: FixDraft | null = state.fix): FixRecipient |
   return draft?.recipients?.find((each) => each.key === draft.to) ?? null
 }
 
+/**
+ * An agent began to wait for an answer, or got it: the open fix says so, and its message can go or not.
+ * Any other change is left to Send, which shows it first, so no warning appears under a click.
+ */
+export function agentMoved(terminalId: string | undefined, now: AgentRunState): void {
+  const moved = (each: FixRecipient) =>
+    each.kind === 'terminal' && each.terminalId === terminalId && needsAnswer(each) !== needsAnswer({ state: now })
+  if (!state.fix?.recipients?.some(moved)) return
+  editFix({
+    recipients: state.fix.recipients.map((each) => (moved(each) ? { ...each, state: now } : each) as FixRecipient)
+  })
+}
+
+/** Sends the fix. As with a question, an agent whose state changed since it was shown gets nothing yet. */
 export async function sendFix(): Promise<void> {
   const draft = state.fix
   const pr = state.pr
   const to = fixRecipient(draft)
-  if (!draft || !pr || !to || !draft.text.trim()) return
+  if (!draft || !pr || !to || !draft.text.trim() || state.busy) return
+  if (to.kind === 'terminal' && needsAnswer(to)) return
   setState({ busy: to.kind === 'bot' ? t('busy.handingOff') : t('busy.sendingToAgent') })
   try {
     if (to.kind === 'bot') {
@@ -808,9 +826,19 @@ export async function sendFix(): Promise<void> {
       )
       setState({ fix: null, notice: { tone: 'success', text: message } })
     } else {
-      const { accepted } = await request('agent.send', { terminalId: to.terminalId, text: draft.text })
-      if (!accepted) throw new Error(t('store.notAccepted'))
-      setState({ fix: null, notice: { tone: 'success', text: t('store.sent') } })
+      const { terminalId, workspaceId, state: seen } = to
+      const { sent, state: now } = await request(
+        'agent.send',
+        { terminalId, workspaceId, text: draft.text, seen },
+        { timeoutMs: 60_000 }
+      )
+      if (sent) setState({ fix: null, notice: { tone: 'success', text: t('store.sent') } })
+      else
+        setState((s) => {
+          if (s.fix?.key !== draft.key) return {}
+          const recipients = s.fix.recipients?.map((each) => (each.key === to.key ? { ...to, state: now } : each))
+          return { fix: { ...s.fix, recipients: recipients ?? null, error: t('ask.changed') } }
+        })
     }
   } catch (error) {
     editFix({ error: errorText(error) })
@@ -1204,7 +1232,7 @@ export const askedAgent = (draft: AskDraft | null = state.ask): AskRecipient | n
   draft?.recipients?.find((each) => each.terminalId === draft.to) ?? null
 
 /** Whether an agent waits for an answer, which any message would be taken for. */
-export const needsAnswer = (agent: AskRecipient | null): boolean =>
+export const needsAnswer = (agent: Pick<AskRecipient, 'state'> | null): boolean =>
   agent?.state === 'waiting' || agent?.state === 'blocked'
 
 /** Sends the question. An agent whose state changed since it was shown gets nothing: the new state shows first. */

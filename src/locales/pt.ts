@@ -781,6 +781,8 @@ export const pt: Messages = {
   'ask.changed':
     'Nada foi enviado: o que o agente está fazendo mudou nesse meio-tempo. Olhe de novo e clique em Enviar.',
   'ask.gone': 'Esse agente não está mais neste worktree. Nada foi enviado.',
+  'ask.stopped':
+    'Parado antes de enviar: enquanto a mensagem era digitada, o agente passou a esperar uma resposta ou foi fechado. Parte dela pode estar no terminal dele.',
   'busy.creatingPull': 'Criando o pull request',
   'pull.create': 'Criar pull request',
   'pull.createTitle':

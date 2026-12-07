@@ -758,6 +758,8 @@ export const tr: Messages = {
   'ask.waiting': 'Bu ajan bir cevap bekliyor; şimdi gönderilen mesaj o cevap sayılır. Önce onu cevaplayın.',
   'ask.changed': "Hiçbir şey gönderilmedi: ajanın durumu bu arada değişti. Yeniden bakıp Gönder'e basın.",
   'ask.gone': "O ajan artık bu worktree'de değil. Hiçbir şey gönderilmedi.",
+  'ask.stopped':
+    'Göndermeden durduruldu: mesaj yazılırken ajan cevap beklemeye başladı ya da kapandı. Mesajın bir kısmı terminalinde kalmış olabilir.',
   'busy.creatingPull': 'Pull request oluşturuluyor',
   'pull.create': 'Pull request oluştur',
   'pull.createTitle':

@@ -214,7 +214,15 @@ export type AskRecipient = { terminalId: string; label: string; state: AgentRunS
 
 /** Who "Fix with agent" can hand the message to. */
 export type FixRecipient =
-  | { kind: 'terminal'; key: string; terminalId: string; label: string }
+  | {
+      kind: 'terminal'
+      key: string
+      terminalId: string
+      /** The workspace its state is read from again when sending; null for the focused one. */
+      workspaceId: string | null
+      label: string
+      state: AgentRunState
+    }
   | { kind: 'bot'; key: string; botId: string; chatId: string | null; label: string }
 
 /**
@@ -680,7 +688,11 @@ declare module 'orca' {
     }
     /** Shows the agent of one of the folders the picker lists: its terminal, or its workspace for a chat. */
     'agent.openIn': { input: ChangesScope; output: { opened: boolean } }
-    'agent.send': { input: { terminalId: string; text: string }; output: { accepted: boolean } }
+    /** Types a fix to an agent still in the state the person saw (`seen`), never to one that waits for an answer. */
+    'agent.send': {
+      input: { terminalId: string; workspaceId: string | null; text: string; seen: AgentRunState }
+      output: { sent: boolean; state: AgentRunState }
+    }
     'inbox.get': { input: { force: boolean }; output: Inbox }
     /** Reveals the worktree already on the PR's branch, or creates one that checks it out. */
     'inbox.open': { input: { repo: string; number: number }; output: { message: string } }

@@ -777,6 +777,8 @@ export const de: Messages = {
   'ask.changed':
     'Nichts wurde gesendet: Der Agent tut inzwischen etwas anderes. Sehen Sie noch einmal nach und klicken Sie dann auf Senden.',
   'ask.gone': 'Dieser Agent ist nicht mehr in diesem Worktree. Nichts wurde gesendet.',
+  'ask.stopped':
+    'Vor dem Senden angehalten: Während die Nachricht eingegeben wurde, begann der Agent auf eine Antwort zu warten oder wurde beendet. Ein Teil davon kann in seinem Terminal stehen.',
   'busy.creatingPull': 'Pull Request wird erstellt',
   'pull.create': 'Pull Request erstellen',
   'pull.createTitle':

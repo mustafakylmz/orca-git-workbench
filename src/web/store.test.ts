@@ -72,6 +72,10 @@ const {
   restoreNewestFirst,
   setNewestFirst,
   agentAt,
+  agentMoved,
+  editFix,
+  fixRecipient,
+  sendFix,
   askedAgent,
   editAsk,
   needsAnswer,
@@ -781,12 +785,79 @@ test("a bot's chat is a place of its own only when Orca names it; an older Orca 
 })
 
 test("Fix with agent lists the PR worktree's agents, then the focused workspace's, then the bot", () => {
-  const term = (id: string) => ({ kind: 'terminal' as const, key: `terminal:${id}`, terminalId: id, label: id })
+  const term = (id: string) => ({
+    kind: 'terminal' as const,
+    key: `terminal:${id}`,
+    terminalId: id,
+    workspaceId: null,
+    label: id,
+    state: 'done' as const
+  })
   const bot = { kind: 'bot' as const, key: 'bot:b1:home', botId: 'b1', chatId: null, label: 'CRM' }
   assert.deepEqual(
     mergeRecipients([bot, term('w1')], [term('f1'), term('w1')]).map((each) => each.key),
     ['terminal:w1', 'terminal:f1', 'bot:b1:home']
   )
+})
+
+test('a fix is not sent to an agent that waits, and a state that changed is shown before anything goes out', async () => {
+  const agent = (id: string, state: 'done' | 'waiting') => ({
+    kind: 'terminal' as const,
+    key: `terminal:${id}`,
+    terminalId: id,
+    workspaceId: 'w',
+    label: id,
+    state
+  })
+  let answered: unknown
+  answer = (name) => (name === 'agent.send' ? Promise.resolve(answered) : offline())
+  const asked = () => sent.filter((each) => each.name === 'agent.send').map((each) => each.input)
+  const now = () => {
+    const to = fixRecipient()
+    return to?.kind === 'terminal' ? to.state : null
+  }
+  sent.length = 0
+  setState({
+    busy: null,
+    pr: { repo: 'acme/app', number: 1, headRefName: 'feat' } as PullRequest,
+    fix: {
+      key: 'checks',
+      target: { kind: 'checks' },
+      text: 'my words',
+      loading: false,
+      recipients: [agent('t1', 'done'), agent('t2', 'waiting')],
+      to: 'terminal:t2',
+      error: null
+    }
+  })
+  await sendFix()
+  assert.equal(asked().length, 0)
+  // once it has its answer the same draft can go; another agent's news changes nothing here
+  agentMoved('t9', 'done')
+  assert.equal(now(), 'waiting')
+  agentMoved('t2', 'working')
+  assert.equal(now(), 'working')
+  // going from work to done is left to Send, and beginning to wait is not
+  agentMoved('t2', 'done')
+  assert.equal(now(), 'working')
+  agentMoved('t2', 'blocked')
+  await sendFix()
+  assert.deepEqual([now(), asked().length], ['blocked', 0])
+
+  editFix({ to: 'terminal:t1' })
+  answered = { sent: false, state: 'waiting' }
+  await sendFix()
+  assert.deepEqual([now(), getState().fix?.text, getState().busy], ['waiting', 'my words', null])
+  assert.match(getState().fix?.error ?? '', /Nothing was sent/)
+  await sendFix()
+  assert.equal(asked().length, 1)
+  agentMoved('t1', 'done')
+  answered = { sent: true, state: 'done' }
+  await sendFix()
+  assert.equal(getState().fix, null)
+  assert.deepEqual(asked().at(-1), { terminalId: 't1', workspaceId: 'w', text: 'my words', seen: 'done' })
+  setState({ pr: null, notice: null })
+  answer = offline
 })
 
 test("a bot's list can show its projects' repositories and those its pull requests are on, once each", () => {

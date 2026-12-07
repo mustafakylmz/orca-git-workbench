@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import type { WorkingTreeAnswer } from '../protocol.ts'
 import * as worker from '../worker.ts'
-import { agentWatch, askAgent, askRecipients, openAgentIn, sendToAgent, stateOf } from './agents.ts'
+import { agentWatch, askAgent, askRecipients, messageAgent, openAgentIn, sendToAgent, stateOf } from './agents.ts'
 import { run } from './exec.ts'
 import { samePath } from './workspace.ts'
 
@@ -177,7 +177,7 @@ test('a question goes to an agent of that folder only, in the state the person s
 test('what is typed is one paste and one Enter, whatever control characters the text carries', async () => {
   const { host, calls } = stub({ 'terminal.sendText': () => ({ accepted: true }) })
   const hostile = `a\u001b[201~\rrm -rf x\r\u009b201~\u0085\u0003b\nc ${'long '.repeat(2_000)}`
-  await sendToAgent(host, 't', hostile)
+  await sendToAgent(host, 't', hostile, async () => 'working')
   const sent = calls.map((call) => call.params as { text: string; enter: boolean })
   const all = sent.map((each) => each.text).join('')
   assert.ok(sent.length > 1)
@@ -187,6 +187,91 @@ test('what is typed is one paste and one Enter, whatever control characters the 
   )
   assert.equal(all.indexOf('\u001b[201~'), all.length - 6)
   assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(all.slice(6, -6)))
+})
+
+test('a fix goes only to an agent still in the state the person saw, never to one that waits or is gone', async () => {
+  let state = 'done'
+  const asked: unknown[] = []
+  const { host, calls } = stub({
+    'agents.list': ({ workspaceId }) => {
+      asked.push(workspaceId)
+      return { agents: [{ terminalId: 't', state }] }
+    },
+    'terminal.sendText': () => ({ accepted: true })
+  })
+  const typed = () => calls.filter((call) => call.method === 'terminal.sendText')
+  const fix = (seen: 'done' | 'working' | 'waiting' | 'blocked', terminalId = 't', workspaceId: string | null = 'w') =>
+    messageAgent(host, { terminalId, workspaceId, text: 'fix it', seen })
+  for (const now of ['waiting', 'blocked'] as const) {
+    state = now
+    assert.deepEqual(await fix('done'), { sent: false, state: now })
+    assert.deepEqual(await fix(now), { sent: false, state: now })
+  }
+  state = 'working'
+  assert.deepEqual(await fix('done'), { sent: false, state: 'working' })
+  await assert.rejects(fix('done', 't_shell'), /Nothing was sent/)
+  assert.equal(typed().length, 0)
+  // the workspace it was found in is asked, and the focused one when it was found there
+  asked.length = 0
+  assert.deepEqual(await fix('working'), { sent: true, state: 'working' })
+  assert.deepEqual(await fix('working', 't', null), { sent: true, state: 'working' })
+  assert.deepEqual(asked, ['w', undefined])
+  assert.equal(typed().length, 2)
+})
+
+test('a long message stops before Enter when the agent begins to wait, is gone or cannot be read meanwhile', async () => {
+  const long = 'log line\n'.repeat(2_000)
+  for (const then of ['waiting', 'blocked', 'gone', 'unread'] as const) {
+    let typed: { text: string; enter: boolean }[] = []
+    const { host } = stub({
+      'agents.list': () => {
+        if (typed.length < 2) return { agents: [{ terminalId: 't', state: 'working' }] }
+        if (then === 'unread') throw new Error('not now')
+        return { agents: then === 'gone' ? [] : [{ terminalId: 't', state: then }] }
+      },
+      'terminal.sendText': (params) => {
+        typed = [...typed, params as unknown as { text: string; enter: boolean }]
+        return { accepted: true }
+      }
+    })
+    await assert.rejects(
+      messageAgent(host, { terminalId: 't', workspaceId: 'w', text: long, seen: 'working' }),
+      /Stopped before sending/
+    )
+    assert.ok(
+      typed.every((each) => !each.enter),
+      then
+    )
+    // an agent still there has its paste ended; where a shell may be, nothing more is typed
+    const ended = then === 'waiting' || then === 'blocked'
+    assert.equal(typed.length, ended ? 3 : 2, then)
+    assert.equal(typed.at(-1)!.text === '\u001b[201~', ended, then)
+  }
+})
+
+test("the panel's Fix with agent goes through that check, with the permissions the plugin has", async () => {
+  const typed: unknown[] = []
+  let state = 'waiting'
+  const host = mockHost({
+    results: {
+      'agents.list': () => ({
+        agents: [{ terminalId: 't', title: null, agent: 'claude', state, stateStartedAt: 1 }]
+      }),
+      'terminal.sendText': (params: unknown) => {
+        typed.push(params)
+        return { accepted: true }
+      }
+    } as never
+  })
+  const plugin = await mountWorker(worker, { host })
+  const send = (seen: string) =>
+    plugin.request('agent.send', { terminalId: 't', workspaceId: null, text: 'fix it', seen } as never)
+  assert.deepEqual(await send('done'), { sent: false, state: 'waiting' })
+  assert.deepEqual(await send('waiting'), { sent: false, state: 'waiting' })
+  assert.equal(typed.length, 0)
+  state = 'done'
+  assert.deepEqual(await send('done'), { sent: true, state: 'done' })
+  assert.equal(typed.length, 1)
 })
 
 test('the Changes answer says where an agent works among the folders it lists, and only those', async () => {

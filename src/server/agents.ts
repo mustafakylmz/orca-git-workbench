@@ -55,7 +55,7 @@ type Workspaces = Awaited<ReturnType<typeof listed>>
 const listed = async (host: Host) => (await host.call('workspace.list', {})).workspaces
 
 /** An agent running in a terminal of a folder. */
-type Running = { terminalId: string; name: string; state: AgentRunState; at: number }
+type Running = { terminalId: string; workspaceId: string; name: string; state: AgentRunState; at: number }
 
 /** The workspaces in a folder on this machine, and the agents in their terminals. */
 async function agentsIn(host: Host, dir: string): Promise<{ workspaces: Workspaces; agents: Running[] }> {
@@ -73,7 +73,7 @@ async function agentsIn(host: Host, dir: string): Promise<{ workspaces: Workspac
     const here = new Set(terminals.map((terminal) => terminal.id))
     for (const { terminalId, agent, title, state, stateStartedAt } of rows)
       if (terminalId && here.has(terminalId))
-        agents.push({ terminalId, name: agent ?? title ?? '', state, at: stateStartedAt })
+        agents.push({ terminalId, workspaceId: id, name: agent ?? title ?? '', state, at: stateStartedAt })
   }
   return { workspaces, agents }
 }
@@ -105,11 +105,37 @@ export async function askRecipients(host: Host, dir: string): Promise<AskRecipie
   }))
 }
 
+/** What the agent in a terminal does now, as its workspace (null: the focused one) says; null when none is there. */
+async function stateNow(host: Host, workspaceId: string | null, terminalId: string): Promise<AgentRunState | null> {
+  const { agents } = await host.call('agents.list', workspaceId === null ? {} : { workspaceId })
+  return agents.find((each) => each.terminalId === terminalId)?.state ?? null
+}
+
 /**
- * Types a question to an agent of this folder, if it is still in the state the person saw. Never to one
- * that waits for an answer: the Enter that sends the message would be that answer, and could approve
- * something.
+ * Types a message to an agent, if it is still in the state the person saw. Never to one that waits for
+ * an answer: the Enter that sends the message would be that answer, and could approve something. A long
+ * message takes several calls, so the agent is looked at again before each.
  */
+export async function messageAgent(
+  host: Host,
+  {
+    terminalId,
+    workspaceId,
+    text,
+    seen
+  }: { terminalId: string; workspaceId: string | null; text: string; seen: AgentRunState }
+): Promise<{ sent: boolean; state: AgentRunState }> {
+  const state = await stateNow(host, workspaceId, terminalId)
+  if (!state) throw new Error(t('ask.gone'))
+  if (state !== seen || NEEDS_A_PERSON.includes(state)) return { sent: false, state }
+  // a state that cannot be read is no state to press Enter in
+  const look = () => stateNow(host, workspaceId, terminalId).catch(() => null)
+  const { accepted } = await sendToAgent(host, terminalId, text, look)
+  if (!accepted) throw new Error(t('store.notAccepted'))
+  return { sent: true, state }
+}
+
+/** Types a question to an agent of this folder, and to no other. */
 export async function askAgent(
   host: Host,
   dir: string,
@@ -117,10 +143,7 @@ export async function askAgent(
 ): Promise<{ sent: boolean; state: AgentRunState }> {
   const agent = (await agentsIn(host, dir)).agents.find((each) => each.terminalId === terminalId)
   if (!agent) throw new Error(t('ask.gone'))
-  if (agent.state !== seen || NEEDS_A_PERSON.includes(agent.state)) return { sent: false, state: agent.state }
-  const { accepted } = await sendToAgent(host, terminalId, text)
-  if (!accepted) throw new Error(t('store.notAccepted'))
-  return { sent: true, state: agent.state }
+  return messageAgent(host, { terminalId, workspaceId: agent.workspaceId, text, seen })
 }
 
 /** `terminal.sendText` takes at most this many characters per call. */
@@ -130,14 +153,27 @@ const PASTE_END = '\u001b[201~'
 
 /**
  * Agent TUIs read typed newlines as Enter, so a multi-line message goes in as one bracketed paste,
- * split across calls when it is long, and is submitted once at the end.
+ * split across calls when it is long, and is submitted once at the end. Between the calls `look` says
+ * what the agent does: once it waits for an answer, or is gone and a shell may be there, Enter is not
+ * pressed and the rest is not typed.
  */
-export async function sendToAgent(host: Host, terminalId: string, text: string): Promise<{ accepted: boolean }> {
+export async function sendToAgent(
+  host: Host,
+  terminalId: string,
+  text: string,
+  look: () => Promise<AgentRunState | null>
+): Promise<{ accepted: boolean }> {
   // a log or comment carrying ESC[201~ would end the paste early and submit the rest line by line
   const safe = text.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '')
   const pasted = `${PASTE_START}${safe}${PASTE_END}`
   for (let at = 0; at < pasted.length; at += SEND_CHUNK) {
     const last = at + SEND_CHUNK >= pasted.length
+    const state = at === 0 ? 'working' : await look()
+    if (!state || NEEDS_A_PERSON.includes(state)) {
+      // the agent still reads a paste: it ends here, or the person's own keys would go into it
+      if (state) await host.call('terminal.sendText', { terminalId, text: PASTE_END, enter: false }).catch(() => null)
+      throw new Error(t('ask.stopped'))
+    }
     const { accepted } = await host.call('terminal.sendText', {
       terminalId,
       text: pasted.slice(at, at + SEND_CHUNK),

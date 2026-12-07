@@ -3,12 +3,17 @@ import { readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, join, posix, relative, resolve, sep, win32 } from 'node:path'
 import type { HostMethods } from 'orca/host'
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { BotWorker, WorkspaceRef } from '../protocol.ts'
+import type { AgentRunState, BotWorker, WorkspaceRef } from '../protocol.ts'
 import { botOfJson } from './bots.ts'
 import { run } from './exec.ts'
 
 /** A terminal of a workspace, and the agent running in it when there is one. */
-export type TerminalRow = { handle: string; agentIdentity?: string | null }
+export type TerminalRow = {
+  handle: string
+  agentIdentity?: string | null
+  /** What that agent was doing, and the workspace that says so. */
+  running?: { workspaceId: string; state: AgentRunState }
+}
 /** An agent as `orca agent list` gives it: a chat has a session to read and no terminal. */
 export type AgentRow = { orcaSessionId?: string | null; kind?: string; worktreeId?: string }
 type Workspace = HostMethods['workspace.list']['result']['workspaces'][number]
@@ -337,8 +342,14 @@ export function orcaWorkspaces(
                 .catch(() => [])
             : []
         ])
-        const agentOf = new Map(running.flatMap((row) => (row.terminalId ? [[row.terminalId, row.agent]] : [])))
-        return terminals.map((terminal) => ({ handle: terminal.id, agentIdentity: agentOf.get(terminal.id) ?? null }))
+        return terminals.map((terminal) => {
+          const row = running.find((each) => each.terminalId === terminal.id)
+          return {
+            handle: terminal.id,
+            agentIdentity: row?.agent ?? null,
+            ...(row ? { running: { workspaceId: id, state: row.state } } : {})
+          }
+        })
       })
     )
     return lists.flat()

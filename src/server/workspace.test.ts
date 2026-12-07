@@ -98,7 +98,7 @@ function workspaceHost(overrides: Record<string, (params: Params) => unknown> = 
       agents:
         workspaceId === 'wt-a'
           ? [
-              { terminalId: 'term_agent', agent: 'claude' },
+              { terminalId: 'term_agent', agent: 'claude', state: 'working' },
               { terminalId: null, agent: 'claude' }
             ]
           : []
@@ -164,7 +164,7 @@ test('the terminals of a folder, with the agent each runs, survive a workspace t
   const orca = orcaWorkspaces(workspaceHost().host, noWait)
   assert.deepEqual(await orca.terminalsIn('/work/a', true), [
     { handle: 'term_shell', agentIdentity: null },
-    { handle: 'term_agent', agentIdentity: 'claude' }
+    { handle: 'term_agent', agentIdentity: 'claude', running: { workspaceId: 'wt-a', state: 'working' } }
   ])
   const gone = workspaceHost({
     'agents.list': () => {
