@@ -45,6 +45,7 @@ import { withOverlaps } from './server/overlap.ts'
 import { combine, startSync, syncFileDiff } from './server/sync.ts'
 import { stashFiles } from './server/stash.ts'
 import { isDefaultBranch, pullCreator, pushedHead } from './server/create-pull.ts'
+import { activityIn, checkRemoval, removeMerged, type Surroundings } from './server/cleanup.ts'
 import { targetDescriber } from './server/targets.ts'
 import {
   type BotPlace,
@@ -461,6 +462,33 @@ export default function activate(orca: OrcaWorkerApi): void {
     } catch (error) {
       return { status: 'none', reason: error instanceof Error ? error.message : String(error) }
     }
+  })
+  /** What a removal must keep clear of, read afresh each time: the folders in view and every workspace of Orca's. */
+  async function surroundings(scope: ChangesScope, dir: string): Promise<Surroundings> {
+    const [focused, { workspaces: rows }] = await Promise.all([
+      resolveWorkspaceDir(scope.workspace),
+      orca.host.call('workspace.list', {})
+    ])
+    return {
+      shown: [dir, ...(focused ? [focused] : [])],
+      workspaces: rows.filter((row) => row.hostId === null || row.hostId === 'local').map((row) => row.path),
+      activity: (target) => activityIn(orca.host, target)
+    }
+  }
+  orca.panels.handle('worktree.check', async ({ branch, target, ...scope }) => {
+    const { dir } = await inChangesDir(scope)
+    return checkRemoval(dir, { branch, dir: target }, await surroundings(scope, dir))
+  })
+  orca.panels.handle('worktree.remove', async ({ branch, target, ...scope }) => {
+    const { dir } = await inChangesDir(scope)
+    const around = await surroundings(scope, dir)
+    const message = await removeMerged(dir, { branch, dir: target }, around, async (each) => {
+      // Orca finds a workspace by the path it spells itself, which is not always how Git spells it
+      const key = await samePath(each)
+      for (const path of around.workspaces) if ((await samePath(path)) === key) return removeWorktree(path, 'keep')
+      throw new Error(t('clean.unknown'))
+    })
+    return { message }
   })
   const pulls = pullCreator()
   orca.panels.handle('pull.offer', async (scope) => {

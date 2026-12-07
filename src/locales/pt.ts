@@ -815,5 +815,38 @@ export const pt: Messages = {
   'pull.noTitle': 'Escreva um título primeiro.',
   'pull.noSuchTarget': (repo) => `Um pull request desta branch não pode ir para ${repo}.`,
   'pull.noSuchBase': (base, repo) => `${repo} não tem uma branch chamada ${base}.`,
-  'pull.unclear': (repo) => `O gh não disse qual pull request criou. Confira ${repo} no GitHub antes de tentar de novo.`
+  'pull.unclear': (repo) =>
+    `O gh não disse qual pull request criou. Confira ${repo} no GitHub antes de tentar de novo.`,
+  'busy.removingWorktree': 'Removendo o worktree',
+  'clean.remove': 'Remover worktree',
+  'clean.removing': 'Removendo...',
+  'clean.withWorktree': (n) => `${P(n, '# ainda tem worktree', '# ainda têm worktree')}.`,
+  'clean.openTitle': 'Mostrar as branches com merge que ainda têm worktree',
+  'clean.looking': 'Procurando qualquer coisa que se perderia...',
+  'clean.confirm': (dir, branch, main) =>
+    `Apagar a pasta ${dir}, o worktree de ${branch}? Todos os commits feitos lá já estão em ${main}. A pasta não pode ser recuperada.`,
+  'clean.extras': (folders) => `Isto vai junto e pode ser gerado de novo: ${folders}.`,
+  'clean.refused': 'Este worktree não pode ser removido aqui.',
+  'clean.gone': (dir, branch) => `${dir} não é mais um worktree em ${branch}.`,
+  'clean.isMain': 'É o checkout do próprio projeto.',
+  'clean.isShown': 'É o worktree em que você está ou que está vendo.',
+  'clean.locked': (reason) => `Está bloqueado (${reason}).`,
+  'clean.underWay': 'Há um merge, rebase ou outro comando do Git em andamento lá.',
+  'clean.active': 'Há um agente ou um terminal aberto lá. Feche-o primeiro.',
+  'clean.unknown': 'O Orca não diz se há um agente ou um terminal aberto lá.',
+  'clean.noMain':
+    'A branch principal do repositório não é conhecida, então nada prova que os commits dele estão guardados.',
+  'clean.commits': (n, main) =>
+    `A branch dele tem ${P(n, '# commit que não está', '# commits que não estão')} em ${main}.`,
+  'clean.changed': (files) => `Ele tem arquivos sem commit: ${files}.`,
+  'clean.unseen': (files) => `O Git foi instruído a não olhar estes arquivos lá, então podem ter edições: ${files}.`,
+  'clean.ignored': (files) =>
+    `O Git ignora estes arquivos, então eles não estão salvos em nenhum outro lugar: ${files}. Mova-os ou apague-os primeiro.`,
+  'clean.nested': (folders) => `Há outro worktree ou repositório dentro dele: ${folders}.`,
+  'clean.links': (links) => `Ele tem links que levam a pastas de fora: ${links}.`,
+  'clean.tooLarge': 'Ele tem arquivos demais para verificar.',
+  'clean.held': 'Um programa está com um arquivo dele aberto, ou um terminal está nele. Feche-o primeiro.',
+  'clean.done': (dir, branch) => `Worktree de ${branch} removido: ${dir}`,
+  'clean.partly': (dir) =>
+    `O Orca diz que removeu o worktree, mas a pasta ainda está lá: ${dir}. Veja o que restou nela.`
 }

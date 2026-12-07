@@ -81,7 +81,10 @@ const {
   createPull,
   editPull,
   loadPullOffer,
-  planPull
+  planPull,
+  askRemoval,
+  closeRemoval,
+  confirmRemoval
 } = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
@@ -694,6 +697,47 @@ test('a pull request is offered where the branch is clean and pushed, and made o
   assert.equal(asked('pull.create').length, before)
   closePull()
   showChanges()
+  answer = offline
+})
+
+test('a worktree is removed only after the question about that very one, and never past a reason against it', async () => {
+  const siren = { branch: 'feat/a', dir: '/w/siren', name: 'siren' }
+  const barb = { branch: 'feat/b', dir: '/w/barb', name: 'barb' }
+  let check: unknown = { blockers: ['.env would be lost'], extras: [], main: 'main' }
+  let removed: () => Promise<unknown> = () => Promise.resolve({ message: 'Removed' })
+  answer = (name) =>
+    name === 'worktree.check' ? Promise.resolve(check) : name === 'worktree.remove' ? removed() : offline()
+  const asked = () =>
+    sent.filter((each) => each.name === 'worktree.remove').map((each) => (each.input as { target: string }).target)
+  setWorkspace(main('term_clean'))
+  sent.length = 0
+  assert.equal(await confirmRemoval(), false)
+  await askRemoval(siren)
+  assert.deepEqual(getState().removal?.check, check)
+  assert.equal(await confirmRemoval(), false)
+  // not while it is still being looked at
+  check = { blockers: [], extras: ['node_modules'], main: 'main' }
+  const looking = askRemoval(siren)
+  assert.equal(await confirmRemoval(), false)
+  await looking
+  // asked about another one: the first question is gone
+  await askRemoval(barb)
+  assert.equal(getState().removal?.tree, barb)
+  assert.deepEqual(asked(), [])
+  // refused by the worker, which looked again: the reason stays, and only a new question can go on
+  removed = () => Promise.reject(new Error('a file appeared'))
+  assert.equal(await confirmRemoval(), false)
+  assert.equal(getState().removal?.error, 'a file appeared')
+  assert.equal(await confirmRemoval(), false)
+  assert.deepEqual(asked(), ['/w/barb'])
+  removed = () => Promise.resolve({ message: 'Removed' })
+  await askRemoval(barb)
+  assert.equal(await confirmRemoval(), true)
+  assert.deepEqual([asked(), getState().removal, getState().notice?.text], [['/w/barb', '/w/barb'], null, 'Removed'])
+  await askRemoval(siren)
+  closeRemoval()
+  assert.equal(await confirmRemoval(), false)
+  assert.equal(asked().length, 2)
   answer = offline
 })
 

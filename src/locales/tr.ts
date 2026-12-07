@@ -792,5 +792,35 @@ export const tr: Messages = {
   'pull.noSuchTarget': (repo) => `Bu branch'ten ${repo} deposuna pull request açılamaz.`,
   'pull.noSuchBase': (base, repo) => `${repo} deposunda ${base} adlı bir branch yok.`,
   'pull.unclear': (repo) =>
-    `gh hangi pull request'i oluşturduğunu söylemedi. Yeniden denemeden önce GitHub'da ${repo} deposuna bakın.`
+    `gh hangi pull request'i oluşturduğunu söylemedi. Yeniden denemeden önce GitHub'da ${repo} deposuna bakın.`,
+  'busy.removingWorktree': 'Worktree kaldırılıyor',
+  'clean.remove': "Worktree'yi kaldır",
+  'clean.removing': 'Kaldırılıyor...',
+  'clean.withWorktree': (n) => `${N(n)} tanesinin hâlâ worktree'si var.`,
+  'clean.openTitle': "Hâlâ worktree'si olan merge edilmiş branch'leri göster",
+  'clean.looking': 'Kaybolacak bir şey var mı diye bakılıyor...',
+  'clean.confirm': (dir, branch, main) =>
+    `${branch} branch'inin worktree'si olan ${dir} klasörü silinsin mi? Orada yapılan her commit zaten ${main} içinde. Klasör geri getirilemez.`,
+  'clean.extras': (folders) => `Bunlar da silinir, yeniden oluşturulabilir: ${folders}.`,
+  'clean.refused': 'Bu worktree buradan kaldırılamaz.',
+  'clean.gone': (dir, branch) => `${dir} artık ${branch} branch'inde bir worktree değil.`,
+  'clean.isMain': "Projenin kendi checkout'u.",
+  'clean.isShown': 'İçinde olduğunuz ya da baktığınız worktree.',
+  'clean.locked': (reason) => `Kilitli (${reason}).`,
+  'clean.underWay': 'Orada bir merge, rebase ya da başka bir Git komutu sürüyor.',
+  'clean.active': 'Orada bir ajan ya da terminal açık. Önce onu kapatın.',
+  'clean.unknown': 'Orca, orada bir ajan ya da terminal açık mı söylemiyor.',
+  'clean.noMain': "Deponun ana branch'i bilinmiyor; commit'lerinin korunduğu doğrulanamıyor.",
+  'clean.commits': (n, main) => `Branch'inin ${main} içinde olmayan ${N(n)} commit'i var.`,
+  'clean.changed': (files) => `Commit edilmemiş dosyaları var: ${files}.`,
+  'clean.unseen': (files) => `Git'e orada şu dosyalara bakmaması söylenmiş; düzenleme içerebilirler: ${files}.`,
+  'clean.ignored': (files) =>
+    `Git şu dosyaları yok sayıyor, yani başka hiçbir yerde kayıtlı değiller: ${files}. Önce onları taşıyın ya da silin.`,
+  'clean.nested': (folders) => `İçinde başka bir worktree ya da depo var: ${folders}.`,
+  'clean.links': (links) => `Dışındaki klasörlere giden bağlantıları var: ${links}.`,
+  'clean.tooLarge': 'İncelenemeyecek kadar çok dosya içeriyor.',
+  'clean.held': 'Bir program oradaki bir dosyayı açık tutuyor ya da bir terminal o klasörde duruyor. Önce onu kapatın.',
+  'clean.done': (dir, branch) => `${branch} worktree'si kaldırıldı: ${dir}`,
+  'clean.partly': (dir) =>
+    `Orca worktree'yi kaldırdığını söylüyor ama klasör hâlâ duruyor: ${dir}. İçinde kalanlara bakın.`
 }

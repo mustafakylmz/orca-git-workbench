@@ -464,6 +464,18 @@ export type BranchSummary = {
   owner: BranchOwner | null
 }
 
+/** A merged branch's worktree: its folder and its name in Orca's sidebar. */
+export type MergedWorktree = { branch: string; dir: string; name: string }
+
+/** Whether such a worktree can be removed: every reason against it, or none and what goes with it. */
+export type RemovalCheck = {
+  blockers: string[]
+  /** Folders of dependencies and builds in it, which can be made again. */
+  extras: string[]
+  /** The main branch all its commits are in. */
+  main: string | null
+}
+
 /** Every other branch and worktree of the repository, against the branch the shown folder is on. */
 export type BranchOverview = {
   base: string
@@ -471,6 +483,8 @@ export type BranchOverview = {
   branches: BranchSummary[]
   /** Branches left out: fully merged, with nothing uncommitted. */
   merged: number
+  /** Those of them that still have a worktree, never the project's own checkout. */
+  mergedWorktrees: MergedWorktree[]
   /** More branches than listed. */
   truncated: boolean
 }
@@ -677,6 +691,10 @@ declare module 'orca' {
     }
     /** The picked folder's branch and uncommitted changes, read with `git status`. */
     'changes.get': { input: ChangesScope & { ages?: boolean }; output: WorkingTreeAnswer }
+    /** Looks for everything that speaks against removing a merged branch's worktree. Changes nothing. */
+    'worktree.check': { input: ChangesScope & { branch: string; target: string }; output: RemovalCheck }
+    /** Looks again, then removes that one worktree, never by force; refused with the reasons otherwise. */
+    'worktree.remove': { input: ChangesScope & { branch: string; target: string }; output: { message: string } }
     /** Whether the folder's branch is pushed and has no pull request, so one can be offered. */
     'pull.offer': { input: ChangesScope; output: { offer: boolean } }
     /** What a pull request from it would be; `target` and `base` are the repository's default unless picked. */

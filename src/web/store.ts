@@ -17,6 +17,7 @@ import type {
   CommitFile,
   DiffPage,
   LocalBranch,
+  MergedWorktree,
   MergePlan,
   MergeUndo,
   ChangedFile,
@@ -30,6 +31,7 @@ import type {
   PullPlan,
   PullRequest,
   PullState,
+  RemovalCheck,
   RepoPulls,
   StashContents,
   SyncPlan,
@@ -160,6 +162,8 @@ export type State = {
   /** Whether a pull request can be offered for the folder shown, as it stood when asked. */
   pullOffer: { key: string; at: number; offer: boolean } | null
   pullForm: PullForm | null
+  /** The merged worktree asked to be removed, one at a time: what speaks against it, once looked for. */
+  removal: { tree: MergedWorktree; check: RemovalCheck | null; error: string | null } | null
   /** Changed files are listed by when they were last written, each with its age. */
   newestFirst: boolean
   /** What is typed in the Changes tab's filter; empty shows every file. */
@@ -240,6 +244,7 @@ let state: State = {
   ask: null,
   pullOffer: null,
   pullForm: null,
+  removal: null,
   newestFirst: false,
   changeFilter: '',
   commitMessage: '',
@@ -1048,6 +1053,48 @@ export async function openAgentOf(dir: string): Promise<void> {
   }
 }
 
+/** Looks whether a merged branch's worktree can go, and only then asks; another one asked about takes its place. */
+export async function askRemoval(tree: MergedWorktree): Promise<void> {
+  const scope = scopeOf()
+  if (!scope || state.busy) return
+  setState({ removal: { tree, check: null, error: null }, notice: null })
+  const found = await request(
+    'worktree.check',
+    { ...scope, branch: tree.branch, target: tree.dir },
+    { timeoutMs: 180_000 }
+  ).then(
+    (check) => ({ check }),
+    (error: unknown) => ({ error: errorText(error) })
+  )
+  if (stillShows(scope)) setState((s) => (s.removal?.tree === tree ? { removal: { ...s.removal, ...found } } : {}))
+}
+
+export function closeRemoval(): void {
+  setState({ removal: null })
+}
+
+/** Removes the worktree the question names; the worker looks at everything again and may still refuse. */
+export async function confirmRemoval(): Promise<boolean> {
+  const scope = scopeOf()
+  const asked = state.removal
+  if (!scope || !asked?.check || asked.check.blockers.length > 0 || asked.error || state.busy) return false
+  const { branch, dir: target } = asked.tree
+  setState({ busy: t('busy.removingWorktree'), notice: null })
+  let removed = false
+  try {
+    const { message } = await request('worktree.remove', { ...scope, branch, target }, { timeoutMs: 300_000 })
+    removed = true
+    if (stillShows(scope)) setState({ removal: null, notice: { tone: 'success', text: message } })
+  } catch (error) {
+    if (stillShows(scope)) setState({ removal: { ...asked, error: errorText(error) } })
+  } finally {
+    setState({ busy: null })
+  }
+  void loadBranches()
+  void loadTargets()
+  return removed
+}
+
 /** How long GitHub's answer that a branch has no pull request is good for. */
 const OFFER_MAX_AGE_MS = 60_000
 
@@ -1218,7 +1265,8 @@ function resetFolder(): void {
     changeFilter: '',
     ask: null,
     pullOffer: null,
-    pullForm: null
+    pullForm: null,
+    removal: null
   })
   branchesAt = 0
 }

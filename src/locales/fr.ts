@@ -826,5 +826,36 @@ export const fr: Messages = {
   'pull.noSuchTarget': (repo) => `Une pull request de cette branche ne peut pas aller à ${repo}.`,
   'pull.noSuchBase': (base, repo) => `${repo} n’a pas de branche nommée ${base}.`,
   'pull.unclear': (repo) =>
-    `gh n’a pas dit quelle pull request il a créée. Vérifiez ${repo} sur GitHub avant de réessayer.`
+    `gh n’a pas dit quelle pull request il a créée. Vérifiez ${repo} sur GitHub avant de réessayer.`,
+  'busy.removingWorktree': 'Suppression du worktree',
+  'clean.remove': 'Supprimer le worktree',
+  'clean.removing': 'Suppression...',
+  'clean.withWorktree': (n) => `${P(n, '# a encore un worktree', '# ont encore un worktree')}.`,
+  'clean.openTitle': 'Afficher les branches fusionnées qui ont encore un worktree',
+  'clean.looking': 'Recherche de ce qui serait perdu...',
+  'clean.confirm': (dir, branch, main) =>
+    `Supprimer le dossier ${dir}, le worktree de ${branch} ? Tous les commits faits là sont déjà dans ${main}. Le dossier ne pourra pas être récupéré.`,
+  'clean.extras': (folders) => `Ceci part avec, et peut être recréé : ${folders}.`,
+  'clean.refused': 'Ce worktree ne peut pas être supprimé ici.',
+  'clean.gone': (dir, branch) => `${dir} n’est plus un worktree sur ${branch}.`,
+  'clean.isMain': 'C’est la copie de travail du projet lui-même.',
+  'clean.isShown': 'C’est le worktree où vous êtes ou que vous regardez.',
+  'clean.locked': (reason) => `Il est verrouillé (${reason}).`,
+  'clean.underWay': 'Une fusion, un rebase ou une autre commande Git y est en cours.',
+  'clean.active': 'Un agent ou un terminal y est ouvert. Fermez-le d’abord.',
+  'clean.unknown': 'Orca ne dit pas si un agent ou un terminal y est ouvert.',
+  'clean.noMain': 'La branche principale du dépôt n’est pas connue : rien ne prouve que ses commits sont conservés.',
+  'clean.commits': (n, main) => `Sa branche a ${P(n, '# commit qui n’est', '# commits qui ne sont')} pas dans ${main}.`,
+  'clean.changed': (files) => `Il contient des fichiers non commités : ${files}.`,
+  'clean.unseen': (files) =>
+    `Git a pour consigne d’ignorer ces fichiers suivis ; ils peuvent contenir des modifications : ${files}.`,
+  'clean.ignored': (files) =>
+    `Git ignore ces fichiers, ils ne sont donc enregistrés nulle part ailleurs : ${files}. Déplacez-les ou supprimez-les d’abord.`,
+  'clean.nested': (folders) => `Un autre worktree ou dépôt se trouve à l’intérieur : ${folders}.`,
+  'clean.links': (links) => `Il contient des liens vers des dossiers extérieurs : ${links}.`,
+  'clean.tooLarge': 'Il contient trop de fichiers pour être vérifié.',
+  'clean.held': 'Un programme y a un fichier ouvert, ou un terminal s’y trouve. Fermez-le d’abord.',
+  'clean.done': (dir, branch) => `Worktree de ${branch} supprimé : ${dir}`,
+  'clean.partly': (dir) =>
+    `Orca dit avoir supprimé le worktree, mais le dossier est toujours là : ${dir}. Regardez ce qu’il y reste.`
 }

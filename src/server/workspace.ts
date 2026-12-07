@@ -431,10 +431,20 @@ export async function openDiff(dir: string, path: string, staged: boolean): Prom
  * uncommitted changes block it, and the local branch goes only when Git proves it merged. No host
  * method removes a workspace, so the CLI does.
  */
-export async function removeWorktree(dir: string): Promise<void> {
+export async function removeWorktree(dir: string, branch: 'delete' | 'keep' = 'delete'): Promise<void> {
   // archive hooks and stopping the workspace's terminals take longer than a list
-  await orcaJson(['worktree', 'rm', '--worktree', `path:${dir}`, '--delete-branch', '--run-hooks'], 110_000)
+  await orcaJson(removalArgs(dir, branch), 110_000)
 }
+
+/** How Orca is asked to remove a worktree: never with `--force`, which skips its own checks. */
+export const removalArgs = (dir: string, branch: 'delete' | 'keep'): string[] => [
+  'worktree',
+  'rm',
+  '--worktree',
+  `path:${dir}`,
+  ...(branch === 'delete' ? ['--delete-branch'] : []),
+  '--run-hooks'
+]
 
 /**
  * The agent to show for a worktree: the one whose question names the pull request, else its first

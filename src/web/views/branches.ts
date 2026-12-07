@@ -1,17 +1,28 @@
 // The other branches and worktrees of the repository, seen from the branch the shown folder is on
 // (main, usually): what each has committed that the base lacks, what its worktree has not committed,
 // and merging the picked ones, or all of them, after a preview that finds the conflicts first.
-import type { BranchDetail, BranchSummary, MergePlan, MergeStep, WorkingChange } from '../../protocol'
+import type {
+  BranchDetail,
+  BranchOverview,
+  BranchSummary,
+  MergedWorktree,
+  MergePlan,
+  MergeStep,
+  WorkingChange
+} from '../../protocol'
 import { names, t } from '../../i18n'
 import { ago, totals } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
 import { Icon } from '../icon'
 import {
   agentAt,
+  askRemoval,
   branchShowsFiles,
   cancelMerge,
+  closeRemoval,
   commitShowsFiles,
   confirmMerge,
+  confirmRemoval,
   diffKey,
   type DiffSource,
   loadBranches,
@@ -297,6 +308,79 @@ function MergePreview({ plan }: { plan: MergePlan }) {
   </div>`
 }
 
+/** The question before a worktree goes, or every reason it cannot. */
+function Removal({ tree }: { tree: MergedWorktree }) {
+  const { removal, busy } = useAppState()
+  if (removal?.tree !== tree && !(removal?.tree.dir === tree.dir && removal.tree.branch === tree.branch)) return null
+  const { check, error } = removal
+  const removing = busy === t('busy.removingWorktree')
+  const cancel = html`<button class="btn sm ghost" disabled=${busy !== null} onClick=${closeRemoval}>
+    ${t('common.cancel')}
+  </button>`
+  if (error)
+    return html`<div class="notice danger removal" role="alert">
+      <span>${error}</span>
+      <div class="row">${cancel}</div>
+    </div>`
+  if (!check) return html`<p class="xs muted removal-note" role="status">${t('clean.looking')}</p>`
+  if (check.blockers.length > 0)
+    return html`<div class="notice warning removal" role="alert">
+      <strong>${t('clean.refused')}</strong>
+      <ul>
+        ${check.blockers.map((each) => html`<li>${each}</li>`)}
+      </ul>
+      <div class="row">${cancel}</div>
+    </div>`
+  return html`<div class="notice warning removal" role="alert">
+    <span>${t('clean.confirm', tree.dir, tree.branch, check.main ?? '')}</span>
+    ${check.extras.length > 0 ? html`<span class="xs">${t('clean.extras', check.extras.join(', '))}</span>` : null}
+    <div class="row wrap">
+      <button class="btn sm danger" disabled=${busy !== null} onClick=${() => void confirmRemoval()}>
+        ${removing ? t('clean.removing') : t('clean.remove')}
+      </button>
+      ${cancel}
+    </div>
+  </div>`
+}
+
+/** The branches with nothing left to merge: counted, and opened to those that still have a worktree. */
+function MergedBranches({ overview, base }: { overview: BranchOverview; base: string }) {
+  const { busy } = useAppState()
+  const [open, setOpen] = useState(false)
+  if (overview.merged === 0) return null
+  const trees = overview.mergedWorktrees
+  const line = t('branches.mergedHidden', overview.merged, base)
+  if (trees.length === 0) return html`<p class="xxs muted" style="margin:0;padding:0 6px">${line}</p>`
+  return html`<div>
+    <button class="merged-line" aria-expanded=${open} title=${t('clean.openTitle')} onClick=${() => setOpen(!open)}>
+      <${Icon} name="chevronRight" size=${12} class=${`chev${open ? ' open' : ''}`} />
+      <span>${line} ${t('clean.withWorktree', trees.length)}</span>
+    </button>
+    ${
+      open
+        ? html`<div class="files">
+            ${trees.map(
+              (tree) =>
+                html`<div key=${tree.dir}>
+                  <div class="merged-row" title=${tree.dir}>
+                    <${Icon} name="folderGit" size=${14} class="muted" />
+                    <span class="file-text">
+                      <span class="file-name">${tree.branch}</span>
+                      <span class="file-dir">${t('branches.inWorktree', tree.name)}</span>
+                    </span>
+                    <button class="btn sm outline" disabled=${busy !== null} onClick=${() => void askRemoval(tree)}>
+                      ${t('clean.remove')}
+                    </button>
+                  </div>
+                  <${Removal} tree=${tree} />
+                </div>`
+            )}
+          </div>`
+        : null
+    }
+  </div>`
+}
+
 /** The section, folded shut until opened: every other branch against the base, and merging them into it. */
 export function BranchesSection({ base }: { base: string }) {
   const state = useAppState()
@@ -371,17 +455,13 @@ export function BranchesSection({ base }: { base: string }) {
                       </div>`
             }
             ${
-              listed && (listed.merged > 0 || listed.truncated)
+              listed?.truncated
                 ? html`<p class="xxs muted" style="margin:0;padding:0 6px">
-                    ${[
-                      listed.merged > 0 ? t('branches.mergedHidden', listed.merged, base) : null,
-                      listed.truncated ? t('branches.truncated', listed.branches.length) : null
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
+                    ${t('branches.truncated', listed.branches.length)}
                   </p>`
                 : null
             }
+            ${listed ? html`<${MergedBranches} overview=${listed} base=${base} />` : null}
           </div>`
     }
   </section>`

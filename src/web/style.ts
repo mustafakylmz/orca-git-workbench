@@ -372,7 +372,17 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .drawer.ask { margin: 2px 0 6px; }
 .drawer.ask textarea { min-height: 84px; }
 .ask-note { margin: 0; padding: 2px 6px 6px; }
+/* merged branches that still have a worktree */
+.merged-line { display: flex; align-items: flex-start; gap: 4px; width: 100%; margin: 0; padding: 2px 6px; border: 0; border-radius: 4px; background: none; cursor: pointer; text-align: left; font-size: 10px; color: var(--muted-fg); }
+.merged-line:hover { background: var(--muted); color: var(--fg); }
+.merged-line .icon { margin-top: 1px; }
+.merged-row { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 6px 2px 18px; }
+.merged-row .btn { flex: none; }
+.removal { display: flex; flex-direction: column; gap: 6px; margin: 2px 6px 6px; overflow-wrap: anywhere; }
+.removal ul { margin: 0; padding-left: 16px; }
+.removal-note { margin: 0; padding: 2px 6px 6px 18px; }
 /* creating a pull request: where it goes first, then its words and its files */
+.pull-slot:not(:empty) { margin-top: 8px; }
 .pull-form .status-foot { border-top: 1px solid var(--border); }
 .pull-way { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 6px 8px; font-size: 11px; }
 .pull-files { max-height: 196px; overflow-y: auto; margin: 0 -10px; }

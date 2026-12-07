@@ -794,5 +794,36 @@ export const ja: Messages = {
   'pull.noSuchTarget': (repo) => `このブランチから ${repo} へのPRは作成できません。`,
   'pull.noSuchBase': (base, repo) => `${repo} に ${base} というブランチはありません。`,
   'pull.unclear': (repo) =>
-    `gh がどのPRを作成したかを示しませんでした。やり直す前に GitHub で ${repo} を確認してください。`
+    `gh がどのPRを作成したかを示しませんでした。やり直す前に GitHub で ${repo} を確認してください。`,
+  'busy.removingWorktree': 'ワークツリーを削除中',
+  'clean.remove': 'ワークツリーを削除',
+  'clean.removing': '削除中...',
+  'clean.withWorktree': (n) => `${N(n)} 件にはまだワークツリーがあります。`,
+  'clean.openTitle': 'ワークツリーが残っているマージ済みブランチを表示',
+  'clean.looking': '失われるものがないか確認しています...',
+  'clean.confirm': (dir, branch, main) =>
+    `${branch} のワークツリーであるフォルダー ${dir} を削除しますか? そこで行われたコミットはすべて ${main} に入っています。フォルダーは元に戻せません。`,
+  'clean.extras': (folders) => `次のものも一緒に削除されますが、再生成できます: ${folders}。`,
+  'clean.refused': 'このワークツリーはここでは削除できません。',
+  'clean.gone': (dir, branch) => `${dir} はもう ${branch} のワークツリーではありません。`,
+  'clean.isMain': 'プロジェクト自身のチェックアウトです。',
+  'clean.isShown': '現在いる、または表示中のワークツリーです。',
+  'clean.locked': (reason) => `ロックされています (${reason})。`,
+  'clean.underWay': 'そこでマージ、リベース、または別の Git コマンドが進行中です。',
+  'clean.active': 'そこでエージェントまたはターミナルが開いています。先に閉じてください。',
+  'clean.unknown': 'そこでエージェントやターミナルが開いているかどうかを Orca が示しません。',
+  'clean.noMain': 'リポジトリのメインブランチが分からないため、コミットが残ることを確認できません。',
+  'clean.commits': (n, main) => `ブランチに ${main} にないコミットが ${N(n)} 件あります。`,
+  'clean.changed': (files) => `コミットされていないファイルがあります: ${files}。`,
+  'clean.unseen': (files) =>
+    `Git は次のファイルを見ないよう設定されているため、編集が含まれる可能性があります: ${files}。`,
+  'clean.ignored': (files) =>
+    `Git が無視しているため、次のファイルはほかのどこにも保存されていません: ${files}。先に移動するか削除してください。`,
+  'clean.nested': (folders) => `中に別のワークツリーまたはリポジトリがあります: ${folders}。`,
+  'clean.links': (links) => `外部のフォルダーへのリンクがあります: ${links}。`,
+  'clean.tooLarge': 'ファイルが多すぎて確認できません。',
+  'clean.held': 'プログラムが中のファイルを開いているか、ターミナルがその中にあります。先に閉じてください。',
+  'clean.done': (dir, branch) => `${branch} のワークツリーを削除しました: ${dir}`,
+  'clean.partly': (dir) =>
+    `Orca はワークツリーを削除したと報告しましたが、フォルダーが残っています: ${dir}。残っている内容を確認してください。`
 }

@@ -827,5 +827,35 @@ export const ru: Messages = {
   'pull.noSuchTarget': (repo) => `Pull request из этой ветки нельзя отправить в ${repo}.`,
   'pull.noSuchBase': (base, repo) => `В ${repo} нет ветки ${base}.`,
   'pull.unclear': (repo) =>
-    `gh не сообщил, какой pull request создал. Проверьте ${repo} на GitHub, прежде чем повторять.`
+    `gh не сообщил, какой pull request создал. Проверьте ${repo} на GitHub, прежде чем повторять.`,
+  'busy.removingWorktree': 'Удаление worktree',
+  'clean.remove': 'Удалить worktree',
+  'clean.removing': 'Удаление...',
+  'clean.withWorktree': (n) => `Ещё с worktree: ${N(n)}.`,
+  'clean.openTitle': 'Показать слитые ветки, у которых ещё есть worktree',
+  'clean.looking': 'Проверка, не потеряется ли что-нибудь...',
+  'clean.confirm': (dir, branch, main) =>
+    `Удалить папку ${dir}, worktree ветки ${branch}? Все сделанные там коммиты уже есть в ${main}. Вернуть папку будет нельзя.`,
+  'clean.extras': (folders) => `Вместе с ней удалится то, что можно создать заново: ${folders}.`,
+  'clean.refused': 'Этот worktree нельзя удалить здесь.',
+  'clean.gone': (dir, branch) => `${dir} больше не worktree ветки ${branch}.`,
+  'clean.isMain': 'Это собственная рабочая копия проекта.',
+  'clean.isShown': 'Это worktree, в котором Вы находитесь или который просматриваете.',
+  'clean.locked': (reason) => `Он заблокирован (${reason}).`,
+  'clean.underWay': 'Там выполняется слияние, rebase или другая команда Git.',
+  'clean.active': 'Там открыт агент или терминал. Сначала закройте его.',
+  'clean.unknown': 'Orca не сообщает, открыт ли там агент или терминал.',
+  'clean.noMain': 'Главная ветка репозитория неизвестна, поэтому нельзя подтвердить, что его коммиты сохранены.',
+  'clean.commits': (n, main) => `В его ветке есть коммиты, которых нет в ${main}: ${N(n)}.`,
+  'clean.changed': (files) => `В нём есть незакоммиченные файлы: ${files}.`,
+  'clean.unseen': (files) => `Git велено не смотреть там на эти файлы, в них могут быть правки: ${files}.`,
+  'clean.ignored': (files) =>
+    `Git игнорирует эти файлы, значит, больше нигде они не сохранены: ${files}. Сначала переместите или удалите их.`,
+  'clean.nested': (folders) => `Внутри него есть другой worktree или репозиторий: ${folders}.`,
+  'clean.links': (links) => `В нём есть ссылки на папки за его пределами: ${links}.`,
+  'clean.tooLarge': 'В нём слишком много файлов, чтобы их проверить.',
+  'clean.held': 'Программа держит открытым файл из него, или в нём находится терминал. Сначала закройте.',
+  'clean.done': (dir, branch) => `Удалён worktree ветки ${branch}: ${dir}`,
+  'clean.partly': (dir) =>
+    `Orca сообщает, что worktree удалён, но папка всё ещё на месте: ${dir}. Посмотрите, что в ней осталось.`
 }

@@ -1053,7 +1053,7 @@ function Tree({ tree }: { tree: WorkingTree }) {
           ? html`<div class="empty-state">
               <div class="empty-title">${t('changes.none')}</div>
               <div class="xs muted">${cleanHint(tree)}</div>
-              <div style="margin-top:8px"><${CreatePull} /></div>
+              <div class="pull-slot"><${CreatePull} /></div>
             </div>`
           : groups.map((group) => html`<${Group} key=${group.area} ...${group} />`)
       }

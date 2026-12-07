@@ -818,7 +818,38 @@ export const en = {
   'pull.noSuchTarget': (repo: string) => `A pull request from this branch cannot go to ${repo}.`,
   'pull.noSuchBase': (base: string, repo: string) => `${repo} has no branch named ${base}.`,
   'pull.unclear': (repo: string) =>
-    `gh did not say which pull request it created. Check ${repo} on GitHub before you try again.`
+    `gh did not say which pull request it created. Check ${repo} on GitHub before you try again.`,
+  'busy.removingWorktree': 'Removing the worktree',
+  'clean.remove': 'Remove worktree',
+  'clean.removing': 'Removing...',
+  'clean.withWorktree': (n: number) => `${s(n, 'still has a worktree', 'still have a worktree')}.`,
+  'clean.openTitle': 'Show the merged branches that still have a worktree',
+  'clean.looking': 'Looking for anything that would be lost...',
+  'clean.confirm': (dir: string, branch: string, main: string) =>
+    `Delete the folder ${dir}, the worktree of ${branch}? Every commit made there is already in ${main}. The folder cannot be brought back.`,
+  'clean.extras': (folders: string) => `These go with it, and can be made again: ${folders}.`,
+  'clean.refused': 'This worktree cannot be removed here.',
+  'clean.gone': (dir: string, branch: string) => `${dir} is no longer a worktree on ${branch}.`,
+  'clean.isMain': "It is the project's own checkout.",
+  'clean.isShown': 'It is the worktree you are in or looking at.',
+  'clean.locked': (reason: string) => `It is locked (${reason}).`,
+  'clean.underWay': 'A merge, rebase or another Git command is under way there.',
+  'clean.active': 'An agent or a terminal is open there. Close it first.',
+  'clean.unknown': 'Orca does not say whether an agent or a terminal is open there.',
+  'clean.noMain': "The repository's main branch is not known, so nothing proves its commits are kept.",
+  'clean.commits': (n: number, main: string) =>
+    `Its branch has ${s(n, 'commit', 'commits')} that ${n === 1 ? 'is' : 'are'} not in ${main}.`,
+  'clean.changed': (files: string) => `It has files that are not committed: ${files}.`,
+  'clean.unseen': (files: string) => `Git was told not to look at these files there, so they may hold edits: ${files}.`,
+  'clean.ignored': (files: string) =>
+    `Git ignores these files, so they are saved nowhere else: ${files}. Move or delete them first.`,
+  'clean.nested': (folders: string) => `Another worktree or repository is inside it: ${folders}.`,
+  'clean.links': (links: string) => `It has links that lead to folders outside it: ${links}.`,
+  'clean.tooLarge': 'It holds too many files to look through.',
+  'clean.held': 'A program has a file of it open, or a terminal stands in it. Close it first.',
+  'clean.done': (dir: string, branch: string) => `Removed the worktree of ${branch}: ${dir}`,
+  'clean.partly': (dir: string) =>
+    `Orca says it removed the worktree, but the folder is still there: ${dir}. Look at what is left in it.`
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

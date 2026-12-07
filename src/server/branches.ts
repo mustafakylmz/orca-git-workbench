@@ -13,11 +13,13 @@ import type {
   CommitFile,
   CommitRow,
   DiffPage,
+  MergedWorktree,
   MergePlan,
   MergeStep,
   MergeUndo
 } from '../protocol.ts'
 import { eachLimited } from './cache.ts'
+import { worktreesOf } from './cleanup.ts'
 import { DIFF_BUFFER, diffOf, inTurn, lineCounts, onARemote, readStatus, type Status } from './changes.ts'
 import { gitReason, run } from './exec.ts'
 import { blockedBetween, fastForward } from './fast-forward.ts'
@@ -142,11 +144,19 @@ export async function branchOverview(dir: string, lookups: Lookups): Promise<Bra
   )
   const listed = rows.filter((row): row is BranchSummary => row !== null)
   const worth = listed.filter((row) => row.ahead > 0 || (row.worktree?.changes ?? 0) > 0)
+  const merged = listed.filter((row) => !worth.includes(row))
+  const own = (await worktreesOf(dir).catch(() => []))[0]
+  const checkout = own ? await samePath(own.dir) : null
+  const mergedWorktrees: MergedWorktree[] = []
+  for (const { name: branch, worktree } of merged)
+    if (worktree && checkout && (await samePath(worktree.dir)) !== checkout)
+      mergedWorktrees.push({ branch, dir: worktree.dir, name: worktree.name })
   return {
     base,
     baseHead: head,
     branches: worth.slice(0, MAX_BRANCHES),
-    merged: listed.length - worth.length,
+    merged: merged.length,
+    mergedWorktrees,
     truncated: worth.length > MAX_BRANCHES
   }
 }

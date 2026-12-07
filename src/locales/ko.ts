@@ -783,5 +783,34 @@ export const ko: Messages = {
   'pull.noSuchTarget': (repo) => `이 브랜치에서 ${repo}(으)로 PR를 보낼 수 없습니다.`,
   'pull.noSuchBase': (base, repo) => `${repo}에 ${base}(이)라는 브랜치가 없습니다.`,
   'pull.unclear': (repo) =>
-    `gh가 어떤 PR를 만들었는지 알리지 않았습니다. 다시 시도하기 전에 GitHub에서 ${repo}을(를) 확인하세요.`
+    `gh가 어떤 PR를 만들었는지 알리지 않았습니다. 다시 시도하기 전에 GitHub에서 ${repo}을(를) 확인하세요.`,
+  'busy.removingWorktree': '워크트리 제거 중',
+  'clean.remove': '워크트리 제거',
+  'clean.removing': '제거 중...',
+  'clean.withWorktree': (n) => `${N(n)}개에는 아직 워크트리가 있습니다.`,
+  'clean.openTitle': '워크트리가 남아 있는 병합된 브랜치 표시',
+  'clean.looking': '잃어버릴 것이 있는지 확인하는 중...',
+  'clean.confirm': (dir, branch, main) =>
+    `${branch}의 워크트리인 ${dir} 폴더를 삭제할까요? 그곳의 모든 커밋은 이미 ${main}에 있습니다. 폴더는 되돌릴 수 없습니다.`,
+  'clean.extras': (folders) => `다음도 함께 삭제되며 다시 만들 수 있습니다: ${folders}.`,
+  'clean.refused': '이 워크트리는 여기서 제거할 수 없습니다.',
+  'clean.gone': (dir, branch) => `${dir}은(는) 더 이상 ${branch}의 워크트리가 아닙니다.`,
+  'clean.isMain': '프로젝트 자체의 체크아웃입니다.',
+  'clean.isShown': '지금 있거나 보고 있는 워크트리입니다.',
+  'clean.locked': (reason) => `잠겨 있습니다(${reason}).`,
+  'clean.underWay': '그곳에서 병합, 리베이스 또는 다른 Git 명령이 진행 중입니다.',
+  'clean.active': '그곳에 에이전트나 터미널이 열려 있습니다. 먼저 닫으세요.',
+  'clean.unknown': '그곳에 에이전트나 터미널이 열려 있는지 Orca가 알려 주지 않습니다.',
+  'clean.noMain': '저장소의 메인 브랜치를 알 수 없어 커밋이 보존되는지 확인할 수 없습니다.',
+  'clean.commits': (n, main) => `브랜치에 ${main}에 없는 커밋 ${N(n)}개가 있습니다.`,
+  'clean.changed': (files) => `커밋되지 않은 파일이 있습니다: ${files}.`,
+  'clean.unseen': (files) => `Git이 그곳의 다음 파일을 보지 않도록 설정되어 있어 편집이 있을 수 있습니다: ${files}.`,
+  'clean.ignored': (files) =>
+    `Git이 무시하는 다음 파일은 다른 곳에 저장되어 있지 않습니다: ${files}. 먼저 옮기거나 삭제하세요.`,
+  'clean.nested': (folders) => `안에 다른 워크트리나 저장소가 있습니다: ${folders}.`,
+  'clean.links': (links) => `바깥 폴더로 이어지는 링크가 있습니다: ${links}.`,
+  'clean.tooLarge': '파일이 너무 많아 확인할 수 없습니다.',
+  'clean.held': '프로그램이 안의 파일을 열고 있거나 터미널이 그 안에 있습니다. 먼저 닫으세요.',
+  'clean.done': (dir, branch) => `${branch}의 워크트리를 제거했습니다: ${dir}`,
+  'clean.partly': (dir) => `Orca는 워크트리를 제거했다고 하지만 폴더가 아직 있습니다: ${dir}. 남은 내용을 확인하세요.`
 }
