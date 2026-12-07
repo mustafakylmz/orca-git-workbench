@@ -85,6 +85,8 @@ const {
   createPull,
   editPull,
   loadPullOffer,
+  setListKind,
+  showList,
   planPull,
   askRemoval,
   closeRemoval,
@@ -700,6 +702,37 @@ test('a pull request is offered where the branch is clean and pushed, and made o
   assert.equal(await createPull(), false)
   assert.equal(asked('pull.create').length, before)
   closePull()
+  showChanges()
+  answer = offline
+})
+
+test('coming to the pull requests asks whether one can be created, by the tab and by the way back, and again after one was', async () => {
+  let offer = true
+  answer = (name) =>
+    name === 'changes.get'
+      ? Promise.resolve({ ...tree(['a.ts']), upstream: 'origin/feat', branch: 'feat' })
+      : name === 'pull.offer'
+        ? Promise.resolve({ offer })
+        : offline()
+  const asked = () => sent.filter((each) => each.name === 'pull.offer').length
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
+  setWorkspace(main('term_offer'))
+  showChanges()
+  await loadChanges()
+  await settled()
+  sent.length = 0
+  // uncommitted files: nothing is offered in Changes, and it is on the list
+  showList('issue')
+  await settled()
+  assert.equal(asked(), 0)
+  setListKind('pr')
+  await settled()
+  assert.deepEqual([asked(), getState().pullOffer?.offer], [1, true])
+  showChanges()
+  offer = false
+  showList('pr')
+  await settled()
+  assert.deepEqual([asked(), getState().pullOffer?.offer], [2, false])
   showChanges()
   answer = offline
 })

@@ -206,7 +206,8 @@ function repoFinder() {
 const nextCheck = (light: Light | null, checkedAt: number, now: number) =>
   Math.max(MERGEABILITY_PENDING_MS, Math.min(PANEL_TICK_MS, intervalFor(light) - (now - checkedAt)))
 
-export function prober() {
+/** `read` asks GitHub for a pull request's state; a test answers in its place. */
+export function prober(read = readLight) {
   const entries = new Map<string, Entry>()
   const picked = new Map<string, { light: Light; checkedAt: number }>()
   /** The last state GitHub gave for each PR, whichever probe read it: the full page is reused while it holds. */
@@ -214,7 +215,7 @@ export function prober() {
   const repoOf = repoFinder()
 
   async function remember(repo: string, number: number): Promise<Light> {
-    const value = await readLight(repo, number)
+    const value = await read(repo, number)
     lights.set(`${repo}#${number}`, value)
     return value
   }
@@ -308,6 +309,16 @@ export function prober() {
     return entry !== undefined && hasNoPull(entry)
   }
 
+  /**
+   * A pull request was just opened for the branch in `dir`, or found to exist: that is known from here on,
+   * without asking for the branch's again, which GitHub may still answer with none.
+   */
+  async function opened(dir: string, repo: string, number: number): Promise<void> {
+    const [branch, pushedOid] = await Promise.all([git(dir, 'branch', '--show-current'), git(dir, 'rev-parse', '@{u}')])
+    const light = await remember(repo, number).catch(() => null)
+    entries.set(dir, { branch, pushedOid, located: { repo, number }, light, checkedAt: light ? Date.now() : 0 })
+  }
+
   /** The PR last found for the branch still checked out in `dir`, without asking GitHub. */
   async function known(dir: string): Promise<{ repo: string; number: number } | null> {
     const entry = entries.get(dir)
@@ -320,6 +331,7 @@ export function prober() {
     workspace,
     pullRequest,
     lacksPull,
+    opened,
     known,
     fingerprintOf: (repo: string, number: number) => lights.get(`${repo}#${number}`)?.fingerprint ?? null,
     isOpen: (repo: string, number: number) => lights.get(`${repo}#${number}`)?.state === 'OPEN'

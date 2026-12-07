@@ -1,6 +1,10 @@
+import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
 import { t } from '../i18n.ts'
-import { hasNoPull, lightFrom, PROBE_QUERY } from './probe.ts'
+import { run } from './exec.ts'
+import { hasNoPull, lightFrom, PROBE_QUERY, prober } from './probe.ts'
 
 const state = {
   updatedAt: '2026-01-01T00:00:00Z',
@@ -47,4 +51,35 @@ test('a pull request is offered only where GitHub said there is none, or an old 
   assert.equal(hasNoPull(found({ state: 'MERGED', headRefOid: 'new' })), false)
   assert.equal(hasNoPull(found({ state: 'MERGED', headRefOid: 'old' })), true)
   assert.equal(hasNoPull(found({ state: 'CLOSED', headRefOid: 'old' })), true)
+})
+
+test('once a pull request was opened it is known at once, and no other is offered for that branch', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'orca-gw-probe-'))
+  const git = (...args: string[]) => run('git', ['-C', dir, ...args])
+  await git('init', '-q', '-b', 'feat')
+  await git('-c', 'user.name=T', '-c', 'user.email=t@e', 'commit', '-q', '--allow-empty', '-m', 'first')
+  const asked: string[] = []
+  const light = lightFrom({ ...state, commits: lastCommit })
+  const probe = prober(async (repo, number) => {
+    asked.push(`${repo}#${number}`)
+    return light
+  })
+  await probe.opened(dir, 'acme/app', 42)
+  assert.equal(await probe.lacksPull(dir), false)
+  const found = await probe.workspace(dir, false)
+  assert.deepEqual([found.status, found.status === 'found' && found.number], ['found', 42])
+  assert.deepEqual(await probe.known(dir), { repo: 'acme/app', number: 42 })
+  // its state was read once, and the branch was never looked up
+  assert.deepEqual(asked, ['acme/app#42'])
+
+  // a state that could not be read is asked for again, and still nothing is offered
+  let fail = true
+  const later = prober(async () => {
+    if (fail) throw new Error('offline')
+    return light
+  })
+  await later.opened(dir, 'acme/app', 42)
+  fail = false
+  assert.equal(await later.lacksPull(dir), false)
+  assert.equal((await later.workspace(dir, false)).status, 'found')
 })

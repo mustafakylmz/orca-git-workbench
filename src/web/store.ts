@@ -572,6 +572,7 @@ async function drawCached(workspace: WorkspaceRef): Promise<void> {
 export function showList(kind: ListKind = state.listKind): void {
   setState({ view: { kind: 'list' }, listKind: kind, mentionsReadAt: Date.now() })
   void loadList()
+  void loadPullOffer(true)
 }
 
 /** Opens an issue in the panel; what it showed before stays until the new one arrives. */
@@ -929,6 +930,7 @@ export function setListState(listState: PullState): void {
 export function setListKind(listKind: ListKind): void {
   setState({ listKind })
   void loadList()
+  void loadPullOffer(true)
 }
 
 /** Each image is fetched once per panel run; the signed query changes, the path does not. */
@@ -1136,13 +1138,16 @@ function offersPull(): WorkingTree | null {
   return showsList() && state.listKind === 'pr' ? tree : null
 }
 
-/** Asks whether the branch shown lacks a pull request, when that would be offered and is not known yet. */
-export async function loadPullOffer(): Promise<void> {
+/**
+ * Asks whether the branch shown lacks a pull request, when that would be offered and is not known yet.
+ * Coming to the list asks again (`entering`); the worker answers from memory while that is recent.
+ */
+export async function loadPullOffer(entering = false): Promise<void> {
   const tree = offersPull()
   const scope = scopeOf()
   if (!tree || !scope) return
   const key = [tree.dir, tree.branch, tree.upstream, tree.head, tree.ahead].join('|')
-  if (state.pullOffer?.key === key && Date.now() - state.pullOffer.at < OFFER_MAX_AGE_MS) return
+  if (!entering && state.pullOffer?.key === key && Date.now() - state.pullOffer.at < OFFER_MAX_AGE_MS) return
   const known = state.pullOffer?.key === key && state.pullOffer.offer
   setState({ pullOffer: { key, at: Date.now(), offer: known } })
   const { offer } = await request('pull.offer', scope, { timeoutMs: 60_000 }).catch(() => ({ offer: false }))

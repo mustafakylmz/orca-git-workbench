@@ -500,9 +500,12 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('pull.plan', async ({ target, base, ...scope }) =>
     pulls.plan((await inChangesDir(scope)).dir, { target, base })
   )
-  orca.panels.handle('pull.create', async ({ target, base, headOid, title, body, draft, ...scope }) =>
-    pulls.create((await inChangesDir(scope)).dir, { target, base, headOid, title, body, draft })
-  )
+  orca.panels.handle('pull.create', async ({ target, base, headOid, title, body, draft, ...scope }) => {
+    const { dir } = await inChangesDir(scope)
+    const made = await pulls.create(dir, { target, base, headOid, title, body, draft })
+    await probe.opened(dir, made.repo, made.number)
+    return made
+  })
   orca.panels.handle('changes.diff', async ({ area, path, offset, ...scope }) =>
     diffOf((await inChangesDir(scope)).dir, area, path, offset ?? 0)
   )
