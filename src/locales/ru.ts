@@ -792,5 +792,40 @@ export const ru: Messages = {
   'ask.waiting': 'Этот агент ждёт ответа, и сообщение сейчас будет принято за него. Сначала ответьте ему.',
   'ask.changed':
     'Ничего не отправлено: состояние агента тем временем изменилось. Посмотрите ещё раз и нажмите «Отправить».',
-  'ask.gone': 'Этого агента больше нет в этом worktree. Ничего не отправлено.'
+  'ask.gone': 'Этого агента больше нет в этом worktree. Ничего не отправлено.',
+  'busy.creatingPull': 'Создание pull request',
+  'pull.create': 'Создать pull request',
+  'pull.createTitle':
+    'Эта ветка есть на GitHub, но pull request у неё ещё нет. Откроет форму; без Вашего подтверждения ничего не создаётся.',
+  'pull.reading': 'Запрос к GitHub: что в него войдёт...',
+  'pull.repository': 'Репозиторий',
+  'pull.into': 'В ветку',
+  'pull.from': 'Из ветки',
+  'pull.yourFork': (repo) => `${repo} (форк)`,
+  'pull.original': (repo) => `${repo} (исходный)`,
+  'pull.toOriginal': (repo) => `Он попадёт в ${repo}, репозиторий, от которого сделан форк. Его увидят сопровождающие.`,
+  'pull.title': 'Заголовок',
+  'pull.description': 'Описание',
+  'pull.draft': 'Черновик',
+  'pull.draftTitle': 'Черновик нельзя слить, и он ни у кого не просит ревью, пока Вы не отметите его готовым.',
+  'pull.unpushed': (n) => `Ещё не отправлено и не войдёт коммитов: ${N(n)}.`,
+  'pull.holds': (commits, files) =>
+    `В него войдёт: ${P(commits, '# коммит', '# коммита', '# коммитов')}, ${P(files, '# файл', '# файла', '# файлов')}`,
+  'pull.confirmDraft': (repo) => `Создать черновик в ${repo}`,
+  'pull.confirm': (repo) => `Создать в ${repo}`,
+  'pull.creating': 'Создание...',
+  'pull.safety': 'Он откроется на GitHub, где его увидят другие. Ничего не отправляется (push не выполняется).',
+  'pull.show': 'Показать',
+  'pull.created': (n, repo) => `Создан #${n} в ${repo}`,
+  'pull.exists': (n, repo) => `У этой ветки уже есть открытый pull request: #${n} в ${repo}.`,
+  'pull.noCommits': (head, base) => `Открывать нечего: все отправленные коммиты ${head} уже есть в ${base}.`,
+  'pull.sameBranch': (name) => `${name} нельзя влить в саму себя. Выберите другую целевую ветку.`,
+  'pull.notPushed': (branch) => `${branch} нет на GitHub: сначала сделайте push.`,
+  'pull.moved': (branch) =>
+    `С момента заполнения формы в ${branch} на GitHub появились новые коммиты. Ничего не создано: откройте форму заново, чтобы увидеть, что в ней теперь.`,
+  'pull.noTitle': 'Сначала напишите заголовок.',
+  'pull.noSuchTarget': (repo) => `Pull request из этой ветки нельзя отправить в ${repo}.`,
+  'pull.noSuchBase': (base, repo) => `В ${repo} нет ветки ${base}.`,
+  'pull.unclear': (repo) =>
+    `gh не сообщил, какой pull request создал. Проверьте ${repo} на GitHub, прежде чем повторять.`
 }

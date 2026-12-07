@@ -7,6 +7,7 @@ import { html, useState } from '../../vendor/preact.mjs'
 import { Icon, type IconName } from '../icon'
 import { issueIcon, prIcon, QuestionTag } from './pull-request'
 import { BotPulls, BotTag, RepoChips } from './bot'
+import { CreatePull } from './create-pull'
 import {
   askedKeys,
   changeCount,
@@ -305,7 +306,7 @@ function Repository({ repo }: { repo: string }) {
           </button>`
       )}
     </div>
-    ${listKind === 'pr' ? html`<${ThisBranch} />` : null}
+    ${listKind === 'pr' ? html`<${ThisBranch} /><${CreatePull} />` : null}
     ${
       !data
         ? listError

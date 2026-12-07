@@ -788,5 +788,43 @@ export const fr: Messages = {
   'ask.waiting': 'Cet agent attend une réponse, et un message serait pris pour elle. Répondez-lui d’abord.',
   'ask.changed':
     'Rien n’a été envoyé : l’activité de l’agent a changé entre-temps. Regardez de nouveau, puis cliquez sur Envoyer.',
-  'ask.gone': 'Cet agent n’est plus dans ce worktree. Rien n’a été envoyé.'
+  'ask.gone': 'Cet agent n’est plus dans ce worktree. Rien n’a été envoyé.',
+  'busy.creatingPull': 'Création de la pull request',
+  'pull.create': 'Créer une pull request',
+  'pull.createTitle':
+    'Cette branche est sur GitHub et n’a pas encore de pull request. Ouvre un formulaire ; rien n’est créé avant votre accord.',
+  'pull.reading': 'GitHub indique ce qu’elle contiendrait...',
+  'pull.repository': 'Dépôt',
+  'pull.into': 'Vers',
+  'pull.from': 'Depuis',
+  'pull.yourFork': (repo) => `${repo} (le fork)`,
+  'pull.original': (repo) => `${repo} (l’original)`,
+  'pull.toOriginal': (repo) => `Ceci va à ${repo}, le dépôt d’origine du fork. Ses mainteneurs la verront.`,
+  'pull.title': 'Titre',
+  'pull.description': 'Description',
+  'pull.draft': 'Brouillon',
+  'pull.draftTitle':
+    'Un brouillon ne peut pas être fusionné et ne demande aucune relecture tant que vous ne le marquez pas prêt.',
+  'pull.unpushed': (n) =>
+    `${P(n, '# commit n’est pas encore poussé et ne sera pas inclus', '# commits ne sont pas encore poussés et ne seront pas inclus')}.`,
+  'pull.holds': (commits, files) =>
+    `Elle contiendra ${P(commits, '# commit', '# commits')}, ${P(files, '# fichier', '# fichiers')} :`,
+  'pull.confirmDraft': (repo) => `Créer le brouillon dans ${repo}`,
+  'pull.confirm': (repo) => `Créer dans ${repo}`,
+  'pull.creating': 'Création...',
+  'pull.safety': 'Elle est ouverte sur GitHub, où d’autres peuvent la voir. Rien n’est poussé.',
+  'pull.show': 'L’afficher',
+  'pull.created': (n, repo) => `#${n} créée dans ${repo}`,
+  'pull.exists': (n, repo) => `Cette branche a déjà une pull request ouverte : #${n} dans ${repo}.`,
+  'pull.noCommits': (head, base) =>
+    `Il n’y a rien à ouvrir : tous les commits poussés de ${head} sont déjà dans ${base}.`,
+  'pull.sameBranch': (name) => `${name} ne peut pas aller dans elle-même. Choisissez une autre branche cible.`,
+  'pull.notPushed': (branch) => `${branch} n’est pas sur GitHub : poussez-la d’abord.`,
+  'pull.moved': (branch) =>
+    `${branch} a reçu de nouveaux commits sur GitHub depuis le remplissage de ce formulaire. Rien n’a été créé : rouvrez-le pour voir son contenu actuel.`,
+  'pull.noTitle': 'Écrivez d’abord un titre.',
+  'pull.noSuchTarget': (repo) => `Une pull request de cette branche ne peut pas aller à ${repo}.`,
+  'pull.noSuchBase': (base, repo) => `${repo} n’a pas de branche nommée ${base}.`,
+  'pull.unclear': (repo) =>
+    `gh n’a pas dit quelle pull request il a créée. Vérifiez ${repo} sur GitHub avant de réessayer.`
 }

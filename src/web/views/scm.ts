@@ -172,6 +172,7 @@ export function FileRow({
   title,
   tag = null,
   writtenAt,
+  still = false,
   disabled = false
 }: {
   path: string
@@ -179,7 +180,9 @@ export function FileRow({
   status: string
   added?: number | null
   removed?: number | null
-  onOpen: () => void
+  onOpen?: () => void
+  /** Only named: there is nothing to open. */
+  still?: boolean
   /** Whether a diff shown in place is open below the row; undefined when the row opens elsewhere. */
   open?: boolean
   actions?: RowAction[]
@@ -197,7 +200,7 @@ export function FileRow({
     <${Counts} added=${added} removed=${removed} />
     <span class=${`file-status tone-${tone}`} title=${statusLabel(status)}>${letter}</span>`
   return html`<div class=${`file-row${tag ? ' tagged' : ''}`}>
-    <button class="file-main" aria-expanded=${open} title=${hover} onClick=${onOpen}>
+    <button class="file-main" aria-expanded=${open} title=${hover} disabled=${still} onClick=${onOpen}>
       <${FileIcon} path=${path} />
       <span class="file-text">
         <span class=${`file-name${status === 'D' ? ' gone' : ''}`}>${path.slice(slash + 1)}</span>

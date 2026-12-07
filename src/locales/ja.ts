@@ -759,5 +759,40 @@ export const ja: Messages = {
   'ask.waiting': 'このエージェントは返答待ちで、今送るメッセージはその返答とみなされます。先に返答してください。',
   'ask.changed':
     '何も送信していません: その間にエージェントの状態が変わりました。確認してからもう一度送信してください。',
-  'ask.gone': 'そのエージェントはもうこのワークツリーにいません。何も送信していません。'
+  'ask.gone': 'そのエージェントはもうこのワークツリーにいません。何も送信していません。',
+  'busy.creatingPull': 'PRを作成中',
+  'pull.create': 'PRを作成',
+  'pull.createTitle':
+    'このブランチは GitHub にあり、まだPRがありません。フォームを開きます。確認するまで何も作成されません。',
+  'pull.reading': '含まれる内容を GitHub に問い合わせています...',
+  'pull.repository': 'リポジトリ',
+  'pull.into': 'マージ先',
+  'pull.from': 'マージ元',
+  'pull.yourFork': (repo) => `${repo} (フォーク)`,
+  'pull.original': (repo) => `${repo} (元のリポジトリ)`,
+  'pull.toOriginal': (repo) => `フォーク元のリポジトリ ${repo} に送られます。そのメンテナーが見ることになります。`,
+  'pull.title': 'タイトル',
+  'pull.description': '説明',
+  'pull.draft': 'ドラフト',
+  'pull.draftTitle': 'ドラフトは、準備完了にするまでマージできず、誰にもレビューを依頼しません。',
+  'pull.unpushed': (n) => `${N(n)} 件のコミットはまだプッシュされておらず、含まれません。`,
+  'pull.holds': (commits, files) => `含まれる内容: ${N(commits)} 件のコミット、${N(files)} ファイル`,
+  'pull.confirmDraft': (repo) => `${repo} にドラフトを作成`,
+  'pull.confirm': (repo) => `${repo} に作成`,
+  'pull.creating': '作成中...',
+  'pull.safety': 'GitHub 上に開かれ、ほかの人にも見えます。プッシュは行いません。',
+  'pull.show': '表示',
+  'pull.created': (n, repo) => `${repo} に #${n} を作成しました`,
+  'pull.exists': (n, repo) => `このブランチにはすでに開いているPRがあります: ${repo} の #${n}。`,
+  'pull.noCommits': (head, base) =>
+    `作成する内容がありません: ${head} のプッシュ済みコミットはすべて ${base} に入っています。`,
+  'pull.sameBranch': (name) => `${name} をそれ自身にマージすることはできません。別のマージ先を選んでください。`,
+  'pull.notPushed': (branch) => `${branch} は GitHub にありません: 先にプッシュしてください。`,
+  'pull.moved': (branch) =>
+    `フォームの入力後に ${branch} に新しいコミットが追加されました。何も作成していません: もう一度フォームを開いて現在の内容を確認してください。`,
+  'pull.noTitle': '先にタイトルを書いてください。',
+  'pull.noSuchTarget': (repo) => `このブランチから ${repo} へのPRは作成できません。`,
+  'pull.noSuchBase': (base, repo) => `${repo} に ${base} というブランチはありません。`,
+  'pull.unclear': (repo) =>
+    `gh がどのPRを作成したかを示しませんでした。やり直す前に GitHub で ${repo} を確認してください。`
 }

@@ -770,5 +770,40 @@ export const es: Messages = {
   'ask.working': 'Este agente está trabajando. Un mensaje ahora puede interrumpirlo.',
   'ask.waiting': 'Este agente espera una respuesta y un mensaje ahora se tomaría por ella. Respóndele primero.',
   'ask.changed': 'No se envió nada: lo que hace el agente cambió mientras tanto. Vuelve a mirar y pulsa Enviar.',
-  'ask.gone': 'Ese agente ya no está en este worktree. No se envió nada.'
+  'ask.gone': 'Ese agente ya no está en este worktree. No se envió nada.',
+  'busy.creatingPull': 'Creando el pull request',
+  'pull.create': 'Crear pull request',
+  'pull.createTitle':
+    'Esta rama está en GitHub y aún no tiene pull request. Abre un formulario; no se crea nada hasta que lo confirmes.',
+  'pull.reading': 'Consultando a GitHub qué contendría...',
+  'pull.repository': 'Repositorio',
+  'pull.into': 'Hacia',
+  'pull.from': 'Desde',
+  'pull.yourFork': (repo) => `${repo} (el fork)`,
+  'pull.original': (repo) => `${repo} (el original)`,
+  'pull.toOriginal': (repo) => `Esto va a ${repo}, el repositorio del que se hizo el fork. Sus responsables lo verán.`,
+  'pull.title': 'Título',
+  'pull.description': 'Descripción',
+  'pull.draft': 'Borrador',
+  'pull.draftTitle': 'Un borrador no se puede fusionar ni pide revisión a nadie hasta que lo marques como listo.',
+  'pull.unpushed': (n) =>
+    `${P(n, '# commit aún no tiene push y no se incluirá', '# commits aún no tienen push y no se incluirán')}.`,
+  'pull.holds': (commits, files) =>
+    `Contendrá ${P(commits, '# commit', '# commits')}, ${P(files, '# archivo', '# archivos')}:`,
+  'pull.confirmDraft': (repo) => `Crear borrador en ${repo}`,
+  'pull.confirm': (repo) => `Crear en ${repo}`,
+  'pull.creating': 'Creando...',
+  'pull.safety': 'Se abre en GitHub, donde otros pueden verlo. No se hace push.',
+  'pull.show': 'Mostrarlo',
+  'pull.created': (n, repo) => `#${n} creado en ${repo}`,
+  'pull.exists': (n, repo) => `Esta rama ya tiene un pull request abierto: #${n} en ${repo}.`,
+  'pull.noCommits': (head, base) => `No hay nada que abrir: todos los commits con push de ${head} ya están en ${base}.`,
+  'pull.sameBranch': (name) => `${name} no puede ir hacia sí misma. Elige otra rama de destino.`,
+  'pull.notPushed': (branch) => `${branch} no está en GitHub: haz push primero.`,
+  'pull.moved': (branch) =>
+    `${branch} recibió commits nuevos en GitHub desde que se rellenó este formulario. No se creó nada: ábrelo de nuevo para ver qué contiene ahora.`,
+  'pull.noTitle': 'Escribe primero un título.',
+  'pull.noSuchTarget': (repo) => `Un pull request de esta rama no puede ir a ${repo}.`,
+  'pull.noSuchBase': (base, repo) => `${repo} no tiene ninguna rama llamada ${base}.`,
+  'pull.unclear': (repo) => `gh no dijo qué pull request creó. Revisa ${repo} en GitHub antes de volver a intentarlo.`
 }

@@ -53,7 +53,10 @@ function intervalFor(light: Light | null): number {
   return checksRunning ? CHECKS_RUNNING_MS : IDLE_MS
 }
 
-type Located = { repo: string; number: number } | { repo: null; reason: string; branch: string | null }
+type Located =
+  | { repo: string; number: number }
+  /** `absent`: GitHub answered that the branch has none, as opposed to not having answered. */
+  | { repo: null; reason: string; branch: string | null; absent?: true }
 
 async function view(dir: string, selector: string[]): Promise<Located> {
   const out = JSON.parse(await gh(['pr', 'view', ...selector, '--json', 'number,url'], { cwd: dir })) as {
@@ -68,7 +71,7 @@ async function view(dir: string, selector: string[]): Promise<Located> {
 function failure(error: unknown): Located & { repo: null } {
   const message = error instanceof Error ? error.message : String(error)
   const found = /no pull requests found for branch "([^"]+)"/i.exec(message)
-  if (found) return { repo: null, reason: t('probe.noPullRequest'), branch: found[1] ?? null }
+  if (found) return { repo: null, reason: t('probe.noPullRequest'), branch: found[1] ?? null, absent: true }
   if (/not a git repository/i.test(message)) return { repo: null, reason: t('probe.notGit'), branch: null }
   if (/no git remotes|none of the git remotes/i.test(message)) {
     return { repo: null, reason: t('probe.noGitHubRemote'), branch: null }
@@ -158,7 +161,7 @@ async function findByBranch(dir: string, branch: string): Promise<Found | null> 
   const latest = (repository.latest.nodes as Raw[]).find(sameRepo)
   if (latest) return { located: { repo, number: latest.number }, repo, light: null, page: null }
   return {
-    located: { repo: null, reason: t('probe.noPullRequest'), branch },
+    located: { repo: null, reason: t('probe.noPullRequest'), branch, absent: true },
     repo,
     light: null,
     page: null
@@ -172,6 +175,13 @@ type Entry = {
   located: Located
   light: Light | null
   checkedAt: number
+}
+
+/** See `lacksPull`: what GitHub last answered for a branch, read as whether a pull request can be offered. */
+export function hasNoPull({ located, light, pushedOid }: Pick<Entry, 'located' | 'light' | 'pushedOid'>): boolean {
+  if (located.repo === null)
+    return located.absent === true || [t('gh.signedOut'), t('gh.missing')].includes(located.reason)
+  return light !== null && light.state !== 'OPEN' && light.headRefOid !== pushedOid
 }
 
 /** The GitHub repository a folder belongs to, even on a branch with no PR, so its list can show. */
@@ -287,6 +297,17 @@ export function prober() {
     }
   }
 
+  /**
+   * Whether GitHub knows no open pull request for what the branch in `dir` last pushed: none at all, or
+   * only one merged or closed before its newest commits. Without gh it says so too, since trying to
+   * create one then says what to set up.
+   */
+  async function lacksPull(dir: string): Promise<boolean> {
+    await workspace(dir, false)
+    const entry = entries.get(dir)
+    return entry !== undefined && hasNoPull(entry)
+  }
+
   /** The PR last found for the branch still checked out in `dir`, without asking GitHub. */
   async function known(dir: string): Promise<{ repo: string; number: number } | null> {
     const entry = entries.get(dir)
@@ -298,6 +319,7 @@ export function prober() {
   return {
     workspace,
     pullRequest,
+    lacksPull,
     known,
     fingerprintOf: (repo: string, number: number) => lights.get(`${repo}#${number}`)?.fingerprint ?? null,
     isOpen: (repo: string, number: number) => lights.get(`${repo}#${number}`)?.state === 'OPEN'

@@ -776,5 +776,43 @@ export const de: Messages = {
     'Dieser Agent wartet auf eine Antwort, und eine Nachricht würde jetzt dafür gehalten. Antworten Sie ihm zuerst.',
   'ask.changed':
     'Nichts wurde gesendet: Der Agent tut inzwischen etwas anderes. Sehen Sie noch einmal nach und klicken Sie dann auf Senden.',
-  'ask.gone': 'Dieser Agent ist nicht mehr in diesem Worktree. Nichts wurde gesendet.'
+  'ask.gone': 'Dieser Agent ist nicht mehr in diesem Worktree. Nichts wurde gesendet.',
+  'busy.creatingPull': 'Pull Request wird erstellt',
+  'pull.create': 'Pull Request erstellen',
+  'pull.createTitle':
+    'Dieser Branch ist auf GitHub und hat noch keinen Pull Request. Öffnet ein Formular; nichts wird erstellt, bevor Sie es bestätigen.',
+  'pull.reading': 'GitHub wird gefragt, was er enthalten würde...',
+  'pull.repository': 'Repository',
+  'pull.into': 'Nach',
+  'pull.from': 'Von',
+  'pull.yourFork': (repo) => `${repo} (der Fork)`,
+  'pull.original': (repo) => `${repo} (das Original)`,
+  'pull.toOriginal': (repo) =>
+    `Dies geht an ${repo}, das Repository, von dem dieses geforkt wurde. Dessen Betreuer werden es sehen.`,
+  'pull.title': 'Titel',
+  'pull.description': 'Beschreibung',
+  'pull.draft': 'Entwurf',
+  'pull.draftTitle':
+    'Ein Entwurf kann nicht gemergt werden und bittet niemanden um ein Review, bis Sie ihn als bereit markieren.',
+  'pull.unpushed': (n) => `${P(n, '# Commit ist', '# Commits sind')} noch nicht gepusht und nicht enthalten.`,
+  'pull.holds': (commits, files) =>
+    `Enthalten sein werden ${P(commits, '# Commit', '# Commits')}, ${P(files, '# Datei', '# Dateien')}:`,
+  'pull.confirmDraft': (repo) => `Entwurf in ${repo} erstellen`,
+  'pull.confirm': (repo) => `In ${repo} erstellen`,
+  'pull.creating': 'Wird erstellt...',
+  'pull.safety': 'Er wird auf GitHub geöffnet, wo andere ihn sehen können. Nichts wird gepusht.',
+  'pull.show': 'Anzeigen',
+  'pull.created': (n, repo) => `#${n} in ${repo} erstellt`,
+  'pull.exists': (n, repo) => `Dieser Branch hat bereits einen offenen Pull Request: #${n} in ${repo}.`,
+  'pull.noCommits': (head, base) =>
+    `Es gibt nichts zu öffnen: Jeder gepushte Commit von ${head} ist bereits in ${base}.`,
+  'pull.sameBranch': (name) => `${name} kann nicht in sich selbst gehen. Wählen Sie einen anderen Ziel-Branch.`,
+  'pull.notPushed': (branch) => `${branch} ist nicht auf GitHub: pushen Sie ihn zuerst.`,
+  'pull.moved': (branch) =>
+    `${branch} hat auf GitHub neue Commits bekommen, seit dieses Formular ausgefüllt wurde. Nichts wurde erstellt: Öffnen Sie das Formular erneut, um den jetzigen Inhalt zu sehen.`,
+  'pull.noTitle': 'Schreiben Sie zuerst einen Titel.',
+  'pull.noSuchTarget': (repo) => `Ein Pull Request von diesem Branch kann nicht an ${repo} gehen.`,
+  'pull.noSuchBase': (base, repo) => `${repo} hat keinen Branch namens ${base}.`,
+  'pull.unclear': (repo) =>
+    `gh hat nicht gesagt, welchen Pull Request es erstellt hat. Prüfen Sie ${repo} auf GitHub, bevor Sie es erneut versuchen.`
 }

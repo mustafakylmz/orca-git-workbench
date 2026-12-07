@@ -43,6 +43,7 @@ import {
 } from '../store'
 import { AskDrawer } from './ask'
 import { BranchesSection } from './branches'
+import { CreatePull } from './create-pull'
 import { KindTabs } from './list'
 import {
   ActionButton,
@@ -1027,7 +1028,7 @@ function useOrder(all: WorkingChange[]): { changes: WorkingChange[]; over: (on: 
 }
 
 function Tree({ tree }: { tree: WorkingTree }) {
-  const { changeFilter } = useAppState()
+  const { changeFilter, pullForm } = useAppState()
   const { changes, over } = useOrder(tree.changes)
   const shown = shownChanges(changes, changeFilter)
   const groups = AREAS.map((area) => ({
@@ -1041,6 +1042,10 @@ function Tree({ tree }: { tree: WorkingTree }) {
     <${UndoMerge} />
     <${AgentHere} tree=${tree} />
     ${tree.truncated ? html`<p class="notice warning">${t('changes.truncated', tree.changes.length)}</p>` : null}
+    ${
+      // a form being filled in stays when a file changes meanwhile
+      groups.length > 0 && pullForm ? html`<${CreatePull} />` : null
+    }
     ${offersFilter(tree.changes, changeFilter) ? html`<${FilterBar} found=${shown.length} />` : null}
     <div class="groups" onMouseEnter=${() => over(true)} onMouseLeave=${() => over(false)}>
       ${
@@ -1048,6 +1053,7 @@ function Tree({ tree }: { tree: WorkingTree }) {
           ? html`<div class="empty-state">
               <div class="empty-title">${t('changes.none')}</div>
               <div class="xs muted">${cleanHint(tree)}</div>
+              <div style="margin-top:8px"><${CreatePull} /></div>
             </div>`
           : groups.map((group) => html`<${Group} key=${group.area} ...${group} />`)
       }

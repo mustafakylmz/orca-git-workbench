@@ -552,6 +552,39 @@ export type BranchCommits = {
   against: string | null
 }
 
+/** A repository a pull request can go to: the branch's own, or for a fork also the one it was forked from. */
+export type PullTarget = {
+  repo: string
+  kind: 'only' | 'fork' | 'original'
+  /** Its default branch, and its branches by name. */
+  base: string
+  branches: string[]
+}
+
+/** What a pull request from the folder's pushed branch would be, before it is opened. */
+export type PullPlan = {
+  targets: PullTarget[]
+  target: string
+  base: string
+  head: string
+  headRepo: string
+  /** The branch's commit on GitHub now: the pull request is refused when it moved before it is opened. */
+  headOid: string
+  title: string
+  body: string
+  files: CommitFile[]
+  fileCount: number
+  commits: number
+  /** Commits only on this computer, which it will not hold. */
+  unpushed: number
+  /** The open pull request this branch already has there. */
+  existing: number | null
+  /** Why none can be opened so. */
+  blocked: string | null
+}
+
+export type CreatedPull = { status: 'created' | 'exists'; repo: string; number: number }
+
 export type WorkingTreeAnswer = WorkingTree | { status: 'none'; reason: string }
 
 export type ChangeAction =
@@ -644,6 +677,22 @@ declare module 'orca' {
     }
     /** The picked folder's branch and uncommitted changes, read with `git status`. */
     'changes.get': { input: ChangesScope & { ages?: boolean }; output: WorkingTreeAnswer }
+    /** Whether the folder's branch is pushed and has no pull request, so one can be offered. */
+    'pull.offer': { input: ChangesScope; output: { offer: boolean } }
+    /** What a pull request from it would be; `target` and `base` are the repository's default unless picked. */
+    'pull.plan': { input: ChangesScope & { target?: string; base?: string }; output: PullPlan }
+    /** Opens it with `gh pr create`, once confirmed, if the branch is still the one the plan showed. Never pushes. */
+    'pull.create': {
+      input: ChangesScope & {
+        target: string
+        base: string
+        headOid: string
+        title: string
+        body: string
+        draft: boolean
+      }
+      output: CreatedPull
+    }
     /** One change's diff; null when Git has no text diff for it (a binary file). */
     'changes.diff': {
       input: ChangesScope & { area: ChangeArea; path: string; offset?: number }

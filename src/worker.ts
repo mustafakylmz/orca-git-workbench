@@ -44,6 +44,7 @@ import {
 import { withOverlaps } from './server/overlap.ts'
 import { combine, startSync, syncFileDiff } from './server/sync.ts'
 import { stashFiles } from './server/stash.ts'
+import { isDefaultBranch, pullCreator, pushedHead } from './server/create-pull.ts'
 import { targetDescriber } from './server/targets.ts'
 import {
   type BotPlace,
@@ -461,6 +462,18 @@ export default function activate(orca: OrcaWorkerApi): void {
       return { status: 'none', reason: error instanceof Error ? error.message : String(error) }
     }
   })
+  const pulls = pullCreator()
+  orca.panels.handle('pull.offer', async (scope) => {
+    const { dir } = await inChangesDir(scope)
+    const head = await pushedHead(dir)
+    return { offer: head !== null && !(await isDefaultBranch(dir, head)) && (await probe.lacksPull(dir)) }
+  })
+  orca.panels.handle('pull.plan', async ({ target, base, ...scope }) =>
+    pulls.plan((await inChangesDir(scope)).dir, { target, base })
+  )
+  orca.panels.handle('pull.create', async ({ target, base, headOid, title, body, draft, ...scope }) =>
+    pulls.create((await inChangesDir(scope)).dir, { target, base, headOid, title, body, draft })
+  )
   orca.panels.handle('changes.diff', async ({ area, path, offset, ...scope }) =>
     diffOf((await inChangesDir(scope)).dir, area, path, offset ?? 0)
   )

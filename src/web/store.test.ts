@@ -76,7 +76,12 @@ const {
   editAsk,
   needsAnswer,
   openAsk,
-  sendAsk
+  sendAsk,
+  closePull,
+  createPull,
+  editPull,
+  loadPullOffer,
+  planPull
 } = await import('./store')
 
 const main = (...terminalIds: string[]): WorkspaceRef => ({
@@ -595,6 +600,101 @@ test('an agent is found by its folder however the path is spelled, and only wher
   assert.equal(agentAt('C:/work/barb', ready), null)
   assert.equal(agentAt('C:/work/siren', tree([]) as unknown as Parameters<typeof agentAt>[1]), null)
   assert.equal(agentAt('C:/work/siren', null), null)
+})
+
+test('a pull request is offered where the branch is clean and pushed, and made only once confirmed', async () => {
+  const plan = {
+    targets: [{ repo: 'acme/app', kind: 'only', base: 'main', branches: ['main', 'dev'] }],
+    target: 'acme/app',
+    base: 'main',
+    head: 'feat',
+    headRepo: 'acme/app',
+    headOid: 'abc',
+    title: 'feat: tags',
+    body: '- one',
+    files: [],
+    fileCount: 0,
+    commits: 1,
+    unpushed: 0,
+    existing: null,
+    blocked: null as string | null
+  }
+  const clean = { ...tree([]), upstream: 'origin/feat', branch: 'feat' }
+  let shown: unknown = { ...tree(['a.ts']), upstream: 'origin/feat', branch: 'feat' }
+  let planned: () => Promise<unknown> = () => Promise.resolve(plan)
+  let made: () => Promise<unknown> = () => Promise.resolve({ status: 'created', repo: 'acme/app', number: 42 })
+  answer = (name) =>
+    name === 'changes.get'
+      ? Promise.resolve(shown)
+      : name === 'pull.offer'
+        ? Promise.resolve({ offer: true })
+        : name === 'pull.plan'
+          ? planned()
+          : name === 'pull.create'
+            ? made()
+            : offline()
+  const asked = (name: string) => sent.filter((each) => each.name === name)
+  setWorkspace(main('term_pull'))
+  showChanges()
+  sent.length = 0
+  // uncommitted files, or no upstream: GitHub is not even asked
+  await loadChanges()
+  await loadPullOffer()
+  shown = { ...clean, upstream: null }
+  await loadChanges()
+  await loadPullOffer()
+  assert.equal(asked('pull.offer').length, 0)
+  shown = clean
+  await loadChanges()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(getState().pullOffer?.offer, true)
+  // and once it answered, not again with every refresh
+  await loadChanges()
+  await loadPullOffer()
+  assert.equal(asked('pull.offer').length, 1)
+
+  await planPull()
+  assert.deepEqual([getState().pullForm?.title, getState().pullForm?.draft], ['feat: tags', true])
+  editPull({ title: 'My words' })
+  // another target keeps what was written, and a failed read keeps the form
+  planned = () => Promise.resolve({ ...plan, base: 'dev', title: 'other' })
+  await planPull({ target: 'acme/app', base: 'dev' })
+  assert.deepEqual([getState().pullForm?.title, getState().pullForm?.plan?.base], ['My words', 'dev'])
+  planned = offline
+  await planPull({ target: 'acme/app', base: 'main' })
+  assert.deepEqual([getState().pullForm?.plan?.base, getState().pullForm?.error], ['dev', 'offline'])
+  assert.equal(asked('pull.create').length, 0)
+
+  // refused: the form stays with the reason
+  made = () => Promise.reject(new Error('signed out'))
+  assert.equal(await createPull(), false)
+  assert.deepEqual(
+    [getState().pullForm?.title, getState().pullForm?.error, getState().busy],
+    ['My words', 'signed out', null]
+  )
+  made = () => Promise.resolve({ status: 'created', repo: 'acme/app', number: 42 })
+  assert.equal(await createPull(), true)
+  const { workspace: _workspace, dir: _dir, ...input } = asked('pull.create').at(-1)!.input as Record<string, unknown>
+  assert.deepEqual(input, {
+    target: 'acme/app',
+    base: 'dev',
+    headOid: 'abc',
+    title: 'My words',
+    body: '- one',
+    draft: true
+  })
+  assert.deepEqual([getState().pullForm, getState().view], [null, { kind: 'pr', repo: 'acme/app', number: 42 }])
+  assert.equal(getState().notice?.text, 'Created #42 in acme/app')
+
+  // what is blocked is never sent
+  planned = () => Promise.resolve({ ...plan, blocked: 'nothing to open' })
+  await planPull()
+  const before = asked('pull.create').length
+  assert.equal(await createPull(), false)
+  assert.equal(asked('pull.create').length, before)
+  closePull()
+  showChanges()
+  answer = offline
 })
 
 test('a diff shown in place grows a page at a time', () => {

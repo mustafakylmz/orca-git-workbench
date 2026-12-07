@@ -27,6 +27,7 @@ import type {
   ListKind,
   Mention,
   Probe,
+  PullPlan,
   PullRequest,
   PullState,
   RepoPulls,
@@ -64,6 +65,16 @@ export type FixDraft = {
   recipients: FixRecipient[] | null
   /** The recipient picked, by its key. */
   to: string | null
+  error: string | null
+}
+
+/** The pull request being filled in; nothing reaches GitHub before it is confirmed. */
+export type PullForm = {
+  /** Null while GitHub is asked, also when another target was picked. */
+  plan: PullPlan | null
+  title: string
+  body: string
+  draft: boolean
   error: string | null
 }
 
@@ -146,6 +157,9 @@ export type State = {
   /** The last merge, while one click can still take it back. */
   mergeUndo: MergeUndo | null
   ask: AskDraft | null
+  /** Whether a pull request can be offered for the folder shown, as it stood when asked. */
+  pullOffer: { key: string; at: number; offer: boolean } | null
+  pullForm: PullForm | null
   /** Changed files are listed by when they were last written, each with its age. */
   newestFirst: boolean
   /** What is typed in the Changes tab's filter; empty shows every file. */
@@ -224,6 +238,8 @@ let state: State = {
   syncPlan: null,
   mergeUndo: null,
   ask: null,
+  pullOffer: null,
+  pullForm: null,
   newestFirst: false,
   changeFilter: '',
   commitMessage: '',
@@ -1032,6 +1048,94 @@ export async function openAgentOf(dir: string): Promise<void> {
   }
 }
 
+/** How long GitHub's answer that a branch has no pull request is good for. */
+const OFFER_MAX_AGE_MS = 60_000
+
+/** Where creating a pull request can be offered: a clean folder in Changes, or the list of pull requests. */
+function offersPull(): WorkingTree | null {
+  const tree = state.changes
+  if (tree?.status !== 'ready' || !tree.branch || tree.unborn || !tree.upstream) return null
+  if (state.view.kind === 'changes') return tree.changes.length === 0 ? tree : null
+  return showsList() && state.listKind === 'pr' ? tree : null
+}
+
+/** Asks whether the branch shown lacks a pull request, when that would be offered and is not known yet. */
+export async function loadPullOffer(): Promise<void> {
+  const tree = offersPull()
+  const scope = scopeOf()
+  if (!tree || !scope) return
+  const key = [tree.dir, tree.branch, tree.upstream, tree.head, tree.ahead].join('|')
+  if (state.pullOffer?.key === key && Date.now() - state.pullOffer.at < OFFER_MAX_AGE_MS) return
+  const known = state.pullOffer?.key === key && state.pullOffer.offer
+  setState({ pullOffer: { key, at: Date.now(), offer: known } })
+  const { offer } = await request('pull.offer', scope, { timeoutMs: 60_000 }).catch(() => ({ offer: false }))
+  if (stillShows(scope))
+    setState((s) => (s.pullOffer?.key === key ? { pullOffer: { key, at: Date.now(), offer } } : {}))
+}
+
+/** Reads what the pull request would hold, for another repository or target branch when one is picked. */
+export async function planPull(picked: { target?: string; base?: string } = {}): Promise<void> {
+  const scope = scopeOf()
+  if (!scope) return
+  const before = state.pullForm
+  setState({ pullForm: { ...(before ?? { title: '', body: '', draft: true }), plan: null, error: null } })
+  try {
+    const plan = await request('pull.plan', { ...scope, ...picked }, { timeoutMs: 90_000 })
+    if (!stillShows(scope)) return
+    // words already there stay; only an untouched form takes the commits'
+    setState((s) =>
+      s.pullForm
+        ? {
+            pullForm: { ...s.pullForm, plan, title: s.pullForm.title || plan.title, body: s.pullForm.body || plan.body }
+          }
+        : {}
+    )
+  } catch (error) {
+    // the form as it was comes back, with the reason
+    if (stillShows(scope))
+      setState((s) =>
+        s.pullForm ? { pullForm: { ...s.pullForm, plan: before?.plan ?? null, error: errorText(error) } } : {}
+      )
+  }
+}
+
+export function editPull(patch: Partial<Pick<PullForm, 'title' | 'body' | 'draft'>>): void {
+  setState((s) => (s.pullForm ? { pullForm: { ...s.pullForm, ...patch } } : {}))
+}
+
+export function closePull(): void {
+  setState({ pullForm: null })
+}
+
+/** Opens the pull request as the form shows it, then shows it in the panel; one that exists by now is shown instead. */
+export async function createPull(): Promise<boolean> {
+  const scope = scopeOf()
+  const form = state.pullForm
+  if (!scope || !form?.plan || form.plan.blocked || !form.title.trim() || state.busy) return false
+  const { target, base, headOid } = form.plan
+  const { title, body, draft } = form
+  setState({ busy: t('busy.creatingPull'), notice: null, pullForm: { ...form, error: null } })
+  try {
+    const made = await request(
+      'pull.create',
+      { ...scope, target, base, headOid, title, body, draft },
+      { timeoutMs: 120_000 }
+    )
+    if (!stillShows(scope)) return true
+    setState({ pullForm: null, pullOffer: null })
+    showPullRequest(made.repo, made.number)
+    const text =
+      made.status === 'created' ? t('pull.created', made.number, made.repo) : t('pull.exists', made.number, made.repo)
+    setState({ notice: { tone: made.status === 'created' ? 'success' : 'warning', text } })
+    return true
+  } catch (error) {
+    if (stillShows(scope)) setState((s) => (s.pullForm ? { pullForm: { ...s.pullForm, error: errorText(error) } } : {}))
+    return false
+  } finally {
+    setState({ busy: null })
+  }
+}
+
 /** Opens a drafted question about these files under what asked for it, or closes it again. */
 export async function openAsk(key: string, paths: string[]): Promise<void> {
   if (state.ask?.key === key) return setState({ ask: null })
@@ -1112,7 +1216,9 @@ function resetFolder(): void {
     syncPlan: null,
     mergeUndo: null,
     changeFilter: '',
-    ask: null
+    ask: null,
+    pullOffer: null,
+    pullForm: null
   })
   branchesAt = 0
 }
@@ -1356,6 +1462,7 @@ export async function loadChanges(): Promise<void> {
       void loadCommits()
       if (!state.collapsed.includes('branches') && Date.now() - branchesAt > BRANCHES_MAX_AGE_MS) void loadBranches()
     }
+    void loadPullOffer()
   } catch (error) {
     if (stillOn(scope)) setState({ changesError: errorText(error) })
   }

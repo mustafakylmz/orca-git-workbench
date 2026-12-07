@@ -781,7 +781,44 @@ export const en = {
   'ask.working': 'This agent is working. A message now may interrupt it.',
   'ask.waiting': 'This agent is waiting for an answer, and a message now would be taken for it. Answer it first.',
   'ask.changed': 'Nothing was sent: what the agent is doing changed meanwhile. Look again, then press Send.',
-  'ask.gone': 'That agent is no longer in this worktree. Nothing was sent.'
+  'ask.gone': 'That agent is no longer in this worktree. Nothing was sent.',
+  'busy.creatingPull': 'Creating the pull request',
+  'pull.create': 'Create pull request',
+  'pull.createTitle':
+    'This branch is on GitHub and has no pull request yet. Opens a form; nothing is created until you confirm it.',
+  'pull.reading': 'Asking GitHub what it would contain...',
+  'pull.repository': 'Repository',
+  'pull.into': 'Into',
+  'pull.from': 'From',
+  'pull.yourFork': (repo: string) => `${repo} (the fork)`,
+  'pull.original': (repo: string) => `${repo} (the original)`,
+  'pull.toOriginal': (repo: string) =>
+    `This goes to ${repo}, the repository this one was forked from. Its maintainers will see it.`,
+  'pull.title': 'Title',
+  'pull.description': 'Description',
+  'pull.draft': 'Draft',
+  'pull.draftTitle': 'A draft cannot be merged and asks nobody for a review until you mark it ready.',
+  'pull.unpushed': (n: number) => `${s(n, 'commit is', 'commits are')} not pushed yet and will not be included.`,
+  'pull.holds': (commits: number, files: number) =>
+    `It will contain ${s(commits, 'commit', 'commits')}, ${s(files, 'file', 'files')}:`,
+  'pull.confirmDraft': (repo: string) => `Create draft in ${repo}`,
+  'pull.confirm': (repo: string) => `Create in ${repo}`,
+  'pull.creating': 'Creating...',
+  'pull.safety': 'It is opened on GitHub, where others can see it. Nothing is pushed.',
+  'pull.show': 'Show it',
+  'pull.created': (n: number, repo: string) => `Created #${n} in ${repo}`,
+  'pull.exists': (n: number, repo: string) => `This branch already has an open pull request: #${n} in ${repo}.`,
+  'pull.noCommits': (head: string, base: string) =>
+    `There is nothing to open: every pushed commit of ${head} is already in ${base}.`,
+  'pull.sameBranch': (name: string) => `${name} cannot go into itself. Pick another target branch.`,
+  'pull.notPushed': (branch: string) => `${branch} is not on GitHub: push it first.`,
+  'pull.moved': (branch: string) =>
+    `${branch} got new commits on GitHub since this form was filled. Nothing was created: open the form again to see what it holds now.`,
+  'pull.noTitle': 'Write a title first.',
+  'pull.noSuchTarget': (repo: string) => `A pull request from this branch cannot go to ${repo}.`,
+  'pull.noSuchBase': (base: string, repo: string) => `${repo} has no branch named ${base}.`,
+  'pull.unclear': (repo: string) =>
+    `gh did not say which pull request it created. Check ${repo} on GitHub before you try again.`
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

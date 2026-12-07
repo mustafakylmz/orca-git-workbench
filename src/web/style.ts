@@ -372,6 +372,11 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .drawer.ask { margin: 2px 0 6px; }
 .drawer.ask textarea { min-height: 84px; }
 .ask-note { margin: 0; padding: 2px 6px 6px; }
+/* creating a pull request: where it goes first, then its words and its files */
+.pull-form .status-foot { border-top: 1px solid var(--border); }
+.pull-way { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 6px 8px; font-size: 11px; }
+.pull-files { max-height: 196px; overflow-y: auto; margin: 0 -10px; }
+.pull-files .file-main { padding-left: 10px; cursor: default; }
 /* finding a file in a long list */
 .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .filter-field { position: relative; display: flex; flex: 1; min-width: 0; }

@@ -757,5 +757,40 @@ export const tr: Messages = {
   'ask.working': 'Bu ajan çalışıyor. Şimdi gönderilen mesaj işini bölebilir.',
   'ask.waiting': 'Bu ajan bir cevap bekliyor; şimdi gönderilen mesaj o cevap sayılır. Önce onu cevaplayın.',
   'ask.changed': "Hiçbir şey gönderilmedi: ajanın durumu bu arada değişti. Yeniden bakıp Gönder'e basın.",
-  'ask.gone': "O ajan artık bu worktree'de değil. Hiçbir şey gönderilmedi."
+  'ask.gone': "O ajan artık bu worktree'de değil. Hiçbir şey gönderilmedi.",
+  'busy.creatingPull': 'Pull request oluşturuluyor',
+  'pull.create': 'Pull request oluştur',
+  'pull.createTitle':
+    "Bu branch GitHub'da ve henüz pull request'i yok. Bir form açar; siz onaylamadan hiçbir şey oluşturulmaz.",
+  'pull.reading': "Neleri içereceği GitHub'a soruluyor...",
+  'pull.repository': 'Depo',
+  'pull.into': 'Hedef branch',
+  'pull.from': 'Kaynak branch',
+  'pull.yourFork': (repo) => `${repo} (fork)`,
+  'pull.original': (repo) => `${repo} (asıl depo)`,
+  'pull.toOriginal': (repo) => `Bu, fork'un alındığı asıl depoya gider: ${repo}. Oranın sorumluları görecek.`,
+  'pull.title': 'Başlık',
+  'pull.description': 'Açıklama',
+  'pull.draft': 'Taslak',
+  'pull.draftTitle': 'Taslak, siz hazır diye işaretleyene kadar merge edilemez ve kimseden inceleme istemez.',
+  'pull.unpushed': (n) => `${N(n)} commit henüz push edilmedi ve dahil olmayacak.`,
+  'pull.holds': (commits, files) => `İçereceği: ${N(commits)} commit, ${N(files)} dosya`,
+  'pull.confirmDraft': (repo) => `Taslağı oluştur: ${repo}`,
+  'pull.confirm': (repo) => `Oluştur: ${repo}`,
+  'pull.creating': 'Oluşturuluyor...',
+  'pull.safety': "GitHub'da açılır ve başkaları görebilir. Hiçbir şey push edilmez.",
+  'pull.show': 'Göster',
+  'pull.created': (n, repo) => `#${n} oluşturuldu: ${repo}`,
+  'pull.exists': (n, repo) => `Bu branch'in zaten açık bir pull request'i var: #${n}, ${repo}.`,
+  'pull.noCommits': (head, base) =>
+    `Açılacak bir şey yok: ${head} branch'inin push edilmiş tüm commit'leri zaten ${base} içinde.`,
+  'pull.sameBranch': (name) => `${name} kendisine merge edilemez. Başka bir hedef branch seçin.`,
+  'pull.notPushed': (branch) => `${branch} GitHub'da değil: önce push edin.`,
+  'pull.moved': (branch) =>
+    `Bu form doldurulduktan sonra ${branch} GitHub'da yeni commit'ler aldı. Hiçbir şey oluşturulmadı: şimdi ne içerdiğini görmek için formu yeniden açın.`,
+  'pull.noTitle': 'Önce bir başlık yazın.',
+  'pull.noSuchTarget': (repo) => `Bu branch'ten ${repo} deposuna pull request açılamaz.`,
+  'pull.noSuchBase': (base, repo) => `${repo} deposunda ${base} adlı bir branch yok.`,
+  'pull.unclear': (repo) =>
+    `gh hangi pull request'i oluşturduğunu söylemedi. Yeniden denemeden önce GitHub'da ${repo} deposuna bakın.`
 }
