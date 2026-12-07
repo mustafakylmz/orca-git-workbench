@@ -719,7 +719,7 @@ export const zh: Messages = {
   'ask.waiting': '此智能体正在等待回答，现在发送的消息会被当作那个回答。请先回答它。',
   'ask.changed': '未发送任何内容：智能体的状态在此期间发生了变化。请再看一眼，然后点击发送。',
   'ask.gone': '该智能体已不在此工作树中。未发送任何内容。',
-  'ask.stopped': '已在发送前停止：输入消息时，智能体开始等待回答或已关闭。部分内容可能留在其终端中。',
+  'ask.notHere': '该智能体在另一台机器上运行，无法读取此消息。未发送任何内容。',
   'busy.creatingPull': '正在创建PR',
   'pull.create': '创建PR',
   'pull.createTitle': '此分支已在 GitHub 上，但还没有PR。将打开一个表单；在你确认之前不会创建任何内容。',

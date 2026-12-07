@@ -721,7 +721,7 @@ export const zhHant: Messages = {
   'ask.waiting': '此代理程式正在等待回答，現在傳送的訊息會被當作那個回答。請先回答它。',
   'ask.changed': '未傳送任何內容：代理程式的狀態在此期間發生了變化。請再看一眼，然後按傳送。',
   'ask.gone': '該代理程式已不在此工作樹中。未傳送任何內容。',
-  'ask.stopped': '已在傳送前停止：輸入訊息時，代理程式開始等待回答或已關閉。部分內容可能留在其終端機中。',
+  'ask.notHere': '該代理程式在另一台機器上執行，無法讀取此訊息。未傳送任何內容。',
   'busy.creatingPull': '正在建立PR',
   'pull.create': '建立PR',
   'pull.createTitle': '此分支已在 GitHub 上，但還沒有PR。將開啟一個表單；在你確認之前不會建立任何內容。',

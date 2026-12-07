@@ -1,29 +1,7 @@
-import { spawnSync } from 'node:child_process'
-import { mkdtemp, readdir } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
 import { type Lang, MESSAGES, setLang } from '../i18n'
-import { ASKED_FILES, nameForAgent, questionAbout } from './agent-text'
-
-/** Names a file can have on some disk, each trying to send, run, hide or steer. */
-const HOSTILE = [
-  '$(touch pwned).ts',
-  '`touch pwned`.ts',
-  'a"; touch pwned; echo ".ts',
-  "a'; touch pwned; echo '.ts",
-  'a && touch pwned',
-  'a | touch pwned',
-  'a\ntouch pwned\n',
-  'a\r\ntouch pwned\r\n',
-  'a > pwned',
-  '%COMSPEC% & echo x> pwned',
-  '$([IO.File]::WriteAllText("pwned","x"))',
-  '\u001b[201~\rtouch pwned\r',
-  '\u009b201~\u0085touch pwned\u2028touch pwned',
-  'invoice\u202etxt.exe',
-  '!touch pwned'
-]
+import { HOSTILE, runNothing } from '../test/shells'
+import { ASKED_FILES, nameForAgent, pointerTo, questionAbout } from './agent-text'
 
 test('a name is plain words: what could end a line, steer a terminal or mean something to a shell is spelled out', () => {
   assert.equal(nameForAgent('src/app/(shop)/[slug]/page ğü 日本.tsx'), '"src/app/(shop)/[slug]/page ğü 日本.tsx"')
@@ -31,9 +9,11 @@ test('a name is plain words: what could end a line, steer a terminal or mean som
   assert.equal(nameForAgent('a\nb\u001b\u202e'), '"a[U+000A]b[U+001B][U+202E]"')
   for (const name of HOSTILE) {
     const inner = nameForAgent(name).slice(1, -1)
-    assert.ok(!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}"'`$\\;&|<>!%^*?]/u.test(inner), inner)
+    assert.ok(!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Pi}\p{Pf}\u201a\u201e\uff02"'`$\\;&|<>!%^*?]/u.test(inner), inner)
   }
   assert.ok(nameForAgent('x'.repeat(5_000)).length < 400)
+  // an accent in two characters, as macOS writes it, is the letter
+  assert.equal(nameForAgent('cafe\u0301.ts'), '"caf\u00e9.ts"')
 })
 
 test('the question is one line in every language, names each file once and says how many more there are', () => {
@@ -60,23 +40,17 @@ test('the question is one line in every language, names each file once and says 
   )
 })
 
-test('typed into a shell the agent left behind, the question runs nothing', async () => {
-  const shells: [string, string[]][] =
-    process.platform === 'win32'
-      ? [
-          ['powershell', ['-NoProfile', '-NonInteractive', '-Command', '-']],
-          ['cmd', ['/q']],
-          ['bash', []]
-        ]
-      : [['sh', []]]
-  for (const [shell, args] of shells) {
-    const dir = await mkdtemp(join(tmpdir(), 'orca-gw-shell-'))
-    // the shell works: what is typed to it does run
-    const typed = (input: string) => spawnSync(shell, args, { cwd: dir, input, timeout: 30_000 })
-    if (typed('echo x > proof\n').error) continue
-    assert.deepEqual(await readdir(dir), ['proof'], shell)
-    for (const name of HOSTILE) typed(`${questionAbout([name])}\n`)
-    typed(`${questionAbout(HOSTILE)}\n`)
-    assert.deepEqual(await readdir(dir), ['proof'], shell)
+test('typed into a shell the agent left behind, a question in any language and where a message is run nothing', async () => {
+  const typed = [pointerTo('C:/Users/a b/Temp/git-workbench-message-x/message.md')]
+  try {
+    for (const lang of Object.keys(MESSAGES) as Lang[]) {
+      setLang(lang)
+      typed.push(questionAbout(HOSTILE))
+      // French puts a curly apostrophe, a quote to PowerShell, before the name
+      if (lang === 'en' || lang === 'fr') typed.push(...HOSTILE.map((name) => questionAbout([name])))
+    }
+  } finally {
+    setLang('en')
   }
+  await runNothing(typed)
 })

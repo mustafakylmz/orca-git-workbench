@@ -85,6 +85,8 @@ export type PullForm = {
 export type AskDraft = {
   /** What opened it, a file's row or the commit menu: one at a time. */
   key: string
+  /** The files it is about. */
+  paths: string[]
   text: string
   /** The agents of the folder shown; null while they are read. */
   recipients: AskRecipient[] | null
@@ -1216,7 +1218,7 @@ export async function openAsk(key: string, paths: string[]): Promise<void> {
   if (state.ask?.key === key) return setState({ ask: null })
   const scope = scopeOf()
   if (!scope || paths.length === 0) return
-  setState({ ask: { key, text: questionAbout(paths), recipients: null, to: null, error: null }, notice: null })
+  setState({ ask: { key, paths, text: questionAbout(paths), recipients: null, to: null, error: null }, notice: null })
   const answer = await request('ask.recipients', scope, { timeoutMs: 30_000 }).then(
     ({ recipients }) => ({ recipients, to: recipients[0]?.terminalId ?? null }),
     (error: unknown) => ({ recipients: [], error: errorText(error) })
@@ -1245,7 +1247,7 @@ export async function sendAsk(): Promise<boolean> {
   try {
     const { sent, state: now } = await request(
       'ask.send',
-      { ...scope, terminalId: to.terminalId, text: draft.text, seen: to.state },
+      { ...scope, terminalId: to.terminalId, text: draft.text, seen: to.state, paths: draft.paths },
       { timeoutMs: 30_000 }
     )
     if (sent) {

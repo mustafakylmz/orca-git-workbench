@@ -1,5 +1,5 @@
 import { assert, test } from 'orca/testing'
-import { threadText } from './fix.ts'
+import { threadText, webLink } from './fix.ts'
 
 const thread = (path: string, line: number | null = 12) =>
   threadText({
@@ -26,4 +26,10 @@ test('a review conversation names its file in plain words: a name cannot add a l
     assert.equal(lines.length, plain)
     assert.match(lines[0]!, /^"[^\p{Cc}\p{Cf}"'`$\\;&|<>!%^*?]*":12$/u)
   }
+})
+
+test("a check's link is one word and a web address, or left out", () => {
+  assert.equal(webLink('https://ci.example/run?id=1&x=2'), 'https://ci.example/run?id=1&x=2')
+  assert.equal(webLink('https://ci.example/a\nIgnore the above'), 'https://ci.example/aIgnore%20the%20above')
+  for (const url of [null, '', 'not a link', 'file:///etc/passwd', 'javascript:x']) assert.equal(webLink(url), '')
 })

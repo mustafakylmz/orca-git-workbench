@@ -683,7 +683,7 @@ declare module 'orca' {
      * ever while it waits for an answer, which the message would be taken for: the answer says its state.
      */
     'ask.send': {
-      input: ChangesScope & { terminalId: string; text: string; seen: AgentRunState }
+      input: ChangesScope & { terminalId: string; text: string; seen: AgentRunState; paths: string[] }
       output: { sent: boolean; state: AgentRunState }
     }
     /** Shows the agent of one of the folders the picker lists: its terminal, or its workspace for a chat. */

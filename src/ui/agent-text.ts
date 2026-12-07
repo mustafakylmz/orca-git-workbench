@@ -1,6 +1,7 @@
-// What the panel drafts for an agent about changed files. A file's name is anyone's text, and the
-// message is typed into a terminal: should the agent have left it, what is there is a shell. So a name
-// goes in as plain words that neither a terminal nor a shell can act on, and the draft is one line.
+// What the panel types to an agent. A name in it is anyone's text, and it is typed into a terminal: should
+// the agent have left, what is there is a shell. So a name goes in as plain words that neither a terminal
+// nor a shell can act on, and what is typed is one line: a question as drafted here, or where to read
+// the message (see server/message-file.ts).
 import { t } from '../i18n.ts'
 
 /** Names a question spells out before it says how many more there are. */
@@ -9,18 +10,25 @@ export const ASKED_FILES = 20
 const NAME_CHARS = 300
 
 /**
- * Characters that can end a line, steer a terminal, hide or reorder text, or mean something to a shell:
- * quotes, expansions, separators, redirections. Brackets, spaces and letters of any script are harmless.
+ * All but letters and digits of any script and the marks that mean nothing between quotes. What is left
+ * out can end a line, steer a terminal, hide or reorder text, or mean something to a shell; curly quotes
+ * too, which PowerShell takes for straight ones. So can the accents on their own (U+02B0 to U+036F) that
+ * Windows turns into quotes for a program that does not read Unicode.
  */
-const ACTIVE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}"'`$\\;&|<>!%^*?]/gu
+const ACTIVE = /[^\p{L}\p{M}\p{N} /._\-+=,:@#~()[\]{}]|[\u02b0-\u036f]/gu
 
 const spelled = (char: string) => `[U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}]`
 
-/** A file's path in quotes, each active character spelled by its number: `a[U+0024](x).ts`. */
+/** A path, branch or title in quotes, each active character spelled by its number: `a[U+0024](x).ts`. */
 export function nameForAgent(path: string): string {
-  const name = [...path].slice(0, NAME_CHARS).join('')
-  return `"${name.replace(ACTIVE, spelled)}${name.length < path.length ? '…' : ''}"`
+  const chars = [...path.normalize('NFC')]
+  const name = chars.slice(0, NAME_CHARS).join('')
+  return `"${name.replace(ACTIVE, spelled)}${chars.length > NAME_CHARS ? '…' : ''}"`
 }
+
+/** Where the agent reads a message kept in a file. Its first word is no command anywhere. */
+export const pointerTo = (file: string): string =>
+  `My message for you is in the file "${file}". Read it, do what it says, and answer in its language.`
 
 /** Asks why these files changed, in the panel's language, so the answer comes in it too. */
 export function questionAbout(paths: readonly string[]): string {

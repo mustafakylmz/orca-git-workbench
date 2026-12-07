@@ -5,6 +5,8 @@
 import type { OrcaWorkerApi } from 'orca/worker'
 import { t } from '../i18n.ts'
 import type { AgentRunState, AgentState, AskRecipient } from '../protocol.ts'
+import { pointerTo, questionAbout } from '../ui/agent-text.ts'
+import { keepMessage } from './message-file.ts'
 import { samePath } from './workspace.ts'
 
 type Host = OrcaWorkerApi['host']
@@ -111,75 +113,69 @@ async function stateNow(host: Host, workspaceId: string | null, terminalId: stri
   return agents.find((each) => each.terminalId === terminalId)?.state ?? null
 }
 
+/** Whether a terminal of the focused workspace is on this machine, where the agent can read our files. */
+async function onThisMachine(host: Host, terminalId: string): Promise<boolean> {
+  const rows = (await listed(host)).filter((row) => row.hostId === null || row.hostId === 'local')
+  const holds = await Promise.all(
+    rows.map(({ id }) =>
+      host.call('terminal.list', { workspaceId: id }).then(
+        ({ terminals }) => terminals.some((terminal) => terminal.id === terminalId),
+        () => false
+      )
+    )
+  )
+  return holds.includes(true)
+}
+
+type Message = { terminalId: string; workspaceId: string | null; text: string; seen: AgentRunState }
+
 /**
- * Types a message to an agent, if it is still in the state the person saw. Never to one that waits for
- * an answer: the Enter that sends the message would be that answer, and could approve something. A long
- * message takes several calls, so the agent is looked at again before each.
+ * Gives an agent a message, if it is still in the state the person saw. Never one that waits for an
+ * answer: the Enter that sends the message would be that answer, and could approve something. The text
+ * itself stays in a file, whatever it holds, and one fixed line that says where is typed; only a line
+ * drafted here from cleaned names (`drafted`) is typed as it is.
  */
 export async function messageAgent(
   host: Host,
-  {
-    terminalId,
-    workspaceId,
-    text,
-    seen
-  }: { terminalId: string; workspaceId: string | null; text: string; seen: AgentRunState }
+  { terminalId, workspaceId, text, seen }: Message,
+  drafted = false
 ): Promise<{ sent: boolean; state: AgentRunState }> {
-  const state = await stateNow(host, workspaceId, terminalId)
-  if (!state) throw new Error(t('ask.gone'))
-  if (state !== seen || NEEDS_A_PERSON.includes(state)) return { sent: false, state }
-  // a state that cannot be read is no state to press Enter in
-  const look = () => stateNow(host, workspaceId, terminalId).catch(() => null)
-  const { accepted } = await sendToAgent(host, terminalId, text, look)
-  if (!accepted) throw new Error(t('store.notAccepted'))
-  return { sent: true, state }
+  const typed = drafted && text.length <= TYPED_CHARS
+  if (!typed && workspaceId === null && !(await onThisMachine(host, terminalId))) throw new Error(t('ask.notHere'))
+  const kept = typed ? null : await keepMessage(text)
+  let sent = false
+  try {
+    // the last thing looked at before it is typed
+    const state = await stateNow(host, workspaceId, terminalId)
+    if (!state) throw new Error(t('ask.gone'))
+    if (state !== seen || NEEDS_A_PERSON.includes(state)) return { sent, state }
+    sent = (await typeLine(host, terminalId, kept ? pointerTo(kept.file) : text)).accepted
+    if (!sent) throw new Error(t('store.notAccepted'))
+    return { sent, state }
+  } finally {
+    if (!sent) await kept?.forget()
+  }
 }
 
-/** Types a question to an agent of this folder, and to no other. */
+/** Gives a question about these files to an agent of this folder, and to no other. */
 export async function askAgent(
   host: Host,
   dir: string,
-  { terminalId, text, seen }: { terminalId: string; text: string; seen: AgentRunState }
+  { terminalId, text, seen, paths }: Omit<Message, 'workspaceId'> & { paths: string[] }
 ): Promise<{ sent: boolean; state: AgentRunState }> {
   const agent = (await agentsIn(host, dir)).agents.find((each) => each.terminalId === terminalId)
   if (!agent) throw new Error(t('ask.gone'))
-  return messageAgent(host, { terminalId, workspaceId: agent.workspaceId, text, seen })
+  // words the person changed are theirs, and can be a command as well as any other text
+  const drafted = paths.length > 0 && text === questionAbout(paths)
+  return messageAgent(host, { terminalId, workspaceId: agent.workspaceId, text, seen }, drafted)
 }
 
-/** `terminal.sendText` takes at most this many characters per call. */
-const SEND_CHUNK = 4_000
+/** `terminal.sendText` takes at most 4,000 characters, the marks of a paste among them. */
+const TYPED_CHARS = 3_900
 const PASTE_START = '\u001b[200~'
 const PASTE_END = '\u001b[201~'
 
-/**
- * Agent TUIs read typed newlines as Enter, so a multi-line message goes in as one bracketed paste,
- * split across calls when it is long, and is submitted once at the end. Between the calls `look` says
- * what the agent does: once it waits for an answer, or is gone and a shell may be there, Enter is not
- * pressed and the rest is not typed.
- */
-export async function sendToAgent(
-  host: Host,
-  terminalId: string,
-  text: string,
-  look: () => Promise<AgentRunState | null>
-): Promise<{ accepted: boolean }> {
-  // a log or comment carrying ESC[201~ would end the paste early and submit the rest line by line
-  const safe = text.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '')
-  const pasted = `${PASTE_START}${safe}${PASTE_END}`
-  for (let at = 0; at < pasted.length; at += SEND_CHUNK) {
-    const last = at + SEND_CHUNK >= pasted.length
-    const state = at === 0 ? 'working' : await look()
-    if (!state || NEEDS_A_PERSON.includes(state)) {
-      // the agent still reads a paste: it ends here, or the person's own keys would go into it
-      if (state) await host.call('terminal.sendText', { terminalId, text: PASTE_END, enter: false }).catch(() => null)
-      throw new Error(t('ask.stopped'))
-    }
-    const { accepted } = await host.call('terminal.sendText', {
-      terminalId,
-      text: pasted.slice(at, at + SEND_CHUNK),
-      enter: last
-    })
-    if (!accepted) return { accepted: false }
-  }
-  return { accepted: true }
+/** Types one line as a paste, which an agent's TUI takes whole, and presses Enter, all in one call. */
+function typeLine(host: Host, terminalId: string, line: string): Promise<{ accepted: boolean }> {
+  return host.call('terminal.sendText', { terminalId, text: `${PASTE_START}${line}${PASTE_END}`, enter: true })
 }

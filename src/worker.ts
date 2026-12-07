@@ -328,8 +328,8 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('ask.recipients', async (scope) => ({
     recipients: await askRecipients(orca.host, (await inChangesDir(scope)).dir)
   }))
-  orca.panels.handle('ask.send', async ({ terminalId, text, seen, ...scope }) =>
-    askAgent(orca.host, (await inChangesDir(scope)).dir, { terminalId, text: text.slice(0, 60_000), seen })
+  orca.panels.handle('ask.send', async ({ terminalId, text, seen, paths, ...scope }) =>
+    askAgent(orca.host, (await inChangesDir(scope)).dir, { terminalId, text: text.slice(0, 60_000), seen, paths })
   )
   orca.panels.handle('bot.context', ({ workspace }) => contextOf(workspace))
 

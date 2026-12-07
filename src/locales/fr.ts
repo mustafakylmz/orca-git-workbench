@@ -789,8 +789,7 @@ export const fr: Messages = {
   'ask.changed':
     'Rien n’a été envoyé : l’activité de l’agent a changé entre-temps. Regardez de nouveau, puis cliquez sur Envoyer.',
   'ask.gone': 'Cet agent n’est plus dans ce worktree. Rien n’a été envoyé.',
-  'ask.stopped':
-    'Arrêté avant l’envoi : pendant la saisie du message, l’agent s’est mis à attendre une réponse ou s’est fermé. Une partie du message est peut-être dans son terminal.',
+  'ask.notHere': 'Cet agent s’exécute sur une autre machine, où il ne peut pas lire le message. Rien n’a été envoyé.',
   'busy.creatingPull': 'Création de la pull request',
   'pull.create': 'Créer une pull request',
   'pull.createTitle':
