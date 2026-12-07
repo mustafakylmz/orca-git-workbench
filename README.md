@@ -6,7 +6,7 @@ Your workspace's Git in one [Orca](https://orca.dev) panel: the files you change
 
 It reads GitHub through the GitHub CLI you already signed in to, and your checkout through `git`: there is no token to create.
 
-Version 1.6.0, for Orca 1.4.260 or newer, in every language Orca's own interface comes in: English, Simplified and Traditional Chinese, Korean, Japanese, Spanish, French, Portuguese, Russian, Turkish and German.
+Version 1.7.0, for Orca 1.4.260 or newer, in every language Orca's own interface comes in: English, Simplified and Traditional Chinese, Korean, Japanese, Spanish, French, Portuguese, Russian, Turkish and German.
 
 | Repository and branch                                               | Changes                                           | Branches and merging                                       | Pull request                                          | List                                    |
 | ------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------- |
