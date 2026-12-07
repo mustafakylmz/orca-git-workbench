@@ -24,7 +24,7 @@ import {
 import { ChangesView } from './views/changes'
 import { IssueView } from './views/issue'
 import { Lightbox } from './views/lightbox'
-import { ListView } from './views/list'
+import { KindTabs, ListView } from './views/list'
 import { PullRequestView } from './views/pull-request'
 import { BotLine } from './views/bot'
 import { PickerBar, SwitchNotice } from './views/pickers'
@@ -202,6 +202,7 @@ export function App() {
     <${PickerBar} />
     <${SwitchNotice} />
     <${BotLine} />
+    <${KindTabs} />
     <${Body} />
     <${Lightbox} />
   </main>`

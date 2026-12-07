@@ -1,6 +1,6 @@
 // A repository's pull requests or issues in Orca's list style, the kind picked on top as GitHub's
 // repository tabs do, then Open and Closed. With no repository to show, what involves you everywhere.
-import type { Inbox, InboxItem, InboxSection, LinkedItem, ListKind } from '../../protocol'
+import type { Inbox, InboxItem, InboxSection, LinkedItem } from '../../protocol'
 import { parts, t } from '../../i18n'
 import { describeLinked, describeRow, rowStateOf } from '../../ui/format'
 import { html, useState } from '../../vendor/preact.mjs'
@@ -21,6 +21,7 @@ import {
   showIssue,
   showList,
   showPullRequest,
+  showsList,
   showWorkspace,
   mentionedKeys,
   shownMentions,
@@ -168,7 +169,7 @@ function Mentioned({ inbox }: { inbox: Inbox | null }) {
 }
 
 function Dashboard() {
-  const { inbox, listError } = useAppState()
+  const { inbox, listError, listKind } = useAppState()
   // what the agents named is known before GitHub answers: it shows at once, and through a failed load
   if (!inbox) {
     return html`<div class="stack" style="gap:16px">
@@ -176,11 +177,14 @@ function Dashboard() {
       ${listError ? null : html`<p class="empty">${t('list.loadingYours')}</p>`}
     </div>`
   }
+  const issues = html`<${Section} title=${t('list.yourIssues')} section=${inbox.issues} empty=${t('list.noIssues')} />`
+  // everything that involves you shows on both tabs, led by what the tab names
   return html`<div class="stack" style="gap:16px">
     <${Mentioned} inbox=${inbox} />
+    ${listKind === 'issue' ? issues : null}
     <${Section} title=${t('list.reviewRequests')} section=${inbox.review} empty=${t('list.noReviews')} />
     <${Section} title=${t('list.yourPulls')} section=${inbox.mine} empty=${t('list.noPulls')} />
-    <${Section} title=${t('list.yourIssues')} section=${inbox.issues} empty=${t('list.noIssues')} />
+    ${listKind === 'issue' ? null : issues}
   </div>`
 }
 
@@ -243,43 +247,54 @@ function mentionCount(kind: 'pr' | 'issue') {
 
 /**
  * Pull requests and issues, as GitHub's repository tabs, then the focused workspace's uncommitted
- * changes, as Orca's Source Control: one row of tabs leads to each.
+ * changes, as Orca's Source Control: one row of tabs leads to each. The app draws it once, above
+ * whatever is on screen: a view that loads, fails or knows no repository never takes it away.
  */
-export function KindTabs({ active }: { active: ListKind | 'changes' }) {
-  const { workspace } = useAppState()
+export function KindTabs() {
+  const { workspace, view, listKind } = useAppState()
+  const onList = showsList()
+  const active = onList ? listKind : view.kind === 'changes' || view.kind === 'issue' ? view.kind : 'pr'
+  // the tabs stay in reach far down a page: the next one starts at its top
+  const go = (show: () => void) => () => {
+    show()
+    scrollTo(0, 0)
+  }
   const repo = currentRepo()
   const count = changeCount()
   // Changes comes first, as the tab used every day; the repository's pull requests and issues follow
-  return html`<div class="tabs" role="group" aria-label=${repo ? t('list.whatToShowFor', repo) : t('list.whatToShow')}>
-    ${
-      workspace
-        ? html`<button
-            aria-pressed=${active === 'changes'}
-            class=${active === 'changes' ? 'tab active' : 'tab'}
-            onClick=${showChanges}
+  return html`<div class="tabbar">
+    <div class="tabs" role="group" aria-label=${repo ? t('list.whatToShowFor', repo) : t('list.whatToShow')}>
+      ${
+        workspace
+          ? html`<button
+              aria-pressed=${active === 'changes'}
+              class=${active === 'changes' ? 'tab active' : 'tab'}
+              title=${t('common.changes')}
+              onClick=${go(showChanges)}
+            >
+              <${Icon} name="fileDiff" size=${14} /><span class="truncate">${t('common.changes')}</span
+              >${count > 0 ? html`<span class="tag">${count}</span>` : null}
+            </button>`
+          : null
+      }
+      ${(
+        [
+          ['pr', t('common.pullRequests'), 'gitPullRequest'],
+          ['issue', t('common.issues'), 'circleDot']
+        ] as const
+      ).map(
+        ([value, label, icon]) =>
+          html`<button
+            aria-pressed=${active === value}
+            class=${active === value ? 'tab active' : 'tab'}
+            title=${label}
+            onClick=${go(() => (onList ? setListKind(value) : showList(value)))}
           >
-            <${Icon}
-              name="fileDiff"
-              size=${14}
-            />${t('common.changes')}${count > 0 ? html`<span class="tag">${count}</span>` : null}
+            <${Icon} name=${icon} size=${14} /><span class="truncate">${label}</span
+            >${repo ? mentionCount(value) : null}
           </button>`
-        : null
-    }
-    ${(
-      [
-        ['pr', t('common.pullRequests'), 'gitPullRequest'],
-        ['issue', t('common.issues'), 'circleDot']
-      ] as const
-    ).map(
-      ([value, label, icon]) =>
-        html`<button
-          aria-pressed=${active === value}
-          class=${active === value ? 'tab active' : 'tab'}
-          onClick=${() => (active === 'changes' ? showList(value) : setListKind(value))}
-        >
-          <${Icon} name=${icon} size=${14} />${label}${repo ? mentionCount(value) : null}
-        </button>`
-    )}
+      )}
+    </div>
   </div>`
 }
 
@@ -290,7 +305,6 @@ function Repository({ repo }: { repo: string }) {
   const total = data ? (listState === 'open' ? data.open : data.closed) : 0
   const own = workspacePullRequest()
   return html`<div class="stack">
-    <${KindTabs} active=${listKind} />
     <div class="state-tabs" role="group" aria-label=${t('list.openOrClosed', listKind)}>
       ${(['open', 'closed'] as const).map(
         (value) =>
@@ -358,7 +372,7 @@ export function ListView({ reason }: { reason?: string }) {
           </div>`
     }
     ${reason ? html`<p class="xs muted" style="margin:0 0 4px">${reason}</p>` : null}
-    <div class="stack" style="padding-top:12px">
+    <div class="stack" style="padding-top:4px">
       ${listError ? html`<p class="notice danger">${t('common.couldNotReachGitHub', listError)}</p>` : null}
       <${BotPulls} />
       <${RepoChips} />

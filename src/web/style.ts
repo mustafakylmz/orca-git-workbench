@@ -41,6 +41,8 @@ export const STYLES = `
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted-fg) 30%, transparent); border: 3px solid transparent; border-radius: 999px; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--muted-fg) 50%, transparent); }
 ::-webkit-scrollbar-corner { background: transparent; }
+/* what is scrolled to or focused stops below the pinned pickers and tabs */
+html { scroll-padding-top: 86px; }
 html, body { margin: 0; background: var(--surface); color: var(--fg); }
 body {
   font: 12px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
@@ -144,7 +146,8 @@ input:not([type]) { height: 24px; padding: 0 8px; }
 .pick-search { flex: none; }
 .pick-list { margin: 0; overflow: auto; }
 .list-row.active { background: var(--muted); outline: 1px solid var(--ring); outline-offset: -1px; }
-main.has-pickbar .topbar { top: 36px; }
+main.has-pickbar .tabbar { top: 36px; }
+main.has-pickbar .topbar { top: 82px; }
 .switch-notice { margin: 6px 0 2px; }
 .switch-notice .btn { flex: none; }
 .composer-box { position: relative; }
@@ -152,7 +155,7 @@ main.has-pickbar .topbar { top: 36px; }
 .composer-box .ai { position: absolute; top: 4px; right: 4px; }
 
 /* header */
-.topbar { position: sticky; top: 0; z-index: 2; background: var(--surface); display: flex; align-items: center; gap: 2px; margin: 0 -4px; padding: 6px 0; }
+.topbar { position: sticky; top: 46px; z-index: 2; background: var(--surface); display: flex; align-items: center; gap: 2px; margin: 0 -4px; padding: 6px 0; }
 .topbar .back { padding: 0 4px; color: var(--muted-fg); }
 .topbar .back:hover { color: var(--fg); }
 .header { padding: 2px 0 10px; display: flex; flex-direction: column; gap: 6px; }
@@ -193,6 +196,10 @@ h1 { font-size: 13px; font-weight: 600; line-height: 1.45; margin: 0; overflow-w
 .tab:hover { color: var(--fg); }
 .tab.active { background: var(--muted); color: var(--fg); }
 .count { font-size: 11px; font-variant-numeric: tabular-nums; }
+
+/* the panel's own tabs, pinned below the pickers on every view: in a narrow sidebar their words are cut, never a tab */
+.tabbar { position: sticky; top: 0; z-index: 3; height: 46px; margin: 0 -10px; padding: 8px 10px; background: var(--surface); }
+.tabbar .tab { flex: 1 1 auto; min-width: 0; }
 
 /* list rows, as Orca's check rows */
 .list { display: flex; flex-direction: column; margin: 0 -4px; }

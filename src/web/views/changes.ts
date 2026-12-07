@@ -44,7 +44,6 @@ import {
 import { AskDrawer } from './ask'
 import { BranchesSection } from './branches'
 import { CreatePull } from './create-pull'
-import { KindTabs } from './list'
 import {
   ActionButton,
   Age,
@@ -1067,8 +1066,7 @@ function Tree({ tree }: { tree: WorkingTree }) {
 /** The Changes view: what the picked worktree has not committed, pushed or pulled yet. */
 export function ChangesView() {
   const { changes, changesError, workspace, notice, busy } = useAppState()
-  return html`<div class="stack" style="padding-top:8px">
-    <${KindTabs} active="changes" />
+  return html`<div class="stack" style="padding-top:2px">
     ${
       notice?.undoCommit
         ? html`<div class=${`notice ${notice.tone} row wrap`} role="status">
