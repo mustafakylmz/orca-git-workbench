@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "git-workbench",
   "name": "Git Workbench",
-  "version": "1.7.2",
-  "description": "Your workspace's Git in one panel, laid out like Orca's Source Control: the repository and branch pickers side by side on top of every tab, every worktree of the project, live changes with file icons and line counts whose diffs open in Orca's editor, commit (AI message, amend, Commit & Push) and undo the last commit, with what each button does said in plain words, push, pull, sync, stash and branches, outgoing and incoming commits; every other branch against main and merging them after a conflict-checked preview, undone in one step; pull requests with what blocks the merge, checks, review and Fix with agent; issues; and Orca bots: the pull requests their work links, their workers' worktrees, and fixes handed to the bot.",
+  "version": "1.7.3",
+  "description": "Git client for Orca: stage, diff, commit (AI message), push, pull, stash, branches and worktrees in one Source Control–style panel. Merge branches after a conflict-checked preview, plus pull requests with checks, review and Fix with agent, GitHub issues and Orca bot worktrees.",
   "author": {
     "name": "mustafakylmz",
     "url": "https://github.com/mustafakylmz"

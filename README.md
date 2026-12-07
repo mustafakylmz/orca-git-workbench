@@ -1,12 +1,14 @@
 # Git Workbench
 
-Your workspace's Git in one [Orca](https://orca.dev) panel: the files you changed, with their diffs, staged, committed and pushed in place, the commits not pushed or pulled yet, and beside them the pull request, what blocks its merge, its checks and its review. It follows the focused workspace, so switching worktrees switches what it shows, and two compact buttons at the top of every tab pick the repository (any other worktree of the same project, a bot's included) and its branch.
+**Git Workbench is a complete Git client for [Orca](https://orca.dev): source control, diff viewer, commit, branch, merge, stash, worktree and GitHub pull request management in one panel.** Stage and commit changes (with an AI commit message), push, pull and sync, switch branches, merge other branches after a conflict-checked preview, and review pull requests with checks and **Fix with agent**, without leaving Orca. Made for developers who run several AI coding agents (Claude Code, Codex) in parallel git worktrees.
+
+In detail, it is your workspace's Git in one panel: the files you changed, with their diffs, staged, committed and pushed in place, the commits not pushed or pulled yet, and beside them the pull request, what blocks its merge, its checks and its review. It follows the focused workspace, so switching worktrees switches what it shows, and two compact buttons at the top of every tab pick the repository (any other worktree of the same project, a bot's included) and its branch.
 
 ![Git Workbench: changes, pull requests, review, Fix with agent and issues in one Orca panel](assets/cover.png)
 
 It reads GitHub through the GitHub CLI you already signed in to, and your checkout through `git`: there is no token to create.
 
-Version 1.7.2, for Orca 1.4.260 or newer, in every language Orca's own interface comes in: English, Simplified and Traditional Chinese, Korean, Japanese, Spanish, French, Portuguese, Russian, Turkish and German.
+Version 1.7.3, for Orca 1.4.260 or newer, in every language Orca's own interface comes in: English, Simplified and Traditional Chinese, Korean, Japanese, Spanish, French, Portuguese, Russian, Turkish and German.
 
 | Repository and branch                                               | Changes                                           | Branches and merging                                       | Pull request                                          | List                                    |
 | ------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------- |
