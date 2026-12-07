@@ -733,6 +733,8 @@ export const tr: Messages = {
   'agent.waiting': 'ajan sizi bekliyor',
   'agent.workingHere': 'Burada bir ajan çalışıyor, dosyalar hâlâ değişebilir',
   'agent.notOpened': 'Orca ajanı göstermedi. Çalışma alanını kenar çubuğundan açın.',
+  'merge.submoduleSwap': (paths) =>
+    `Hiçbir şey değiştirilmedi: yeni commit'ler dosyaları submodule'e ya da bir submodule'ü dosyalara çeviriyor (${paths}); bu panel bunu yapmaz. Terminalde merge edin ya da bu worktree'deki ajandan isteyin.`,
   'git.stashMoved': (stashes) =>
     `Stash listesi tam o anda değiştiği için şu stash artık listenin en üstünde: ${stashes}. Hiçbir şey kaybolmadı.`,
   'git.stashNotPutBack': (name, oid) =>

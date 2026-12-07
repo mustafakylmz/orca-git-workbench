@@ -725,6 +725,8 @@ export const ko: Messages = {
   'agent.waiting': '에이전트가 답을 기다림',
   'agent.workingHere': '여기서 에이전트가 작업 중이며 파일이 더 바뀔 수 있습니다',
   'agent.notOpened': 'Orca가 에이전트를 표시하지 않았습니다. 사이드바에서 워크스페이스를 여세요.',
+  'merge.submoduleSwap': (paths) =>
+    `아무것도 변경되지 않았습니다: 새 커밋이 파일을 서브모듈로, 또는 서브모듈을 파일로 바꿉니다(${paths}). 이 패널은 그렇게 하지 않습니다. 터미널에서 병합하거나 이 워크트리의 에이전트에게 요청하세요.`,
   'git.stashMoved': (stashes) =>
     `바로 그 순간 스태시 목록이 바뀌어 다음 스태시가 맨 위로 옮겨졌습니다: ${stashes}. 잃어버린 것은 없습니다.`,
   'git.stashNotPutBack': (name, oid) =>

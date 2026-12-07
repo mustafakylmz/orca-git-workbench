@@ -130,11 +130,34 @@ async function inTheWay(dir: string, moved: Moved[]): Promise<string[]> {
   return [...found].sort()
 }
 
-/** Why the folder cannot move from one commit to the other, as files Git does not track stand in the way. */
-export async function blockedByUntracked(dir: string, from: string, to: string): Promise<string | null> {
-  const files = await inTheWay(dir, await movedBetween(dir, from, to))
+/**
+ * Submodules that take the place of files or folders, or give theirs to some. Git leaves a submodule's
+ * folder to itself, so a checkout that died halfway there could not be taken back.
+ */
+export function submoduleSwaps(moved: Moved[]): string[] {
+  const within = (inner: string, outer: string) => inner === outer || inner.startsWith(`${outer}/`)
+  const files = moved.filter((one) => !one.submodule)
+  return moved
+    .filter((one) => one.submodule)
+    .filter(
+      ({ path, old, new: now }) =>
+        // a file on one side and a submodule on the other; a submodule that is only new, gone or moved on is none
+        (old.mode !== now.mode && !NO_BLOB.test(old.blob) && !NO_BLOB.test(now.blob)) ||
+        files.some((file) => within(file.path, path) || within(path, file.path))
+    )
+    .map((one) => one.path)
+}
+
+async function blockedMove(dir: string, moved: Moved[]): Promise<string | null> {
+  const swaps = submoduleSwaps(moved)
+  if (swaps.length > 0) return t('merge.submoduleSwap', some(swaps))
+  const files = await inTheWay(dir, moved)
   return files.length > 0 ? t('merge.inTheWay', some(files)) : null
 }
+
+/** Why the folder cannot move from one commit to the other, before anything is touched; null when it can. */
+export const blockedBetween = async (dir: string, from: string, to: string): Promise<string | null> =>
+  blockedMove(dir, await movedBetween(dir, from, to))
 
 /** Every tracked file with uncommitted changes. The panel's own list is cut at some length; this one never is. */
 async function changedFiles(dir: string): Promise<Set<string>> {
@@ -404,8 +427,8 @@ async function putBackFiles(
  */
 export async function fastForward(dir: string, from: string, to: string): Promise<void> {
   const moved = await movedBetween(dir, from, to)
-  const blocked = await inTheWay(dir, moved)
-  if (blocked.length > 0) throw new Error(t('merge.inTheWay', some(blocked)))
+  const blocked = await blockedMove(dir, moved)
+  if (blocked) throw new Error(blocked)
   const changed = await changedFiles(dir)
   // Git writes no file that already has uncommitted changes: it refuses, or finds nothing to do there
   const ours = moved.filter((one) => !one.submodule && !changed.has(one.path))

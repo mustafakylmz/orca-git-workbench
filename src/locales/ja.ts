@@ -733,6 +733,8 @@ export const ja: Messages = {
   'agent.waiting': 'エージェントが返答待ち',
   'agent.workingHere': 'ここでエージェントが作業中です。ファイルはまだ変わる可能性があります',
   'agent.notOpened': 'Orca がエージェントを表示しませんでした。サイドバーからワークスペースを開いてください。',
+  'merge.submoduleSwap': (paths) =>
+    `何も変更していません: 新しいコミットがファイルをサブモジュールに、またはサブモジュールをファイルに変えます (${paths})。このパネルでは行いません。ターミナルでマージするか、このワークツリーのエージェントに頼んでください。`,
   'git.stashMoved': (stashes) =>
     `ちょうどその瞬間にスタッシュの一覧が変わったため、次のスタッシュが一番上に移りました: ${stashes}。失われたものはありません。`,
   'git.stashNotPutBack': (name, oid) =>

@@ -20,7 +20,7 @@ import type {
 import { eachLimited } from './cache.ts'
 import { DIFF_BUFFER, diffOf, inTurn, lineCounts, onARemote, readStatus, type Status } from './changes.ts'
 import { gitReason, run } from './exec.ts'
-import { blockedByUntracked, fastForward } from './fast-forward.ts'
+import { blockedBetween, fastForward } from './fast-forward.ts'
 import { MAX_COMMIT_FILES, parseLog, parseNameStatus, withCounts, withStats } from './history.ts'
 import { diffCache, pageOf, parseNumstat, totalOf } from './stats.ts'
 import { samePath } from './workspace.ts'
@@ -375,7 +375,7 @@ export async function planMerge(dir: string, names: string[]): Promise<MergePlan
     baseHead: head,
     steps: detailed,
     uncommitted,
-    blocked: blockedBy(status) ?? (await blockedByUntracked(dir, head, final))
+    blocked: blockedBy(status) ?? (await blockedBetween(dir, head, final))
   }
 }
 

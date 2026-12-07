@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { assert, test } from 'orca/testing'
 import { run } from './exec.ts'
-import { fastForward, parseRawDiff } from './fast-forward.ts'
+import { blockedBetween, fastForward, parseRawDiff, submoduleSwaps } from './fast-forward.ts'
 
 const WINDOWS = process.platform === 'win32'
 
@@ -326,6 +326,51 @@ if (WINDOWS)
     // it was never written, so nothing is left to check
     assert.ok(/m_held\.txt/.test(said) && !said.includes('left as they are now'), said)
   })
+
+test('a file that becomes a submodule, or one that becomes files, is refused before anything is touched', async () => {
+  const repo = await ahead(
+    { a_sub: 'a file\n', 'b.txt': 'v1\n', 'm.bin': 'v1\n' },
+    { ...BOOM, 'b.txt': 'v2\n', 'm.bin': 'v2\n' }
+  )
+  // the next commit turns a_sub into a submodule, which only the index can say without one to check out
+  const { dir, git } = repo
+  await git('read-tree', repo.to)
+  await git('update-index', '--add', '--replace', '--cacheinfo', `160000,${repo.from},a_sub`)
+  const tree = await git('write-tree')
+  const to = await git('commit-tree', tree, '-p', repo.from, '-m', 'a submodule now')
+  await git('read-tree', repo.from)
+  await git('update-index', '-q', '--refresh')
+  await failing(repo, true)
+  const swapped = { ...repo, to }
+  const before = await snapshot(swapped)
+  const said = await fails(swapped, /./)
+  assert.deepEqual(await snapshot(swapped), before)
+  assert.ok(/^Nothing was changed: .*\(a_sub\)/.test(said), said)
+  assert.equal(await blockedBetween(dir, repo.from, to), said)
+
+  const [none, file, other] = ['0'.repeat(40), 'a'.repeat(40), 'b'.repeat(40)]
+  const swaps = (...records: string[]) => submoduleSwaps(parseRawDiff(records.map((each) => `${each}\0`).join('')))
+  const sub = (path: string) => [`:000000 160000 ${none} ${file} A`, path]
+  // only new, only gone or moved on: no file is concerned
+  assert.deepEqual(
+    swaps(
+      ...sub('lib'),
+      `:160000 160000 ${file} ${other} M`,
+      'vendor',
+      `:160000 000000 ${file} ${none} D`,
+      'old',
+      `:100644 100644 ${file} ${other} M`,
+      '.gitmodules'
+    ),
+    []
+  )
+  // in the place of a folder's files, under what was a file, and files where a submodule was
+  assert.deepEqual(swaps(...sub('lib'), `:100644 000000 ${file} ${none} D`, 'lib/a.c'), ['lib'])
+  assert.deepEqual(swaps(...sub('lib/inner'), `:100644 000000 ${file} ${none} D`, 'lib'), ['lib/inner'])
+  assert.deepEqual(swaps(`:160000 000000 ${file} ${none} D`, 'lib', `:000000 100644 ${none} ${file} A`, 'lib/a.c'), [
+    'lib'
+  ])
+})
 
 test('a commit someone makes meanwhile is theirs; what the merge wrote is still taken back', async () => {
   const repo = await ahead(

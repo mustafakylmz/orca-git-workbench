@@ -696,6 +696,8 @@ export const zh: Messages = {
   'agent.waiting': '智能体在等你',
   'agent.workingHere': '有智能体正在此处工作，文件可能还会变化',
   'agent.notOpened': 'Orca 未显示该智能体。请从侧边栏打开其工作区。',
+  'merge.submoduleSwap': (paths) =>
+    `未做任何更改：新提交将文件变为子模块，或将子模块变为文件（${paths}），此面板不执行这种操作。请在终端中合并，或让此工作树中的智能体来做。`,
   'git.stashMoved': (stashes) =>
     `储藏列表恰好在那一刻发生了变化，因此以下储藏现在位于最上方：${stashes}。没有丢失任何内容。`,
   'git.stashNotPutBack': (name, oid) =>

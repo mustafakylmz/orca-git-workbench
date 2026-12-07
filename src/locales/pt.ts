@@ -754,6 +754,8 @@ export const pt: Messages = {
   'agent.waiting': 'agente esperando você',
   'agent.workingHere': 'Há um agente trabalhando aqui; os arquivos ainda podem mudar',
   'agent.notOpened': 'O Orca não mostrou o agente. Abra o espaço de trabalho dele pela barra lateral.',
+  'merge.submoduleSwap': (paths) =>
+    `Nada foi alterado: os commits novos transformam arquivos em submódulo, ou um submódulo em arquivos (${paths}), e este painel não faz isso. Faça o merge num terminal ou peça ao agente deste worktree.`,
   'git.stashMoved': (stashes) =>
     `A lista de stashes mudou bem nesse momento, então este agora está no topo: ${stashes}. Nada foi perdido.`,
   'git.stashNotPutBack': (name, oid) =>

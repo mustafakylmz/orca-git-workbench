@@ -7,7 +7,7 @@ import type { DiffPage, MergeUndo, SyncOutcome, SyncPlan } from '../protocol.ts'
 import { baseOf, blockedBy, filesBetween, parseLeftRight, rangeFileDiff, simulate } from './branches.ts'
 import { inTurn, push, readStatus, type Status } from './changes.ts'
 import { gitReason, run } from './exec.ts'
-import { blockedByUntracked, fastForward } from './fast-forward.ts'
+import { blockedBetween, fastForward } from './fast-forward.ts'
 
 const git = (dir: string, args: string[], timeoutMs = 30_000) =>
   run('git', ['--no-optional-locks', '-C', dir, ...args], { timeoutMs, reason: gitReason })
@@ -94,7 +94,7 @@ async function planSync(dir: string, status: Status, base: string, head: string,
     fileCount,
     conflict: step.outcome === 'conflict',
     conflicts: step.conflicts,
-    blocked: blockedBy(status) ?? (await blockedByUntracked(dir, head, final))
+    blocked: blockedBy(status) ?? (await blockedBetween(dir, head, final))
   }
 }
 

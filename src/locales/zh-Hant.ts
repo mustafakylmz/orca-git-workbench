@@ -697,6 +697,8 @@ export const zhHant: Messages = {
   'agent.waiting': '代理程式在等你',
   'agent.workingHere': '有代理程式正在此處工作，檔案可能還會變動',
   'agent.notOpened': 'Orca 未顯示該代理程式。請從側邊欄開啟其工作區。',
+  'merge.submoduleSwap': (paths) =>
+    `未做任何變更：新提交將檔案變為子模組，或將子模組變為檔案（${paths}），此面板不執行這種操作。請在終端機中合併，或讓此工作樹中的代理程式來做。`,
   'git.stashMoved': (stashes) =>
     `擱置清單恰好在那一刻發生了變化，因此以下擱置現在位於最上方：${stashes}。沒有遺失任何內容。`,
   'git.stashNotPutBack': (name, oid) =>
