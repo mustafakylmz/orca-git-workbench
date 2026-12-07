@@ -34,7 +34,7 @@
     {
       "path": "assets/screenshot-pull-request.png",
       "caption": "A pull request: what blocks the merge, checks, conversation, files and commits",
-      "alt": "An open pull request in the panel: Ready to merge with the Merge button, tabs for conversation, checks, files and commits, the description and a review form"
+      "alt": "An open pull request in the panel: Ready to merge with the Merge button, tabs for conversation, checks, files and commits, the description and an approval"
     },
     {
       "path": "assets/screenshot-list.png",
