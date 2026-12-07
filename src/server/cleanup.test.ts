@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { assert, test } from 'orca/testing'
@@ -16,7 +16,7 @@ import {
   sortIgnored,
   type Surroundings
 } from './cleanup.ts'
-import { spellings } from '../test/spellings.ts'
+import { foldsCase, spellings } from '../test/spellings.ts'
 import { inTurn } from './changes.ts'
 import { run } from './exec.ts'
 import { removalArgs } from './workspace.ts'
@@ -179,7 +179,8 @@ test('no file Git ignores is lost unless a tool made it: settings, databases and
 })
 
 test('a folder is remade only by its well-known name, with nothing committed in it and nothing personal', () => {
-  const sorted = (ignored: string[], tracked: string[] = []) => sortIgnored(ignored, tracked)
+  const sorted = (ignored: string[], tracked: string[] = [], foldsCase = false) =>
+    sortIgnored(ignored, tracked, foldsCase)
   assert.deepEqual(sorted(['node_modules/a/b.js', 'node_modules/.env', 'x/__pycache__/a.pyc', 'target/app.jar']), {
     lost: [],
     remade: ['node_modules', 'target', 'x/__pycache__']
@@ -189,12 +190,31 @@ test('a folder is remade only by its well-known name, with nothing committed in 
     lost: ['build/me.local', 'my-dist/a.js', 'dist', 'cache/a'],
     remade: []
   })
+  // one folder on Windows and macOS, two on Linux
+  const cased = (foldsCase: boolean) => sorted(['x/build/temp.out'], ['X/Build/make.ts'], foldsCase)
+  assert.deepEqual(cased(true), { lost: ['x/build/temp.out'], remade: [] })
+  assert.deepEqual(cased(false), { lost: [], remade: ['x/build'] })
   // a repository inside is named as a folder
   assert.deepEqual(sorted(['node_modules/', 'node_modules/fork/']).lost, ['node_modules/', 'node_modules/fork/'])
   assert.deepEqual(sorted(['dist/data.db', 'dist/server.pem', 'dist/third-party-licenses.txt']), {
     lost: ['dist/data.db', 'dist/server.pem'],
     remade: ['dist']
   })
+})
+
+test('a source folder is one whatever the case Git has for it, where the disk does not tell', async () => {
+  const { main, dir, git, write, around } = await merged()
+  if (!foldsCase(dir)) return
+  // committed as Target, and target on disk, as after a rename Git did not see
+  await write('Target/make.ts')
+  await writeFile(join(dir, '.gitignore'), '*.out\n')
+  await git(dir, 'add', '.')
+  await git(dir, 'commit', '-q', '-m', 'source')
+  await git(main, 'merge', '-q', '--ff-only', 'feat/done')
+  await rename(join(dir, 'Target'), join(dir, 'target'))
+  await write('target/mine.out')
+  const { blockers } = await checkRemoval(main, { branch: 'feat/done', dir }, around)
+  assert.deepEqual(blockers, [t('clean.ignored', 'target/mine.out')])
 })
 
 test('nothing inside it, or reached from it, belongs to someone else', async () => {

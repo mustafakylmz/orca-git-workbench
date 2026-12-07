@@ -143,13 +143,19 @@ const inside = (path: string, folder: string) => {
 
 /**
  * Of the files Git ignores, those that would be lost for good, and the folders that can be made again: a
- * well-known one that holds nothing tracked, and for a build's nothing that looks like a person's.
+ * well-known one that holds nothing tracked, and for a build's nothing that looks like a person's. Where
+ * the disk does not tell `Build` from `build` (`foldsCase`), a file committed in one is in the other.
  */
-export function sortIgnored(ignored: string[], tracked: string[]): { lost: string[]; remade: string[] } {
+export function sortIgnored(
+  ignored: string[],
+  tracked: string[],
+  foldsCase: boolean
+): { lost: string[]; remade: string[] } {
+  const one = (path: string) => (foldsCase ? path.toLowerCase() : path)
   // a folder with anything committed in it is a source folder, whatever its name
   const sources = new Set<string>()
   for (const path of tracked)
-    for (let at = path.lastIndexOf('/'); at > 0; at = path.lastIndexOf('/', at - 1)) sources.add(path.slice(0, at))
+    for (let at = path.lastIndexOf('/'); at > 0; at = path.lastIndexOf('/', at - 1)) sources.add(one(path.slice(0, at)))
   const lost: string[] = []
   const remade = new Set<string>()
   for (const path of ignored) {
@@ -157,7 +163,7 @@ export function sortIgnored(ignored: string[], tracked: string[]): { lost: strin
     const at = parts
       .slice(0, -1)
       .findIndex(
-        (name, i) => (DEPENDENCIES.has(name) || BUILDS.has(name)) && !sources.has(parts.slice(0, i + 1).join('/'))
+        (name, i) => (DEPENDENCIES.has(name) || BUILDS.has(name)) && !sources.has(one(parts.slice(0, i + 1).join('/')))
       )
     const folder = at < 0 ? null : parts.slice(0, at + 1).join('/')
     const personal = at >= 0 && BUILDS.has(parts[at]!) && PERSONAL.test(path) && !WRITTEN_BY_BUILDS.test(path)
@@ -248,7 +254,8 @@ export async function checkRemoval(
 
   const tracked = flagged.map(([, path]) => path)
   const ignored = zeroEnded(await git(key, 'ls-files', '--others', '--ignored', '--exclude-standard', '-z'))
-  const { lost, remade } = sortIgnored(ignored, tracked)
+  // every worktree has a .git: found by another case, the disk folds case
+  const { lost, remade } = sortIgnored(ignored, tracked, existsSync(join(key, '.GIT')))
   if (lost.length > 0) blockers.push(t('clean.ignored', some(lost)))
 
   const found = await lookThrough(key, new Set(tracked))
