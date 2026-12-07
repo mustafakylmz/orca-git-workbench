@@ -296,7 +296,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('file.open', async ({ workspace, path, line }) => {
     const dir = await resolveWorkspaceDir(workspace)
     if (!dir) throw new Error(t('worker.noFolder'))
-    return openFile(dir, path, line)
+    return openFile(dir, await workspaces.selectorOf(workspace, dir), path, line)
   })
   orca.panels.handle('mentions.scan', async ({ workspace }) => {
     const dir = await resolveWorkspaceDir(workspace)
@@ -305,7 +305,8 @@ export default function activate(orca: OrcaWorkerApi): void {
     const focused = workspace.chat && all.includes(workspace.chat) ? workspace.chat : null
     const chats = focused ? [focused] : all
     if (!dir && chats.length === 0) return { mentions: [] }
-    const key = `${dir ?? workspace.id ?? workspace.displayName}${focused ? `|${focused}` : ''}`
+    // by workspace before folder: folder workspaces sharing one folder each have their own chats
+    const key = `${workspace.id ?? dir ?? workspace.displayName}${focused ? `|${focused}` : ''}`
     return { mentions: await mentions.scan({ key, dir, chats }) }
   })
   orca.panels.handle('questions.get', async ({ workspace }) => {
@@ -516,9 +517,10 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (!row) throw new Error(t('git.noSuchChange', path))
     // a nested worktree or repository is a whole checkout of its own: it has no diff here
     if (area === 'untracked' && isFolderRow(path)) throw new Error(t('git.nestedNoDiff', path))
+    const selector = await workspaces.selectorOf(scope.workspace, dir)
     // a conflict is resolved in the file itself, its markers in view
-    if (area === 'conflict') return openFile(dir, path, null)
-    return openDiff(dir, path, area === 'staged')
+    if (area === 'conflict') return openFile(dir, selector, path, null)
+    return openDiff(dir, selector, path, area === 'staged')
   })
   orca.panels.handle('changes.action', async ({ action, ...scope }) => {
     const candidate = await inChangesDir(scope)
@@ -665,7 +667,8 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (set !== undefined) await orca.host.call('storage.set', { key: 'newestFirst', value: set })
     return { on: (await orca.host.call('storage.get', { key: 'newestFirst' })).value === true }
   })
-  orca.panels.handle('changes.open', async ({ path, ...scope }) =>
-    openFile((await inChangesDir(scope)).dir, path, null)
-  )
+  orca.panels.handle('changes.open', async ({ path, ...scope }) => {
+    const { dir } = await inChangesDir(scope)
+    return openFile(dir, await workspaces.selectorOf(scope.workspace, dir), path, null)
+  })
 }

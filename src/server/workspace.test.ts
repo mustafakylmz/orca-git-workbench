@@ -1,4 +1,5 @@
-import { mkdir, mkdtemp, realpath, symlink } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, symlink, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { assert, hostError, test } from 'orca/testing'
@@ -426,4 +427,66 @@ test("in a bot's home the Changes tab also shows its workers' worktrees, on any 
     ['bot-1']
   )
   assert.equal(await orca.botHome(ref({ id: 'orca-w', branch: 'feat/x', terminalIds: ['t'] })), null)
+})
+
+test('a repository Orca registered as a folder is read without a terminal, and a folder without one is not', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'orca-gw-folder-')))
+  const init = (dir: string) => execFileSync('git', ['init', '-q', '-b', 'main', dir])
+  const repo = join(root, 'ads')
+  const bot = join(root, 'bot')
+  const plain = join(root, 'plain')
+  const broken = join(root, 'broken')
+  const inside = join(repo, 'inside')
+  init(repo)
+  init(bot)
+  await writeFile(join(bot, 'bot.json'), JSON.stringify({ id: 'bot-1', name: 'Bot' }))
+  for (const dir of [plain, broken, inside]) await mkdir(dir)
+  await mkdir(join(broken, '.git'))
+  const row = (id: string, path: string, projectId: string | null = null) => ({
+    id,
+    kind: 'folder',
+    name: id,
+    path,
+    branch: null,
+    projectId,
+    hostId: 'local'
+  })
+  const { host } = workspaceHost({
+    'workspace.list': () => ({
+      truncated: false,
+      workspaces: [
+        row('p-ads::ads', repo, 'p-ads'),
+        // a second workspace on the same folder
+        row('p-ads::ads::workspace:2', repo, 'p-ads'),
+        row('folder:bot', bot),
+        row('folder:plain', plain),
+        row('folder:broken', broken),
+        row('folder:inside', inside)
+      ]
+    }),
+    'project.list': () => ({
+      truncated: false,
+      projects: [{ id: 'p-ads', name: 'Ads', kind: 'folder', path: repo, hostId: 'local' }]
+    })
+  })
+  const orca = orcaWorkspaces(host, noWait)
+  for (const id of ['p-ads::ads', 'p-ads::ads::workspace:2']) {
+    assert.equal(await orca.resolveWorkspaceDir(ref({ id })), repo, id)
+    const { candidates, fallback } = await orca.changeCandidates(ref({ id }))
+    assert.deepEqual(
+      candidates.map((each) => [each.dir, each.project, each.focused, each.main]),
+      [[repo, 'Ads', true, true]]
+    )
+    assert.equal(fallback, repo)
+    // the path names both workspaces, so Orca's CLI is given the focused one's id
+    assert.equal(await orca.selectorOf(ref({ id }), repo), `id:${id}`)
+    assert.equal(await orca.selectorOf(ref({ id }), plain), `path:${plain}`)
+  }
+  // it is the repository's own checkout: never offered for removal
+  assert.equal(await orca.isMainCheckout(repo), true)
+  // a bot's home, a folder without Git, one whose .git is none and one inside another checkout have nothing to show
+  for (const id of ['folder:bot', 'folder:plain', 'folder:broken', 'folder:inside']) {
+    assert.equal(await orca.resolveWorkspaceDir(ref({ id })), null, id)
+    assert.equal(await orca.changesPlace(ref({ id }), null), null, id)
+  }
 })

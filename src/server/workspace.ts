@@ -1,5 +1,5 @@
 import { t } from '../i18n.ts'
-import { readFile, realpath } from 'node:fs/promises'
+import { readFile, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, join, posix, relative, resolve, sep, win32 } from 'node:path'
 import type { HostMethods } from 'orca/host'
 import type { OrcaWorkerApi } from 'orca/worker'
@@ -82,6 +82,25 @@ const shortBranch = (ref: string) => ref.replace(/^refs\/heads\//, '')
 /** One spelling per folder: a trailing slash, a symlink such as /tmp or a case difference on macOS do not make two. */
 export async function samePath(path: string): Promise<string> {
   return realpath(path).catch(() => resolve(path))
+}
+
+/**
+ * Whether a folder is a Git checkout of its own, whatever Orca registered it as. One that only sits
+ * inside another checkout is not: it would lend it that repository. Git refusing to read one that is
+ * there still counts, so the panel gives Git's reason instead of saying there is no repository.
+ */
+async function isCheckout(dir: string): Promise<boolean> {
+  const marked = await stat(join(dir, '.git')).then(
+    () => true,
+    () => false
+  )
+  if (!marked) return false
+  try {
+    const top = await run('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { timeoutMs: 10_000 })
+    return (await samePath(top.trim())) === (await samePath(dir))
+  } catch (error) {
+    return !/not a git repository/i.test(String(error))
+  }
 }
 
 /** An agent's TUI draws on the alternate screen, which `terminal.read` returns as rendered; a shell returns its scrollback, so a screen's worth is read. */
@@ -193,15 +212,38 @@ export function orcaWorkspaces(
     return named[0] ?? (candidates.length === 1 ? candidates[0] : undefined)
   }
 
+  const checkouts = new Map<string, () => Promise<boolean>>()
   /**
-   * The folder of a workspace. A folder workspace without a terminal, a bot's home, has no folder
-   * to read: its chats are found by its id, its pull requests by the projects it links
-   * (`botProjects`), and its path would lend it the repository of whatever folder holds it.
+   * Whether a workspace's own folder is the one to read. Orca gives a project added as a folder no
+   * branch even when it is a Git repository, and one used through chats alone has no terminal: Git
+   * is asked then. A bot's home is never read, nor a folder without a repository of its own.
+   */
+  async function readsOwnFolder(row: Workspace, terminalIds: string[]): Promise<boolean> {
+    if (row.kind !== 'folder' || terminalIds.length > 0) return true
+    if ((await botHomeOf(row, terminalIds))?.id) return false
+    const known = checkouts.get(row.path) ?? cached(10_000, () => isCheckout(row.path))
+    checkouts.set(row.path, known)
+    return known()
+  }
+
+  /**
+   * The folder of a workspace. A bot's home has none to read: its chats are found by its id, its
+   * pull requests by the projects it links (`botProjects`), and its path would lend it the
+   * repository of whatever folder holds it.
    */
   async function resolveWorkspaceDir(workspace: WorkspaceRef): Promise<string | null> {
     const row = await findWorkspace(workspace)
-    if (!row || (row.kind === 'folder' && workspace.terminalIds.length === 0)) return null
-    return row.path
+    return row && (await readsOwnFolder(row, workspace.terminalIds)) ? row.path : null
+  }
+
+  /**
+   * How the `orca` CLI is told which workspace a folder is. Several folder workspaces can share one
+   * folder, whose path then names none of them: the focused one is named by its id.
+   */
+  async function selectorOf(workspace: WorkspaceRef, dir: string): Promise<string> {
+    const row = await findWorkspace(workspace)
+    if (row?.kind !== 'folder' || (await samePath(row.path)) !== (await samePath(dir))) return `path:${dir}`
+    return row.id.startsWith('identity:') ? row.id : `id:${row.id}`
   }
 
   /** A bot's home: a folder workspace without a terminal, holding the bot's bot.json. */
@@ -248,7 +290,7 @@ export function orcaWorkspaces(
   ): Promise<{ candidates: Candidate[]; fallback: string | null }> {
     const row = await findWorkspace(workspace)
     const known = await projects()
-    const home = row && !(row.kind === 'folder' && workspace.terminalIds.length === 0) ? row : null
+    const home = row && (await readsOwnFolder(row, workspace.terminalIds)) ? row : null
     const linked = home ? [] : await botProjects(workspace)
     const ids = home ? (home.projectId ? [home.projectId] : []) : linked.map((project) => project.id)
     const listed = await workspaces()
@@ -389,6 +431,7 @@ export function orcaWorkspaces(
     recentWorktrees,
     projects,
     resolveWorkspaceDir,
+    selectorOf,
     botHome,
     botHomes,
     botProjects,
@@ -417,10 +460,15 @@ export function insideWorktree(dir: string, path: string): string | null {
 }
 
 /** `orca file open` stays: the host's `editor.open` takes no line, and a review comment opens at its line. */
-export async function openFile(dir: string, path: string, line: number | null): Promise<{ opened: boolean }> {
+export async function openFile(
+  dir: string,
+  selector: string,
+  path: string,
+  line: number | null
+): Promise<{ opened: boolean }> {
   const target = insideWorktree(dir, path)
   if (!target) throw new Error(t('exec.outsideWorktree'))
-  const args = ['file', 'open', target, '--worktree', `path:${dir}`, '--focus']
+  const args = ['file', 'open', target, '--worktree', selector, '--focus']
   if (line && line > 0) args.push('--line', String(line))
   await orcaJson(args)
   return { opened: true }
@@ -431,10 +479,15 @@ export async function openFile(dir: string, path: string, line: number | null): 
  * Control does: `orca file diff` reads the file from the worktree, so even a huge one never passes
  * through the panel. Staged changes open the staged diff.
  */
-export async function openDiff(dir: string, path: string, staged: boolean): Promise<{ opened: boolean }> {
+export async function openDiff(
+  dir: string,
+  selector: string,
+  path: string,
+  staged: boolean
+): Promise<{ opened: boolean }> {
   const target = insideWorktree(dir, path)
   if (!target) throw new Error(t('exec.outsideWorktree'))
-  const args = ['file', 'diff', target, ...(staged ? ['--staged'] : []), '--worktree', `path:${dir}`, '--focus']
+  const args = ['file', 'diff', target, ...(staged ? ['--staged'] : []), '--worktree', selector, '--focus']
   await orcaJson(args, 30_000)
   return { opened: true }
 }

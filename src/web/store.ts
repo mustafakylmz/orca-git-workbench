@@ -489,7 +489,11 @@ export function sameWorkspace(a: WorkspaceRef | null, b: WorkspaceRef | null): b
   if (a.branch !== b.branch || a.displayName !== b.displayName) return false
   // a bot's chats share its home: another chat, once Orca names it, is another place to show
   if ((a.chat ?? null) !== (b.chat ?? null)) return false
-  if (a.terminalIds.length === 0 || b.terminalIds.length === 0) return a.terminalIds.length === b.terminalIds.length
+  if (a.terminalIds.length === 0 || b.terminalIds.length === 0) {
+    // two folders used through chats alone can share a name: only their ids tell them apart
+    const sameId = !a.id || !b.id || a.id === b.id
+    return sameId && a.terminalIds.length === b.terminalIds.length
+  }
   return a.terminalIds.some((id) => b.terminalIds.includes(id))
 }
 

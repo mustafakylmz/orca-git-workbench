@@ -815,6 +815,8 @@ test("a bot's chat is a place of its own only when Orca names it; an older Orca 
   assert.equal(sameWorkspace(home, { ...home }), true)
   assert.equal(sameWorkspace({ ...home, chat: 'chat-1' }, { ...home, chat: 'chat-2' }), false)
   assert.equal(sameWorkspace({ ...home, chat: null }, home), true)
+  // another folder of the same name, neither with a terminal, is another place
+  assert.equal(sameWorkspace({ ...home, id: 'folder-1' }, { ...home, id: 'folder-2' }), false)
 })
 
 test("Fix with agent lists the PR worktree's agents, then the focused workspace's, then the bot", () => {
