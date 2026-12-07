@@ -733,7 +733,7 @@ export const en = {
   'git.stashBusy': 'The stash list keeps changing, so nothing was dropped. Try again in a moment.',
   'git.stashConflicts':
     'The stash is applied, but some files conflict with what is here now: resolve them under Merge conflicts. The stash is kept.',
-  'git.stashAppliedKept': 'Applied the stash. It is kept, because some staged edits in it no longer fit here.',
+  'git.stashAppliedKept': 'Applied the files. The stash is kept, because what was staged in it no longer fits here.',
   'changes.findFile': 'Find a file or folder',
   'changes.clearFilter': 'Show every file again',
   'changes.noneFound': 'No changed file matches.',
@@ -756,7 +756,12 @@ export const en = {
   'agent.working': 'agent working',
   'agent.waiting': 'agent waiting for you',
   'agent.workingHere': 'Agent working here, files may still change',
-  'agent.notOpened': 'Orca did not show the agent. Open its workspace from the sidebar.'
+  'agent.notOpened': 'Orca did not show the agent. Open its workspace from the sidebar.',
+  'git.stashMoved': (stashes: string) =>
+    `The stash list changed at that very moment, so this one is now at its top: ${stashes}. Nothing was lost.`,
+  'git.stashNotPutBack': (name: string, oid: string) =>
+    `The stash list changed meanwhile and "${name}" was taken off it by mistake. It is not lost: git stash store ${oid} puts it back.`,
+  'git.stashUnclear': 'Git did not say which stash it dropped. Check the stash list before you go on.'
 }
 
 /** Every language has every key, with the same arguments: the compiler checks each table against English. */

@@ -16,7 +16,7 @@ import type {
   WorkingTree
 } from '../protocol.ts'
 import { gitReason, run } from './exec.ts'
-import { dropStash, popStash } from './stash.ts'
+import { dropStash, popStash, stashAll } from './stash.ts'
 import { pullUpstream } from './sync.ts'
 import { countLines, diffCache, pageOf, parseNumstat } from './stats.ts'
 
@@ -244,22 +244,13 @@ export function runChangeAction(dir: string, action: ChangeAction): Promise<stri
       case 'stash': {
         if (status.changes.length === 0) throw new Error(t('git.nothingToStash'))
         const message = action.message.trim() || t('git.stashDefault', status.branch ?? status.head ?? 'HEAD')
-        // no pathspec here, and `--literal-pathspecs` would make Git leave the untracked files behind
-        await run(
-          'git',
-          ['--no-optional-locks', '-C', dir, 'stash', 'push', '--include-untracked', '--message', message],
-          {
-            timeoutMs: 60_000,
-            reason: gitReason
-          }
-        )
+        await stashAll(dir, message)
         return t('git.stashed', status.changes.length)
       }
       case 'stashPop':
         return popStash(dir, action.oid)
       case 'stashDrop':
-        await dropStash(dir, action.oid)
-        return t('git.stashDropped')
+        return dropStash(dir, action.oid)
       case 'createBranch': {
         const name = await branchName(dir, action.name)
         await git(dir, ['switch', '--create', name])
@@ -328,20 +319,10 @@ export function switchBranch(dir: string, name: string, stash = false): Promise<
     const status = await readStatus(dir)
     if (status.changes.some((change) => change.area === 'conflict')) throw new Error(t('git.resolveFirst'))
     const from = status.branch ?? status.head ?? 'HEAD'
-    let stashed: string | null = null
-    if (stash && status.changes.length > 0) {
-      // without `--literal-pathspecs`, which would make Git leave the untracked files behind
-      const message = t('git.stashBeforeSwitch', from, name)
-      await run(
-        'git',
-        ['--no-optional-locks', '-C', dir, 'stash', 'push', '--include-untracked', '--message', message],
-        {
-          timeoutMs: 60_000,
-          reason: gitReason
-        }
-      )
-      stashed = (await git(dir, ['rev-parse', '--verify', '--quiet', 'refs/stash'], { timeoutMs: 5_000 })).trim()
-    }
+    const { made: stashed, oid } =
+      stash && status.changes.length > 0
+        ? await stashAll(dir, t('git.stashBeforeSwitch', from, name))
+        : { made: false, oid: null }
     let stderr = ''
     try {
       // Git's own words in English, so the refusal can be read; what the panel shows is translated
@@ -356,7 +337,7 @@ export function switchBranch(dir: string, name: string, stash = false): Promise<
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       // the switch moved nothing: the stash goes back where it came from, or stays listed if it cannot
-      if (stashed && !(await putBackStash(dir, stashed)))
+      if (stashed && !(oid && (await putBackStash(dir, oid))))
         throw new Error(`${t('git.switchFailed', name, reason)} ${t('git.stashKept')}`)
       const refusal = switchRefusal(stderr)
       if (refusal && 'worktree' in refusal) return { status: 'elsewhere', dir: refusal.worktree }

@@ -725,7 +725,7 @@ export const de: Messages = {
   'git.stashConflicts':
     'Der Stash ist angewendet, aber einige Dateien stehen in Konflikt mit dem jetzigen Stand: lösen Sie sie unter Merge-Konflikte. Der Stash bleibt erhalten.',
   'git.stashAppliedKept':
-    'Stash angewendet. Er bleibt erhalten, weil einige vorgemerkte Änderungen darin hier nicht mehr passen.',
+    'Die Dateien sind angewendet. Der Stash bleibt erhalten, weil das darin Vorgemerkte hier nicht mehr passt.',
   'changes.findFile': 'Datei oder Ordner finden',
   'changes.clearFilter': 'Wieder alle Dateien anzeigen',
   'changes.noneFound': 'Keine geänderte Datei passt.',
@@ -748,5 +748,11 @@ export const de: Messages = {
   'agent.working': 'Agent arbeitet',
   'agent.waiting': 'Agent wartet auf Sie',
   'agent.workingHere': 'Hier arbeitet ein Agent, Dateien können sich noch ändern',
-  'agent.notOpened': 'Orca hat den Agent nicht angezeigt. Öffnen Sie seinen Arbeitsbereich in der Seitenleiste.'
+  'agent.notOpened': 'Orca hat den Agent nicht angezeigt. Öffnen Sie seinen Arbeitsbereich in der Seitenleiste.',
+  'git.stashMoved': (stashes) =>
+    `Die Stash-Liste änderte sich genau in diesem Moment, daher steht dieser jetzt ganz oben: ${stashes}. Nichts ging verloren.`,
+  'git.stashNotPutBack': (name, oid) =>
+    `Die Stash-Liste änderte sich inzwischen, und „${name}“ wurde versehentlich entfernt. Er ist nicht verloren: git stash store ${oid} legt ihn zurück.`,
+  'git.stashUnclear':
+    'Git hat nicht gesagt, welchen Stash es verworfen hat. Prüfen Sie die Stash-Liste, bevor Sie weitermachen.'
 }

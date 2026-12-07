@@ -701,7 +701,7 @@ export const ko: Messages = {
   'git.stashBusy': '스태시 목록이 계속 바뀌어 아무것도 삭제하지 않았습니다. 잠시 후 다시 시도하세요.',
   'git.stashConflicts':
     '스태시를 적용했지만 일부 파일이 현재 내용과 충돌합니다: 병합 충돌에서 해결하세요. 스태시는 그대로 있습니다.',
-  'git.stashAppliedKept': '스태시를 적용했습니다. 스테이징된 편집 일부가 더 이상 맞지 않아 스태시는 남겨 두었습니다.',
+  'git.stashAppliedKept': '파일을 적용했습니다. 스테이징되어 있던 내용이 더 이상 맞지 않아 스태시는 남겨 두었습니다.',
   'changes.findFile': '파일 또는 폴더 찾기',
   'changes.clearFilter': '모든 파일 다시 표시',
   'changes.noneFound': '일치하는 변경 파일이 없습니다.',
@@ -724,5 +724,10 @@ export const ko: Messages = {
   'agent.working': '에이전트 작업 중',
   'agent.waiting': '에이전트가 답을 기다림',
   'agent.workingHere': '여기서 에이전트가 작업 중이며 파일이 더 바뀔 수 있습니다',
-  'agent.notOpened': 'Orca가 에이전트를 표시하지 않았습니다. 사이드바에서 워크스페이스를 여세요.'
+  'agent.notOpened': 'Orca가 에이전트를 표시하지 않았습니다. 사이드바에서 워크스페이스를 여세요.',
+  'git.stashMoved': (stashes) =>
+    `바로 그 순간 스태시 목록이 바뀌어 다음 스태시가 맨 위로 옮겨졌습니다: ${stashes}. 잃어버린 것은 없습니다.`,
+  'git.stashNotPutBack': (name, oid) =>
+    `그사이 스태시 목록이 바뀌어 "${name}"이(가) 실수로 빠졌습니다. 사라지지 않았습니다: git stash store ${oid}(으)로 되돌릴 수 있습니다.`,
+  'git.stashUnclear': 'Git이 어떤 스태시를 삭제했는지 알리지 않았습니다. 계속하기 전에 스태시 목록을 확인하세요.'
 }

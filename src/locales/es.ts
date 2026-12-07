@@ -722,7 +722,7 @@ export const es: Messages = {
   'git.stashConflicts':
     'El stash se aplicó, pero algunos archivos entran en conflicto con lo que hay ahora: resuélvelos en Conflictos de merge. El stash se conserva.',
   'git.stashAppliedKept':
-    'Stash aplicado. Se conserva porque algunos cambios del stage que contiene ya no encajan aquí.',
+    'Se aplicaron los archivos. El stash se conserva porque lo que tenía en el stage ya no encaja aquí.',
   'changes.findFile': 'Buscar un archivo o carpeta',
   'changes.clearFilter': 'Volver a mostrar todos los archivos',
   'changes.noneFound': 'Ningún archivo cambiado coincide.',
@@ -745,5 +745,10 @@ export const es: Messages = {
   'agent.working': 'agente trabajando',
   'agent.waiting': 'el agente te espera',
   'agent.workingHere': 'Hay un agente trabajando aquí; los archivos aún pueden cambiar',
-  'agent.notOpened': 'Orca no mostró el agente. Abre su espacio de trabajo desde la barra lateral.'
+  'agent.notOpened': 'Orca no mostró el agente. Abre su espacio de trabajo desde la barra lateral.',
+  'git.stashMoved': (stashes) =>
+    `La lista de stashes cambió justo en ese momento, así que este quedó arriba del todo: ${stashes}. No se perdió nada.`,
+  'git.stashNotPutBack': (name, oid) =>
+    `La lista de stashes cambió mientras tanto y «${name}» salió de ella por error. No se ha perdido: git stash store ${oid} lo devuelve.`,
+  'git.stashUnclear': 'Git no dijo qué stash eliminó. Revisa la lista de stashes antes de seguir.'
 }

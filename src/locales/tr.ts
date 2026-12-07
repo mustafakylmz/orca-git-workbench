@@ -709,7 +709,7 @@ export const tr: Messages = {
   'git.stashBusy': 'Stash listesi sürekli değişiyor, bu yüzden hiçbir şey silinmedi. Birazdan yeniden deneyin.',
   'git.stashConflicts':
     'Stash uygulandı ama bazı dosyalar buradaki halleriyle çakışıyor: onları Merge çakışmaları bölümünde çözün. Stash silinmedi.',
-  'git.stashAppliedKept': "Stash uygulandı. İçindeki stage'li bazı düzenlemeler artık buraya uymadığı için silinmedi.",
+  'git.stashAppliedKept': "Dosyalar uygulandı. Stash silinmedi, çünkü içinde stage'de olanlar artık buraya uymuyor.",
   'changes.findFile': 'Dosya ya da klasör bul',
   'changes.clearFilter': 'Tüm dosyaları yeniden göster',
   'changes.noneFound': 'Eşleşen değişmiş dosya yok.',
@@ -732,5 +732,10 @@ export const tr: Messages = {
   'agent.working': 'ajan çalışıyor',
   'agent.waiting': 'ajan sizi bekliyor',
   'agent.workingHere': 'Burada bir ajan çalışıyor, dosyalar hâlâ değişebilir',
-  'agent.notOpened': 'Orca ajanı göstermedi. Çalışma alanını kenar çubuğundan açın.'
+  'agent.notOpened': 'Orca ajanı göstermedi. Çalışma alanını kenar çubuğundan açın.',
+  'git.stashMoved': (stashes) =>
+    `Stash listesi tam o anda değiştiği için şu stash artık listenin en üstünde: ${stashes}. Hiçbir şey kaybolmadı.`,
+  'git.stashNotPutBack': (name, oid) =>
+    `Bu sırada stash listesi değişti ve "${name}" yanlışlıkla listeden çıktı. Kaybolmadı: git stash store ${oid} onu geri koyar.`,
+  'git.stashUnclear': "Git hangi stash'i sildiğini söylemedi. Devam etmeden önce stash listesine bakın."
 }

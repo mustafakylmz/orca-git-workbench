@@ -1,12 +1,12 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { assert, test } from 'orca/testing'
 import { t } from '../i18n.ts'
-import { listStashes, readStatus, runChangeAction } from './changes.ts'
+import { listStashes, readStatus, runChangeAction, switchBranch } from './changes.ts'
 import { run } from './exec.ts'
 import { commitFileDiff, MAX_COMMIT_FILES } from './history.ts'
-import { dropStash, popStash, stashFiles } from './stash.ts'
+import { dropStash, popStash, stashAll, stashFiles } from './stash.ts'
 
 async function repo() {
   const dir = await mkdtemp(join(tmpdir(), 'orca-gw-stash-'))
@@ -124,6 +124,133 @@ test('Drop removes the stash that was looked at, even when the list moves under 
   // dropped already, by another worktree: nothing else is dropped in its place
   await assert.rejects(dropStash(dir, oids.two!), /stash is gone/)
   assert.equal((await names()).length, after.length)
+})
+
+/** Four stashes, D the oldest and A on top, and what another worktree does between reading the list and the drop. */
+async function raced(target: string, meanwhile: (git: (...args: string[]) => Promise<string>) => Promise<unknown>) {
+  const { dir, git, write, stash, names } = await repo()
+  const oids: Record<string, string> = {}
+  for (const name of ['D', 'C', 'B', 'A']) {
+    await write('src/a.ts', `${name}\n`)
+    oids[name] = await stash(name)
+  }
+  let reads = 0
+  const said = await dropStash(dir, oids[target]!, async (at) => {
+    const list = await listStashes(at)
+    if (reads++ === 0) await meanwhile(git)
+    return list
+  })
+  return { said, left: await names() }
+}
+
+test('a list that moves under a drop loses and doubles nothing, and a stash that had to move is named', async () => {
+  // an earlier one goes: D slides into C's place, is dropped, and can only come back on top
+  const one = await raced('C', (git) => git('stash', 'drop', 'stash@{0}'))
+  assert.deepEqual(one.left, ['D', 'B'])
+  assert.equal(one.said, `${t('git.stashDropped')}. ${t('git.stashMoved', 'D')}`)
+  // two earlier ones go: C's old place is past the end of the list, so it is looked up again
+  const two = await raced('D', async (git) => {
+    await git('stash', 'drop', 'stash@{0}')
+    await git('stash', 'drop', 'stash@{0}')
+  })
+  assert.deepEqual([two.left, two.said], [['C'], t('git.stashDropped')])
+  // the list holds still: nothing moves and nothing more is said
+  const none = await raced('B', async () => undefined)
+  assert.deepEqual([none.left, none.said], [['A', 'C', 'D'], t('git.stashDropped')])
+})
+
+test('the panel takes stash actions of one repository in turn, whichever worktrees they come from', async () => {
+  const { dir, git, write, stash, names } = await repo()
+  const other = join(dir, '..', `${basename(dir)}-wt`)
+  await git('worktree', 'add', '-q', '-b', 'side', other)
+  const oids: string[] = []
+  for (let i = 0; i < 6; i++) {
+    await write('src/a.ts', `${i}\n`)
+    oids.push(await stash(`s${i}`))
+  }
+  // dropped all at once, from two worktrees: each takes its own, and what stays keeps its order
+  const drops = [0, 2, 3, 5].map((i) => runChangeAction(i % 2 ? dir : other, { kind: 'stashDrop', oid: oids[i]! }))
+  assert.deepEqual(new Set(await Promise.all(drops)), new Set([t('git.stashDropped')]))
+  assert.deepEqual(await names(), ['s4', 's1'])
+  await git('worktree', 'remove', '--force', other)
+})
+
+test("an answer of Git's that names no stash is never taken for success", async () => {
+  const { dir, write, stash, names } = await repo()
+  await write('src/a.ts', 'one\n')
+  const one = await stash('one')
+  await write('src/a.ts', 'two\n')
+  await stash('two')
+  const silent = async () => 'Verworfen.'
+  await assert.rejects(
+    dropStash(dir, one, listStashes, silent),
+    (error) => (error as Error).message === t('git.stashUnclear')
+  )
+  assert.deepEqual(await names(), ['two', 'one'])
+  // gone from the list, and it alone: then it was dropped, whatever the words
+  const quiet = async (at: string, ref: string) => {
+    await run('git', ['-C', at, 'stash', 'drop', '-q', ref])
+    return ''
+  }
+  assert.equal(await dropStash(dir, one, listStashes, quiet), t('git.stashDropped'))
+  assert.deepEqual(await names(), ['two'])
+})
+
+test('the panel knows its own stash from one another worktree makes at the same moment', async () => {
+  const { dir, git, write, names } = await repo()
+  const other = join(dir, '..', `${basename(dir)}-wt`)
+  await git('worktree', 'add', '-q', '-b', 'side', other)
+  await write('src/a.ts', 'mine\n')
+  let reads = 0
+  const { made, oid } = await stashAll(dir, 'before switching', async (at) => {
+    // another agent stashes, with the very same words, right after the panel did
+    if (reads++ === 1) {
+      await writeFile(join(other, 'src/b.ts'), 'theirs\n')
+      await run('git', ['-C', other, 'stash', 'push', '-q', '--message', 'before switching'])
+    }
+    return listStashes(at)
+  })
+  assert.equal(made, true)
+  assert.notEqual(oid, await git('rev-parse', 'refs/stash'))
+  assert.match(await git('show', `${oid}:src/a.ts`), /mine/)
+  assert.equal((await names()).length, 2)
+  // with nothing Git would stash, an older stash is never taken for a new one
+  assert.deepEqual(await stashAll(dir, 'before switching'), { made: false, oid: null })
+  await git('worktree', 'remove', '--force', other)
+
+  // a switch that fails puts back its own changes and leaves the other stashes alone
+  await git('stash', 'drop', '-q', 'stash@{1}')
+  await git('branch', 'feat')
+  await write('src/c.ts', 'mine\n')
+  await writeFile(
+    join(dir, '.git', 'hooks', 'reference-transaction'),
+    '#!/bin/sh\n[ "$1" = prepared ] && grep -q " HEAD$" && exit 1\nexit 0\n'
+  )
+  await chmod(join(dir, '.git', 'hooks', 'reference-transaction'), 0o755)
+  await assert.rejects(switchBranch(dir, 'feat', true))
+  await rm(join(dir, '.git', 'hooks', 'reference-transaction'))
+  assert.equal(await readFile(join(dir, 'src/c.ts'), 'utf8'), 'mine\n')
+  assert.deepEqual(await names(), ['before switching'])
+})
+
+test('a stash is dropped only once all of it is back: a file staged and then edited again keeps it', async () => {
+  const { dir, git, write, names } = await repo()
+  const lines = (first: string, last: string) =>
+    [first, ...Array.from({ length: 18 }, (_, i) => `line ${i + 2}`), last, ''].join('\n')
+  await write('src/b.ts', lines('line 1', 'line 20'))
+  await git('commit', '-q', '-am', 'long')
+  // one edit staged, then put back and another made in the same file: each part holds what the other lacks
+  await write('src/b.ts', lines('STAGED', 'line 20'))
+  await git('add', 'src/b.ts')
+  await write('src/b.ts', lines('line 1', 'WORKTREE'))
+  await git('stash', 'push', '-q', '--message', 'both')
+  const oid = await git('rev-parse', 'stash@{0}')
+  await write('src/b.ts', lines('MAIN', 'line 20'))
+  await git('commit', '-q', '-am', 'moved on')
+  assert.equal(await popStash(dir, oid), t('git.stashAppliedKept'))
+  assert.equal(await readFile(join(dir, 'src/b.ts'), 'utf8'), lines('MAIN', 'WORKTREE'))
+  assert.deepEqual(await names(), ['both'])
+  assert.match(await git('show', `${oid}^2:src/b.ts`), /^STAGED/)
 })
 
 test('applying takes the stash that was looked at, staged part and all, and drops it', async () => {

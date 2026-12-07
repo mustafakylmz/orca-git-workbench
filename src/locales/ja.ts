@@ -710,7 +710,7 @@ export const ja: Messages = {
   'git.stashConflicts':
     'スタッシュを適用しましたが、一部のファイルが現在の内容と競合しています: 「マージ競合」で解決してください。スタッシュは残してあります。',
   'git.stashAppliedKept':
-    'スタッシュを適用しました。ステージ済みの編集の一部がここに合わなくなったため、スタッシュは残してあります。',
+    'ファイルを適用しました。ステージされていた内容がここに合わなくなったため、スタッシュは残してあります。',
   'changes.findFile': 'ファイルやフォルダーを検索',
   'changes.clearFilter': 'すべてのファイルを再び表示',
   'changes.noneFound': '一致する変更ファイルはありません。',
@@ -732,5 +732,11 @@ export const ja: Messages = {
   'agent.working': 'エージェント作業中',
   'agent.waiting': 'エージェントが返答待ち',
   'agent.workingHere': 'ここでエージェントが作業中です。ファイルはまだ変わる可能性があります',
-  'agent.notOpened': 'Orca がエージェントを表示しませんでした。サイドバーからワークスペースを開いてください。'
+  'agent.notOpened': 'Orca がエージェントを表示しませんでした。サイドバーからワークスペースを開いてください。',
+  'git.stashMoved': (stashes) =>
+    `ちょうどその瞬間にスタッシュの一覧が変わったため、次のスタッシュが一番上に移りました: ${stashes}。失われたものはありません。`,
+  'git.stashNotPutBack': (name, oid) =>
+    `その間にスタッシュの一覧が変わり、「${name}」が誤って外れました。失われてはいません: git stash store ${oid} で元に戻せます。`,
+  'git.stashUnclear':
+    'Git がどのスタッシュを削除したかを示しませんでした。続ける前にスタッシュの一覧を確認してください。'
 }

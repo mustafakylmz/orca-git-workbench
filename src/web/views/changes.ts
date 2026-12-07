@@ -1070,7 +1070,7 @@ export function ChangesView() {
             : html`<p class="empty">${t('changes.reading')}</p>`
           : changes.status === 'none'
             ? html`<p class="empty">${changes.reason}</p>`
-            : html`<${Tree} tree=${changes} />`
+            : html`<${Tree} key=${changes.dir} tree=${changes} />`
     }
   </div>`
 }

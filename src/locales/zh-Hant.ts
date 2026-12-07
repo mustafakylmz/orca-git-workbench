@@ -677,7 +677,7 @@ export const zhHant: Messages = {
     `要刪除擱置「${message}」及其 ${N(n)} 個檔案（${list}）嗎？無法復原。`,
   'git.stashBusy': '擱置清單一直在變化，因此未刪除任何內容。請稍後再試。',
   'git.stashConflicts': '擱置已套用，但部分檔案與目前內容衝突：請在「合併衝突」中解決。擱置已保留。',
-  'git.stashAppliedKept': '已套用擱置。其中部分已暫存的編輯不再適用，因此保留了該擱置。',
+  'git.stashAppliedKept': '已套用檔案。其中已暫存的內容不再適用，因此保留了該擱置。',
   'changes.findFile': '尋找檔案或資料夾',
   'changes.clearFilter': '重新顯示所有檔案',
   'changes.noneFound': '沒有符合的已變更檔案。',
@@ -696,5 +696,10 @@ export const zhHant: Messages = {
   'agent.working': '代理程式工作中',
   'agent.waiting': '代理程式在等你',
   'agent.workingHere': '有代理程式正在此處工作，檔案可能還會變動',
-  'agent.notOpened': 'Orca 未顯示該代理程式。請從側邊欄開啟其工作區。'
+  'agent.notOpened': 'Orca 未顯示該代理程式。請從側邊欄開啟其工作區。',
+  'git.stashMoved': (stashes) =>
+    `擱置清單恰好在那一刻發生了變化，因此以下擱置現在位於最上方：${stashes}。沒有遺失任何內容。`,
+  'git.stashNotPutBack': (name, oid) =>
+    `擱置清單在此期間發生了變化，「${name}」被誤從清單中移除。它沒有遺失：git stash store ${oid} 可將其放回。`,
+  'git.stashUnclear': 'Git 未說明刪除了哪個擱置。繼續之前請檢查擱置清單。'
 }
