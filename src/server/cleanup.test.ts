@@ -16,6 +16,8 @@ import {
   sortIgnored,
   type Surroundings
 } from './cleanup.ts'
+import { spellings } from '../test/spellings.ts'
+import { inTurn } from './changes.ts'
 import { run } from './exec.ts'
 import { removalArgs } from './workspace.ts'
 
@@ -325,4 +327,45 @@ test('the merged branches name those with a worktree, never the main checkout', 
       { dir: '/b c', branch: null, locked: '', prunable: true }
     ]
   )
+})
+
+test('a removal waits for a write under way in that folder, and holds back the next, however each spells it', async () => {
+  for (const pick of [0, 1, 2, 3]) {
+    const { main, dir, write, around, remove } = await merged()
+    const spelled = spellings(dir)[pick]
+    if (!spelled) break
+    const order: string[] = []
+    let finish = () => {}
+    const writing = inTurn(dir, async () => {
+      await new Promise<void>((resolve) => (finish = resolve))
+      await write('late.txt')
+      order.push('written')
+    })
+    const removal = removeMerged(main, { branch: 'feat/done', dir: spelled }, around, remove).then(
+      () => order.push('removed'),
+      (error: Error) => order.push(error.message.includes('late.txt') ? 'refused' : error.message)
+    )
+    const after = inTurn(dir, async () => order.push('next'))
+    // long enough for a removal that does not wait to be through
+    await new Promise((resolve) => setTimeout(resolve, 1_500))
+    assert.deepEqual(order, [], spelled)
+    finish()
+    await Promise.all([writing, removal, after])
+    assert.deepEqual(order, ['written', 'refused', 'next'], spelled)
+    assert.ok(existsSync(join(dir, 'late.txt')))
+  }
+})
+
+test('someone in the folder is seen however Orca and Git spell it', async () => {
+  const { dir } = await merged()
+  for (const path of [dir, ...spellings(dir)]) {
+    const status = { state: 'inactive', unread: false, terminalCount: 1, lastActivityAt: null }
+    const host = {
+      call: async () => ({
+        workspaces: [{ id: 'a', kind: 'worktree', name: 'a', path, branch: 'x', hostId: 'local', status }]
+      })
+    } as unknown as Parameters<typeof activityIn>[0]
+    for (const asked of [dir, ...spellings(dir)])
+      assert.equal(await activityIn(host, asked), 'active', `${path} ${asked}`)
+  }
 })

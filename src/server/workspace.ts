@@ -330,7 +330,9 @@ export function orcaWorkspaces(
 
   /** The terminals of every workspace in a folder; several folder workspaces can share one, and one removed since the list was read has none. */
   async function terminalsIn(dir: string, withAgents = false): Promise<TerminalRow[]> {
-    const here = (await workspaces()).filter((row) => row.path === dir)
+    const key = await samePath(dir)
+    const rows = await Promise.all((await workspaces()).map(async (row) => ({ ...row, key: await samePath(row.path) })))
+    const here = rows.filter((row) => row.key === key)
     const lists = await Promise.all(
       here.map(async ({ id }) => {
         const [{ terminals }, running] = await Promise.all([

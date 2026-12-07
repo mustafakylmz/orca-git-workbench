@@ -1,7 +1,8 @@
-import { mkdir, mkdtemp, symlink } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { assert, hostError, test } from 'orca/testing'
+import { spellings } from '../test/spellings.ts'
 import { agentTerminal, chatSessions, insideWorktree, linkedProjectIds, orcaWorkspaces, samePath } from './workspace.ts'
 
 test('a PR file opens only inside its worktree', () => {
@@ -158,6 +159,21 @@ test('worktrees on this machine, with their short branch names', async () => {
       ['wt-main', 'main']
     ]
   )
+})
+
+test('the terminals of a folder are found however its path is spelled', async () => {
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'orca-gw-terminals-')))
+  const { host } = workspaceHost({
+    'workspace.list': () => ({ truncated: false, workspaces: [{ ...WORKSPACES[0], path: dir }, WORKSPACES[1]] })
+  })
+  const orca = orcaWorkspaces(host, noWait)
+  for (const spelled of [dir, ...spellings(dir)])
+    assert.deepEqual(
+      (await orca.terminalsIn(spelled)).map((row) => row.handle),
+      ['term_shell', 'term_agent'],
+      spelled
+    )
+  assert.deepEqual(await orca.terminalsIn(`${dir}-other`), [])
 })
 
 test('the terminals of a folder, with the agent each runs, survive a workspace that is gone', async () => {

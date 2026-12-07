@@ -2,6 +2,7 @@
 // conflicts, staged, unstaged and untracked, each file's diff, and the writes that panel offers.
 // Every path the panel sends must be one `git status` lists in the folder the worker resolved.
 import { t } from '../i18n.ts'
+import { realpathSync } from 'node:fs'
 import { lstat, readFile, rm, stat } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import type {
@@ -153,16 +154,29 @@ export async function pushTarget(
   return chosen ? { remote: chosen, ref: own, setUpstream: true } : null
 }
 
-/** One write at a time per folder: two clicks must not race for Git's index lock. */
 const queues = new Map<string, Promise<unknown>>()
-export function inTurn<T>(dir: string, work: () => Promise<T>): Promise<T> {
-  const next = (queues.get(dir) ?? Promise.resolve()).catch(() => undefined).then(work)
-  queues.set(dir, next)
+export function inQueue<T>(key: string, work: () => Promise<T>): Promise<T> {
+  const next = (queues.get(key) ?? Promise.resolve()).catch(() => undefined).then(work)
+  queues.set(key, next)
   const done = () => {
-    if (queues.get(dir) === next) queues.delete(dir)
+    if (queues.get(key) === next) queues.delete(key)
   }
   next.then(done, done)
   return next
+}
+
+/**
+ * One write at a time per folder: two clicks must not race for Git's index lock. Git and Orca spell one
+ * folder differently, so it goes by what is on disk, read at once to keep the order of the clicks.
+ */
+export function inTurn<T>(dir: string, work: () => Promise<T>): Promise<T> {
+  let key = resolve(dir)
+  try {
+    key = realpathSync.native(dir)
+  } catch {
+    // not there: its own name has to do
+  }
+  return inQueue(key, work)
 }
 
 /** The listed rows a request names, in the areas it may act on; a path `git status` does not list is refused. */

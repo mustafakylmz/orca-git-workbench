@@ -5,7 +5,7 @@
 import { resolve } from 'node:path'
 import { names, t } from '../i18n.ts'
 import type { CommitFile, StashContents, StashFile } from '../protocol.ts'
-import { inTurn, listStashes, readStatus } from './changes.ts'
+import { inQueue, listStashes, readStatus } from './changes.ts'
 import { gitReason, run } from './exec.ts'
 import { commitFiles, commitPaths } from './history.ts'
 import { samePath } from './workspace.ts'
@@ -77,7 +77,7 @@ export async function stashFiles(dir: string, oid: string): Promise<StashContent
  */
 export async function inStashTurn<T>(dir: string, work: () => Promise<T>): Promise<T> {
   const common = (await git(dir, ['rev-parse', '--git-common-dir'])).trim()
-  return inTurn(`stashes:${await samePath(resolve(dir, common))}`, work)
+  return inQueue(`stashes:${await samePath(resolve(dir, common))}`, work)
 }
 
 /**
