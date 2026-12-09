@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "git-workbench",
   "name": "Git for Agents",
-  "version": "1.7.3",
+  "version": "1.8.0",
   "description": "Run several AI agents in parallel worktrees and see where each one is: which worktree has an agent working, which files another worktree also changed, and ask an agent about a change.",
   "author": {
     "name": "mustafakylmz",
