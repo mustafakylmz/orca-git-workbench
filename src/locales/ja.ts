@@ -391,7 +391,7 @@ export const ja: Messages = {
     '直前のコミットはすでにリモートにあります。修正するには強制プッシュが必要ですが、このパネルは強制プッシュを行いません。',
   'git.amended': (head) => `直前のコミットを修正しました (現在 ${head})`,
   'git.nothingToStash': 'スタッシュする変更がありません。',
-  'git.stashDefault': (branch) => `Git Workbench (${branch})`,
+  'git.stashDefault': (branch) => `Git for Agents (${branch})`,
   'git.stashed': (n) => `${N(n)} 件の変更をスタッシュしました`,
   'git.noSuchStash': 'そのスタッシュはもうありません。',
   'git.stashApplied': 'スタッシュを適用して削除しました',
@@ -403,7 +403,7 @@ export const ja: Messages = {
   'git.switched': (name) => `${name} に切り替えました`,
   'git.switchedStashed': (name, from) =>
     `${name} に切り替えました。${from} の変更はスタッシュしました（Stashes から戻せます）`,
-  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}（${to} への切り替え前）`,
+  'git.stashBeforeSwitch': (from, to) => `Git for Agents: ${from}（${to} への切り替え前）`,
   'git.switchFailed': (name, reason) => `${name} に切り替えられませんでした: ${reason}`,
   'git.stashKept': '変更はスタッシュ一覧に残っています。',
   'git.noSuchCommit': (oid) => `${oid} はこのリポジトリのコミットではありません。`,

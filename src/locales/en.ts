@@ -407,7 +407,7 @@ export const en = {
     'The last commit is already on a remote: amending it would need a force push, which this panel never does.',
   'git.amended': (head: string) => `Amended the last commit, now ${head}`,
   'git.nothingToStash': 'There are no changes to stash.',
-  'git.stashDefault': (branch: string) => `Git Workbench on ${branch}`,
+  'git.stashDefault': (branch: string) => `Git for Agents on ${branch}`,
   'git.stashed': (n: number) => `Stashed ${s(n, 'change', 'changes')}`,
   'git.noSuchStash': 'That stash is gone.',
   'git.stashApplied': 'Applied and dropped the stash',
@@ -419,7 +419,7 @@ export const en = {
   'git.switched': (name: string) => `Switched to ${name}`,
   'git.switchedStashed': (name: string, from: string) =>
     `Switched to ${name}; the changes on ${from} are stashed, apply them from Stashes`,
-  'git.stashBeforeSwitch': (from: string, to: string) => `Git Workbench: ${from}, before switching to ${to}`,
+  'git.stashBeforeSwitch': (from: string, to: string) => `Git for Agents: ${from}, before switching to ${to}`,
   'git.switchFailed': (name: string, reason: string) => `Could not switch to ${name}: ${reason}`,
   'git.stashKept': 'Your changes are still in the stash list.',
   'git.noSuchCommit': (oid: string) => `${oid} is not a commit of this repository.`,

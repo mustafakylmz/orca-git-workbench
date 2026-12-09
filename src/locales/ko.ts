@@ -387,7 +387,7 @@ export const ko: Messages = {
     '마지막 커밋이 이미 원격에 있습니다. 수정하려면 강제 푸시가 필요한데, 이 패널은 강제 푸시를 하지 않습니다.',
   'git.amended': (head) => `마지막 커밋을 수정했습니다. 현재 ${head}`,
   'git.nothingToStash': '스태시할 변경 사항이 없습니다.',
-  'git.stashDefault': (branch) => `Git Workbench (${branch})`,
+  'git.stashDefault': (branch) => `Git for Agents (${branch})`,
   'git.stashed': (n) => `변경 사항 ${N(n)}개를 스태시했습니다`,
   'git.noSuchStash': '그 스태시는 더 이상 없습니다.',
   'git.stashApplied': '스태시를 적용하고 삭제했습니다',
@@ -399,7 +399,7 @@ export const ko: Messages = {
   'git.switched': (name) => `${name}(으)로 전환했습니다`,
   'git.switchedStashed': (name, from) =>
     `${name}(으)로 전환했습니다. ${from}의 변경 사항은 스태시했으며 Stashes에서 되돌릴 수 있습니다`,
-  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, ${to}(으)로 전환하기 전`,
+  'git.stashBeforeSwitch': (from, to) => `Git for Agents: ${from}, ${to}(으)로 전환하기 전`,
   'git.switchFailed': (name, reason) => `${name}(으)로 전환하지 못했습니다: ${reason}`,
   'git.stashKept': '변경 사항은 스태시 목록에 그대로 있습니다.',
   'git.noSuchCommit': (oid) => `${oid}은(는) 이 저장소의 커밋이 아닙니다.`,

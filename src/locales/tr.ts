@@ -390,7 +390,7 @@ export const tr: Messages = {
     'Son commit zaten bir remote üzerinde: onu değiştirmek force push gerektirir, bu panel ise asla force push yapmaz.',
   'git.amended': (head) => `Son commit değiştirildi, yeni hali ${head}`,
   'git.nothingToStash': "Stash'lenecek değişiklik yok.",
-  'git.stashDefault': (branch) => `Git Workbench: ${branch}`,
+  'git.stashDefault': (branch) => `Git for Agents: ${branch}`,
   'git.stashed': (n) => `${N(n)} değişiklik stash'lendi`,
   'git.noSuchStash': 'Bu stash artık yok.',
   'git.stashApplied': 'Stash uygulandı ve silindi',
@@ -402,7 +402,7 @@ export const tr: Messages = {
   'git.switched': (name) => `${name} branch'ine geçildi`,
   'git.switchedStashed': (name, from) =>
     `${name} branch'ine geçildi; ${from} üzerindeki değişiklikler stash'lendi, Stash'ler bölümünden geri alabilirsiniz`,
-  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, ${to} branch'ine geçmeden önce`,
+  'git.stashBeforeSwitch': (from, to) => `Git for Agents: ${from}, ${to} branch'ine geçmeden önce`,
   'git.switchFailed': (name, reason) => `${name} branch'ine geçilemedi: ${reason}`,
   'git.stashKept': 'Değişiklikleriniz hâlâ stash listesinde.',
   'git.noSuchCommit': (oid) => `${oid} bu deponun bir commit'i değil.`,

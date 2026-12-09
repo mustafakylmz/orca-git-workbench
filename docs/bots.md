@@ -1,4 +1,4 @@
-# Git Workbench and Orca bots
+# Git for Agents and Orca bots
 
 This is what the panel does in each bot situation, what was wrong with it up to 1.2.0, what 1.3
 changes, and what the plugin API cannot do yet. The audit was run on Orca 1.4.285 (plugin host

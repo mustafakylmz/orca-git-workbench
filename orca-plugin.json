@@ -1,9 +1,9 @@
 {
   "manifestVersion": 2,
   "id": "git-workbench",
-  "name": "Git Workbench",
+  "name": "Git for Agents",
   "version": "1.7.3",
-  "description": "Git client for Orca: stage, diff, commit (AI message), push, pull, stash, branches and worktrees in one Source Control–style panel. Merge branches after a conflict-checked preview, plus pull requests with checks, review and Fix with agent, GitHub issues and Orca bot worktrees.",
+  "description": "Run several AI agents in parallel worktrees and see where each one is: which worktree has an agent working, which files another worktree also changed, and ask an agent about a change.",
   "author": {
     "name": "mustafakylmz",
     "url": "https://github.com/mustafakylmz"
@@ -13,9 +13,14 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "Git Workbench beside its panel on the Changes tab: repository and branch pickers side by side, a commit box, then staged, changed and untracked files"
+    "alt": "Git for Agents beside its panel on the Changes tab: repository and branch pickers side by side, a commit box, then staged, changed and untracked files"
   },
   "screenshots": [
+    {
+      "path": "assets/screenshot-agents.png",
+      "caption": "Every worktree of the project, with the agent in it marked",
+      "alt": "The Changes tab of a worktree an agent works in, a file another worktree also changed tagged, and the worktree list with the agent in each one marked"
+    },
     {
       "path": "assets/screenshot-pickers.png",
       "caption": "The repository and its branch, side by side on every tab",

@@ -398,7 +398,7 @@ export const es: Messages = {
     'El último commit ya está en un remoto: modificarlo requeriría un push forzado, y este panel nunca lo hace.',
   'git.amended': (head) => `Último commit modificado, ahora ${head}`,
   'git.nothingToStash': 'No hay cambios que guardar en el stash.',
-  'git.stashDefault': (branch) => `Git Workbench en ${branch}`,
+  'git.stashDefault': (branch) => `Git for Agents en ${branch}`,
   'git.stashed': (n) => `${P(n, '# cambio guardado', '# cambios guardados')} en el stash`,
   'git.noSuchStash': 'Ese stash ya no existe.',
   'git.stashApplied': 'Stash aplicado y eliminado',
@@ -410,7 +410,7 @@ export const es: Messages = {
   'git.switched': (name) => `Cambiado a ${name}`,
   'git.switchedStashed': (name, from) =>
     `Cambiado a ${name}; los cambios de ${from} están en el stash, recupéralos desde Stashes`,
-  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, antes de cambiar a ${to}`,
+  'git.stashBeforeSwitch': (from, to) => `Git for Agents: ${from}, antes de cambiar a ${to}`,
   'git.switchFailed': (name, reason) => `No se pudo cambiar a ${name}: ${reason}`,
   'git.stashKept': 'Tus cambios siguen en la lista de stash.',
   'git.noSuchCommit': (oid) => `${oid} no es un commit de este repositorio.`,

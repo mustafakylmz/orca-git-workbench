@@ -419,7 +419,7 @@ export const ru: Messages = {
     'Последний коммит уже в удалённом репозитории: его изменение потребует принудительного push, а эта панель так никогда не делает.',
   'git.amended': (head) => `Последний коммит изменён, теперь ${head}`,
   'git.nothingToStash': 'Нет изменений для stash.',
-  'git.stashDefault': (branch) => `Git Workbench на ${branch}`,
+  'git.stashDefault': (branch) => `Git for Agents на ${branch}`,
   'git.stashed': (n) => `В stash: ${P(n, '# изменение', '# изменения', '# изменений')}`,
   'git.noSuchStash': 'Этого stash больше нет.',
   'git.stashApplied': 'Stash применён и удалён',
@@ -431,7 +431,7 @@ export const ru: Messages = {
   'git.switched': (name) => `Переключено на ${name}`,
   'git.switchedStashed': (name, from) =>
     `Переключено на ${name}; изменения из ${from} сохранены в stash, вернуть их можно в Stashes`,
-  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, перед переключением на ${to}`,
+  'git.stashBeforeSwitch': (from, to) => `Git for Agents: ${from}, перед переключением на ${to}`,
   'git.switchFailed': (name, reason) => `Не удалось переключиться на ${name}: ${reason}`,
   'git.stashKept': 'Ваши изменения остались в списке stash.',
   'git.noSuchCommit': (oid) => `${oid} не является коммитом этого репозитория.`,

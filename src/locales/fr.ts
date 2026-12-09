@@ -408,7 +408,7 @@ export const fr: Messages = {
     'Le dernier commit est déjà sur un remote : le modifier exigerait un push forcé, ce que ce panneau ne fait jamais.',
   'git.amended': (head) => `Dernier commit modifié, désormais ${head}`,
   'git.nothingToStash': 'Aucune modification à mettre dans le stash.',
-  'git.stashDefault': (branch) => `Git Workbench sur ${branch}`,
+  'git.stashDefault': (branch) => `Git for Agents sur ${branch}`,
   'git.stashed': (n) => `${P(n, '# modification mise', '# modifications mises')} dans le stash`,
   'git.noSuchStash': 'Ce stash n’existe plus.',
   'git.stashApplied': 'Stash appliqué et supprimé',
@@ -420,7 +420,7 @@ export const fr: Messages = {
   'git.switched': (name) => `Basculé sur ${name}`,
   'git.switchedStashed': (name, from) =>
     `Basculé sur ${name}; les modifications de ${from} sont remisées, à réappliquer depuis Stashes`,
-  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, avant de basculer sur ${to}`,
+  'git.stashBeforeSwitch': (from, to) => `Git for Agents: ${from}, avant de basculer sur ${to}`,
   'git.switchFailed': (name, reason) => `Impossible de basculer sur ${name}: ${reason}`,
   'git.stashKept': 'Vos modifications sont toujours dans la liste des remises.',
   'git.noSuchCommit': (oid) => `${oid} n’est pas un commit de ce dépôt.`,

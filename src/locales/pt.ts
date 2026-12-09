@@ -408,7 +408,7 @@ export const pt: Messages = {
     'O último commit já está em um remote: corrigi-lo exigiria um push forçado, e este painel nunca faz isso.',
   'git.amended': (head) => `Último commit corrigido, agora ${head}`,
   'git.nothingToStash': 'Não há alterações para guardar no stash.',
-  'git.stashDefault': (branch) => `Git Workbench em ${branch}`,
+  'git.stashDefault': (branch) => `Git for Agents em ${branch}`,
   'git.stashed': (n) => `${P(n, '# alteração guardada', '# alterações guardadas')} no stash`,
   'git.noSuchStash': 'Esse stash não existe mais.',
   'git.stashApplied': 'Stash aplicado e descartado',
@@ -420,7 +420,7 @@ export const pt: Messages = {
   'git.switched': (name) => `Trocado para ${name}`,
   'git.switchedStashed': (name, from) =>
     `Trocado para ${name}; as alterações de ${from} estão no stash, recupere-as em Stashes`,
-  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, antes de trocar para ${to}`,
+  'git.stashBeforeSwitch': (from, to) => `Git for Agents: ${from}, antes de trocar para ${to}`,
   'git.switchFailed': (name, reason) => `Não foi possível trocar para ${name}: ${reason}`,
   'git.stashKept': 'Suas alterações continuam na lista de stash.',
   'git.noSuchCommit': (oid) => `${oid} não é um commit deste repositório.`,

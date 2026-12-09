@@ -434,7 +434,7 @@ test('a switch reaches any branch: one in another worktree shows that worktree, 
   assert.equal((await readStatus(dir)).branch, 'side')
   assert.deepEqual((await readStatus(dir)).changes, [])
   const [entry] = await listStashes(dir)
-  assert.equal(entry!.message, 'Git Workbench: main, before switching to side')
+  assert.equal(entry!.message, 'Git for Agents: main, before switching to side')
   await git(dir, 'switch', '-q', 'main')
   await git(dir, 'stash', 'pop', '-q')
   assert.equal(await readFile(join(dir, 'tracked.txt'), 'utf8'), 'mine\n')

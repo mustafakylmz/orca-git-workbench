@@ -396,7 +396,7 @@ export const de: Messages = {
     'Der letzte Commit ist bereits auf einem Remote: Ihn zu ändern, bräuchte einen Force-Push, und den macht dieses Panel nie.',
   'git.amended': (head) => `Letzter Commit geändert, jetzt ${head}`,
   'git.nothingToStash': 'Es gibt keine Änderungen zum Stashen.',
-  'git.stashDefault': (branch) => `Git Workbench auf ${branch}`,
+  'git.stashDefault': (branch) => `Git for Agents auf ${branch}`,
   'git.stashed': (n) => `${P(n, '# Änderung', '# Änderungen')} gestasht`,
   'git.noSuchStash': 'Dieser Stash existiert nicht mehr.',
   'git.stashApplied': 'Stash angewendet und verworfen',
@@ -408,7 +408,7 @@ export const de: Messages = {
   'git.switched': (name) => `Zu ${name} gewechselt`,
   'git.switchedStashed': (name, from) =>
     `Zu ${name} gewechselt; die Änderungen auf ${from} sind gestasht, unter Stashes wiederherstellbar`,
-  'git.stashBeforeSwitch': (from, to) => `Git Workbench: ${from}, vor dem Wechsel zu ${to}`,
+  'git.stashBeforeSwitch': (from, to) => `Git for Agents: ${from}, vor dem Wechsel zu ${to}`,
   'git.switchFailed': (name, reason) => `Wechsel zu ${name} nicht möglich: ${reason}`,
   'git.stashKept': 'Deine Änderungen liegen weiterhin in der Stash-Liste.',
   'git.noSuchCommit': (oid) => `${oid} ist kein Commit dieses Repositorys.`,
